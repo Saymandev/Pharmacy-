@@ -17,3 +17,8 @@ export function shopDetailSections(capabilities:readonly string[]):Section[]{
 export function canViewOnboardingContact(capabilities:readonly string[]):boolean{
  return capabilities.includes('platform:shops:read')&&capabilities.includes('platform:shops:create');
 }
+
+/** Invitation history is not included in the ordinary shop directory projection. */
+export function canViewOwnerInvitationHistory(capabilities:readonly string[]):boolean{
+ return capabilities.includes('platform:shops:read')&&capabilities.includes('platform:shops:invite');
+}

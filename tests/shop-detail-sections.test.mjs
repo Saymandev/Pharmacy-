@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {canViewOnboardingContact,shopDetailSections} from '../src/features/platform/shop-detail-sections.ts';
+import {canViewOnboardingContact,canViewOwnerInvitationHistory,shopDetailSections} from '../src/features/platform/shop-detail-sections.ts';
 
 const names=caps=>shopDetailSections(caps).map(item=>item.id);
 
@@ -21,4 +21,11 @@ test('onboarding owner contact stays hidden from read-only operators and unsuppo
  assert.equal(canViewOnboardingContact(['platform:shops:create']),false);
  assert.equal(canViewOnboardingContact(['platform:shops:read','*','Super Admin']),false);
  assert.equal(canViewOnboardingContact(['platform:shops:read','platform:shops:create']),true);
+});
+
+test('owner acceptance history stays independently gated from shop directory and onboarding permissions',()=>{
+ assert.equal(canViewOwnerInvitationHistory(['platform:shops:read']),false);
+ assert.equal(canViewOwnerInvitationHistory(['platform:shops:invite']),false);
+ assert.equal(canViewOwnerInvitationHistory(['platform:shops:read','platform:shops:create']),false);
+ assert.equal(canViewOwnerInvitationHistory(['platform:shops:read','platform:shops:invite']),true);
 });
