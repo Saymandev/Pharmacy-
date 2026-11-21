@@ -15,6 +15,7 @@ test('consent projection binds signed-in identity and never accepts an executed 
  assert.equal(validOwnerConsentView({...preview,request:{...request,consents:[{userId,decision:'ACCEPT',createdAt:timestamp},{userId,decision:'ACCEPT',createdAt:timestamp}]}},id,userId),false);
  assert.equal(validOwnerConsentView({...preview,request:{...request,actor:'PROPOSED_OWNER'},canDecide:true},id,candidate),true);
  assert.equal(validOwnerConsentView({...preview,request:{...request,status:'REJECTED'},canDecide:true},id,userId),false);
+ assert.equal(validOwnerConsentView({...preview,request:{...request,status:'EXECUTED'}},id,userId),true);
 });
 test('consent command needs explicit confirmation, one decision and bounded reason',()=>{
  const body={decision:'ACCEPT',reason:'I approve this ownership proposal',confirm:true};assert.equal(validOwnerConsentAction(body),true);
