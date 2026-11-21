@@ -23,6 +23,7 @@ import {PlatformOverview} from './platform-overview';
 import {PlatformSubscriptionDirectory} from './subscription-directory';
 import {PlatformAuditDirectory} from './platform-audit-directory';
 import {ShopNameEdit,ShopNameHistory} from './shop-name-edit';
+import {ShopContactWorkspace} from './shop-contact';
 import {canViewOnboardingContact,canViewOwnerInvitationHistory,shopDetailSections,type ShopDetailSection} from './shop-detail-sections';
 import {LayoutDashboard,Building2,Layers3,CalendarClock,CreditCard,Boxes,ShieldCheck,Pill,LogOut,Sun,Moon} from 'lucide-react';
 type PlatformView='overview'|'shops'|'plans'|'subscriptions'|'billing'|'addons'|'audit';
@@ -73,6 +74,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  <div className="platform-actions">{writesEnabled&&selected.status!=='ARCHIVED'&&can('platform:shops:profile:manage')&&<button disabled={locked} onClick={()=>{operation.current=true;setEditingName(true);}}>{t('Edit shop display name')}</button>}{writesEnabled&&selected.status==='ACTIVE'&&can('platform:shops:suspend')&&<button onClick={()=>begin('SUSPENDED')}>{t('Suspend shop')}</button>}{writesEnabled&&selected.status==='SUSPENDED'&&selected.isolationReady&&can('platform:shops:resume')&&<button onClick={()=>begin('ACTIVE')}>{t('Resume shop')}</button>}</div>
  {!writesEnabled&&<p>{t('Shop controls are read-only.')}</p>}
  {canViewOnboardingContact(session.capabilities)&&<ShopOnboardingSummary key={selected.id} target={selected.id} pending={selected.status==='PROVISIONING'}/>}
+ {can('platform:shops:contact:read')&&<ShopContactWorkspace key={`contact:${selected.id}`} target={selected.id} canManage={writesEnabled&&selected.status!=='ARCHIVED'&&can('platform:shops:contact:manage')} onLock={invitationLock} onSaved={()=>setAuditRevision(r=>r+1)}/>}
  {can('platform:shops:profile:manage')&&<ShopNameHistory key={`${selected.id}:${selected.updatedAt}`} target={selected.id}/>}
  {selected.status==='PROVISIONING'&&writesEnabled&&can('platform:shops:provision')&&<ProvisionShop key={`provision:${selected.id}`} target={selected.id} onLock={invitationLock} onSaved={()=>setAuditRevision(r=>r+1)}/>}
  {selected.status==='PROVISIONING'&&can('platform:shops:activate')&&<ActivateShop key={`activation:${selected.id}`} target={selected.id} writesEnabled={writesEnabled} onLock={invitationLock} onSaved={()=>{setReload(v=>v+1);void open(selected.id);}}/>}
