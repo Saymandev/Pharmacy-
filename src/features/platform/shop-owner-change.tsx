@@ -23,6 +23,7 @@ export function ShopOwnerChangeWorkspace({target,operatorId,canPropose,canApprov
     <header><strong>{t(item.mode==='NORMAL'?'Normal owner transfer request':'Emergency recovery request')}</strong><time>{formatDate(item.createdAt)}</time></header>
     <p>{t('Review status')}: <strong>{t(item.status)}</strong></p><p>{t('Proposed account ID')}: <code>{item.proposedUserId}</code></p><p>{t('Requested by operator')}: <code>{item.createdByOperatorId}</code></p>
     <p>{t('Reason')}: {item.reason}</p><p>{t('Expires')}: {formatDate(item.expiresAt)}</p>
+    {item.mode==='NORMAL'&&<p><a href={`/owner-change#request=${encodeURIComponent(item.id)}`}>{t('Owner consent link')}</a> · {t('Share this link separately with both owner accounts; sign-in is required.')}</p>}
     {item.decisions.length>0&&<ul>{item.decisions.map(d=><li key={d.id}>{t(d.decision)} · {d.operatorId} · {formatDate(d.createdAt)} — {d.reason}</li>)}</ul>}
     {item.status==='AWAITING_IDENTITY_PROOF'&&<p role="status">{t('Two reviewers approved. Identity proof and a separate verified handoff are still required; owner access is unchanged.')}</p>}
     {openEmergency&&canApprove&&<div className="platform-actions"><button type="button" disabled={blocked} onClick={()=>open({kind:'REVIEW',requestId:item.id,decision:'APPROVE'})}>{t('Approve emergency review')}</button><button type="button" disabled={blocked} onClick={()=>open({kind:'REVIEW',requestId:item.id,decision:'REJECT'})}>{t('Reject emergency review')}</button></div>}
