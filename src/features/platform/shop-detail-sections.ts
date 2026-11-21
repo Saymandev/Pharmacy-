@@ -12,3 +12,8 @@ export function shopDetailSections(capabilities:readonly string[]):Section[]{
  if(allowed.has('platform:audit:read'))sections.push({id:'activity',label:'Shop activity'});
  return sections;
 }
+
+/** Contact intake is deliberately more restricted than the general shop directory. */
+export function canViewOnboardingContact(capabilities:readonly string[]):boolean{
+ return capabilities.includes('platform:shops:read')&&capabilities.includes('platform:shops:create');
+}

@@ -21,7 +21,7 @@ import {PlanCatalog,ShopSubscription} from './commercial-workspace';
 import {OwnerInvitations} from './owner-invitations';
 import {PlatformOverview} from './platform-overview';
 import {PlatformSubscriptionDirectory} from './subscription-directory';
-import {shopDetailSections,type ShopDetailSection} from './shop-detail-sections';
+import {canViewOnboardingContact,shopDetailSections,type ShopDetailSection} from './shop-detail-sections';
 import {LayoutDashboard,Building2,Layers3,CalendarClock,CreditCard,Boxes,ShieldCheck,Pill,LogOut,Sun,Moon} from 'lucide-react';
 type PlatformView='overview'|'shops'|'plans'|'subscriptions'|'billing'|'addons'|'audit';
 export function PlatformPanel({writesEnabled}:{writesEnabled:boolean}){const {status,user}=useAuth(),router=useRouter();useEffect(()=>{if(status==='anonymous')router.replace('/login');},[status,router]);return status!=='authenticated'||!user?<SessionSkeleton>Checking your session…</SessionSkeleton>:<OperatorWorkspace key={user.id} userId={user.id} writesEnabled={writesEnabled}/>;}
@@ -69,7 +69,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  <dl><div><dt>{t('Shop ID')}</dt><dd>{selected.id}</dd></div><div><dt>{t('Isolation readiness')}</dt><dd>{t(selected.isolationReady?'Ready':'Not ready')}</dd></div><div><dt>{t('Created')}</dt><dd>{new Date(selected.createdAt).toLocaleString()}</dd></div></dl>
  <div className="platform-actions">{writesEnabled&&selected.status==='ACTIVE'&&can('platform:shops:suspend')&&<button onClick={()=>begin('SUSPENDED')}>{t('Suspend shop')}</button>}{writesEnabled&&selected.status==='SUSPENDED'&&selected.isolationReady&&can('platform:shops:resume')&&<button onClick={()=>begin('ACTIVE')}>{t('Resume shop')}</button>}</div>
  {!writesEnabled&&<p>{t('Shop controls are read-only.')}</p>}
- {selected.status==='PROVISIONING'&&can('platform:shops:create')&&<ShopOnboardingSummary key={selected.id} target={selected.id}/>}
+ {canViewOnboardingContact(session.capabilities)&&<ShopOnboardingSummary key={selected.id} target={selected.id} pending={selected.status==='PROVISIONING'}/>}
  {selected.status==='PROVISIONING'&&writesEnabled&&can('platform:shops:provision')&&<ProvisionShop key={`provision:${selected.id}`} target={selected.id} onLock={invitationLock} onSaved={()=>setAuditRevision(r=>r+1)}/>}
  {selected.status==='PROVISIONING'&&can('platform:shops:activate')&&<ActivateShop key={`activation:${selected.id}`} target={selected.id} writesEnabled={writesEnabled} onLock={invitationLock} onSaved={()=>{setReload(v=>v+1);void open(selected.id);}}/>}
  {selected.status==='PROVISIONING'&&can('platform:shops:invite')&&<OwnerInvitations key={`invites:${selected.id}`} target={selected.id} writesEnabled={writesEnabled} onLock={invitationLock} onIssued={()=>setAuditRevision(r=>r+1)}/>}
