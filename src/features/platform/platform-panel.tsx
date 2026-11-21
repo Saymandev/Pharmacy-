@@ -25,6 +25,7 @@ import {PlatformAuditDirectory} from './platform-audit-directory';
 import {ShopNameEdit,ShopNameHistory} from './shop-name-edit';
 import {ShopContactWorkspace} from './shop-contact';
 import {ShopOwnerAccess} from './shop-owner-access';
+import {ShopOwnerChangeWorkspace} from './shop-owner-change';
 import {canViewOnboardingContact,canViewOwnerInvitationHistory,shopDetailSections,type ShopDetailSection} from './shop-detail-sections';
 import {LayoutDashboard,Building2,Layers3,CalendarClock,CreditCard,Boxes,ShieldCheck,Pill,LogOut,Sun,Moon} from 'lucide-react';
 type PlatformView='overview'|'shops'|'plans'|'subscriptions'|'billing'|'addons'|'audit';
@@ -77,6 +78,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  {canViewOnboardingContact(session.capabilities)&&<ShopOnboardingSummary key={selected.id} target={selected.id} pending={selected.status==='PROVISIONING'}/>}
  {can('platform:shops:contact:read')&&<ShopContactWorkspace key={`contact:${selected.id}`} target={selected.id} canManage={writesEnabled&&selected.status!=='ARCHIVED'&&can('platform:shops:contact:manage')} onLock={invitationLock} onSaved={()=>setAuditRevision(r=>r+1)}/>}
  {can('platform:shops:owner-access:read')&&<ShopOwnerAccess key={`owner-access:${selected.id}`} target={selected.id}/>}
+ {can('platform:shops:owner-change:read')&&<ShopOwnerChangeWorkspace key={`owner-change:${selected.id}`} target={selected.id} operatorId={session.operatorId} canPropose={writesEnabled&&can('platform:shops:owner-change:propose')} canApprove={writesEnabled&&can('platform:shops:owner-change:approve')} blocked={locked} onLock={invitationLock}/>}
  {can('platform:shops:profile:manage')&&<ShopNameHistory key={`${selected.id}:${selected.updatedAt}`} target={selected.id}/>}
  {selected.status==='PROVISIONING'&&writesEnabled&&can('platform:shops:provision')&&<ProvisionShop key={`provision:${selected.id}`} target={selected.id} onLock={invitationLock} onSaved={()=>setAuditRevision(r=>r+1)}/>}
  {selected.status==='PROVISIONING'&&can('platform:shops:activate')&&<ActivateShop key={`activation:${selected.id}`} target={selected.id} writesEnabled={writesEnabled} onLock={invitationLock} onSaved={()=>{setReload(v=>v+1);void open(selected.id);}}/>}
