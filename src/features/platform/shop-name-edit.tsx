@@ -1,0 +1,26 @@
+"use client";
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useLanguage} from '@/lib/i18n/language-provider';
+import {DataSkeleton} from '@/components/ui/skeleton';
+import {sessionBoundary} from '@/lib/api/session-boundary';
+import {createPlatformClient,PlatformError} from './platform-client';
+import {validPlatformShop,validShopNameCommand,validShopNameEvent,type PlatformShop,type ShopNameCommand,type ShopNameEvent} from './platform-policy';
+
+export function ShopNameEdit({before,onClose,onSaved}:{before:PlatformShop;onClose:()=>void;onSaved:()=>void}){
+ const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null),client=useRef<ReturnType<typeof createPlatformClient>|null>(null),alive=useRef(false),guard=useRef(false),attempt=useRef<{body:ShopNameCommand;key:string}|null>(null);
+ const [name,setName]=useState(before.name),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[conflict,setConflict]=useState(false),[error,setError]=useState(''),locked=saving||uncertain;
+ useEffect(()=>{const node=dialog.current;node?.showModal();const transport=createPlatformClient(sessionBoundary.capture().signal);client.current=transport;alive.current=true;return()=>{alive.current=false;transport.dispose();node?.close();};},[]);
+ async function submit(e:FormEvent){e.preventDefault();if(guard.current||conflict||!client.current)return;guard.current=true;setSaving(true);setError('');try{
+  if(!attempt.current){const body={name:name.trim(),expectedUpdatedAt:before.updatedAt,reason:reason.trim()};if(!confirmed||!validShopNameCommand(body)||body.name===before.name){setError('Enter a different shop name, a reason and your confirmation.');return;}attempt.current={body,key:crypto.randomUUID()};}
+  const current=attempt.current,value=await client.current.renameShop(before.id,current.body,current.key);if(!alive.current)return;
+  if(!validPlatformShop(value)||value.id!==before.id||value.name!==current.body.name||value.slug!==before.slug||value.status!==before.status)throw new PlatformError('Shop name response could not be verified. Retry the same request.',502);
+  onSaved();
+ }catch(cause){if(!alive.current)return;const unknown=!(cause instanceof PlatformError)||cause.status>=500;setUncertain(unknown);if(!unknown){attempt.current=null;setConflict(true);}setError(cause instanceof Error?cause.message:'Shop name could not be saved.');}finally{guard.current=false;if(alive.current)setSaving(false);}}
+ return <dialog ref={dialog} className="platform-confirm" aria-label={t('Edit shop display name')} onCancel={e=>{e.preventDefault();if(!locked)onClose();}}><form onSubmit={submit}><header><h2>{t('Edit shop display name')}</h2><p>{t('Only the display name changes. Shop slug, accepted owner identity and billing records stay unchanged.')}</p></header>{error&&<p role="alert">{t(error)}</p>}{uncertain&&<p role="status">{t('Save result is unknown. Retry the same request before continuing.')}</p>}<fieldset disabled={locked||conflict}><label>{t('Shop display name')}<input autoFocus required maxLength={150} value={name} onChange={e=>setName(e.target.value)}/></label><label>{t('Change reason')}<textarea required minLength={5} maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label><label className="platform-checkbox"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>{t('I confirm this display name change.')}</span></label></fieldset><footer><button type="button" disabled={locked} onClick={onClose}>{t(conflict?'Back and reload shop':'Cancel')}</button><button type="submit" disabled={saving||conflict}>{t(saving?'Saving…':uncertain?'Retry same request':'Save shop name')}</button></footer></form></dialog>;
+}
+
+export function ShopNameHistory({target}:{target:string}){
+ const {t}=useLanguage(),[events,setEvents]=useState<ShopNameEvent[]|null>(null),[error,setError]=useState('');
+ useEffect(()=>{let active=true;const client=createPlatformClient(sessionBoundary.capture().signal);queueMicrotask(()=>{if(!active)return;setEvents(null);setError('');void client.shopNameEvents(target).then(value=>{if(!active)return;if(!Array.isArray(value)||value.length>20||!value.every(item=>validShopNameEvent(item,target)))throw new Error('Shop name history could not be verified.');setEvents(value);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Shop name history could not be loaded.');});});return()=>{active=false;client.dispose();};},[target]);
+ return <section aria-label={t('Shop name history')}><h3>{t('Shop name history')}</h3><p>{t('The 20 most recent display name edits are listed with their audit reasons.')}</p>{error?<p role="alert">{t(error)}</p>:events?<ul className="platform-audit-list">{events.map(event=><li key={event.id}><strong>{event.before.name} → {event.after.name}</strong><p>{event.reason}</p><small>{new Date(event.createdAt).toLocaleString(undefined,{timeZone:'Asia/Dhaka'})} · {t('Operator ID')}: {event.operatorId}</small></li>)}</ul>:<DataSkeleton rows={2}>{t('Loading…')}</DataSkeleton>}{events?.length===0&&<p>{t('No shop name changes yet.')}</p>}</section>;
+}

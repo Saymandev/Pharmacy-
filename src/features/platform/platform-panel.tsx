@@ -22,6 +22,7 @@ import {OwnerInvitations} from './owner-invitations';
 import {PlatformOverview} from './platform-overview';
 import {PlatformSubscriptionDirectory} from './subscription-directory';
 import {PlatformAuditDirectory} from './platform-audit-directory';
+import {ShopNameEdit,ShopNameHistory} from './shop-name-edit';
 import {canViewOnboardingContact,canViewOwnerInvitationHistory,shopDetailSections,type ShopDetailSection} from './shop-detail-sections';
 import {LayoutDashboard,Building2,Layers3,CalendarClock,CreditCard,Boxes,ShieldCheck,Pill,LogOut,Sun,Moon} from 'lucide-react';
 type PlatformView='overview'|'shops'|'plans'|'subscriptions'|'billing'|'addons'|'audit';
@@ -41,9 +42,9 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  async function open(id:string){if(operation.current)return;const version=++revision.current;setDetailBusy(true);setSelected(null);setDetailSection('overview');setError('');setAuditPage(1);try{const value=await client.current!.shop(id);if(!alive.current||revision.current!==version)return;if(!validPlatformShop(value)||value.id!==id)throw new Error('Shop details could not be verified.');setSelected(value);}catch(cause){if(alive.current&&revision.current===version)setError(cause instanceof Error?cause.message:'Shop could not be loaded.');}finally{if(alive.current&&revision.current===version)setDetailBusy(false);}}
  function apply(e:FormEvent){e.preventDefault();if(operation.current)return;revision.current++;setSelected(null);setQuery({page:1,search,status:filter});document.getElementById(filterId)?.hidePopover();}
  function begin(status:PlatformCommand['status']){operation.current=true;setCommand(status);}
- const [onboarding,setOnboarding]=useState(false),[notice,setNotice]=useState('');
+ const [onboarding,setOnboarding]=useState(false),[editingName,setEditingName]=useState(false),[notice,setNotice]=useState('');
  const [inviting,setInviting]=useState(false),invitationLock=useCallback((v:boolean)=>{operation.current=v;setInviting(v);},[setInviting]);
- const locked=!!command||onboarding||inviting;
+ const locked=!!command||onboarding||inviting||editingName;
  const [view,setView]=useState<PlatformView>('overview');
  const [detailSection,setDetailSection]=useState<ShopDetailSection>('overview');
  const activeDetailSection:ShopDetailSection=view==='billing'?'billing':view==='addons'?'usage':view==='audit'?'activity':detailSection;
@@ -69,9 +70,10 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  </nav>
  {activeDetailSection==='overview'&&<>
  <dl><div><dt>{t('Shop ID')}</dt><dd>{selected.id}</dd></div><div><dt>{t('Isolation readiness')}</dt><dd>{t(selected.isolationReady?'Ready':'Not ready')}</dd></div><div><dt>{t('Created')}</dt><dd>{new Date(selected.createdAt).toLocaleString()}</dd></div></dl>
- <div className="platform-actions">{writesEnabled&&selected.status==='ACTIVE'&&can('platform:shops:suspend')&&<button onClick={()=>begin('SUSPENDED')}>{t('Suspend shop')}</button>}{writesEnabled&&selected.status==='SUSPENDED'&&selected.isolationReady&&can('platform:shops:resume')&&<button onClick={()=>begin('ACTIVE')}>{t('Resume shop')}</button>}</div>
+ <div className="platform-actions">{writesEnabled&&selected.status!=='ARCHIVED'&&can('platform:shops:profile:manage')&&<button disabled={locked} onClick={()=>{operation.current=true;setEditingName(true);}}>{t('Edit shop display name')}</button>}{writesEnabled&&selected.status==='ACTIVE'&&can('platform:shops:suspend')&&<button onClick={()=>begin('SUSPENDED')}>{t('Suspend shop')}</button>}{writesEnabled&&selected.status==='SUSPENDED'&&selected.isolationReady&&can('platform:shops:resume')&&<button onClick={()=>begin('ACTIVE')}>{t('Resume shop')}</button>}</div>
  {!writesEnabled&&<p>{t('Shop controls are read-only.')}</p>}
  {canViewOnboardingContact(session.capabilities)&&<ShopOnboardingSummary key={selected.id} target={selected.id} pending={selected.status==='PROVISIONING'}/>}
+ {can('platform:shops:profile:manage')&&<ShopNameHistory key={`${selected.id}:${selected.updatedAt}`} target={selected.id}/>}
  {selected.status==='PROVISIONING'&&writesEnabled&&can('platform:shops:provision')&&<ProvisionShop key={`provision:${selected.id}`} target={selected.id} onLock={invitationLock} onSaved={()=>setAuditRevision(r=>r+1)}/>}
  {selected.status==='PROVISIONING'&&can('platform:shops:activate')&&<ActivateShop key={`activation:${selected.id}`} target={selected.id} writesEnabled={writesEnabled} onLock={invitationLock} onSaved={()=>{setReload(v=>v+1);void open(selected.id);}}/>}
  {canViewOwnerInvitationHistory(session.capabilities)&&<OwnerInvitations key={`invites:${selected.id}`} target={selected.id} pending={selected.status==='PROVISIONING'} writesEnabled={writesEnabled} onLock={invitationLock} onIssued={()=>setAuditRevision(r=>r+1)}/>}
@@ -83,6 +85,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  {(activeDetailSection==='overview'||activeDetailSection==='activity')&&can('platform:audit:read')&&<section aria-label={t('Platform audit')}><h3>{t('Security activity')}</h3>{auditError?<p role="alert">{t(auditError)}</p>:audit?<><ul className="platform-audit-list">{audit.data.map(row=><li key={row.id}><header><strong>{t(row.action)}</strong><time>{new Date(row.createdAt).toLocaleString()}</time></header><p>{row.reason}</p><small>{t(row.beforeStatus)} → {t(row.afterStatus)}</small></li>)}</ul>{!audit.data.length&&<p>{t('No security activity yet.')}</p>}<nav><button disabled={locked||!audit.pagination.hasPreviousPage} onClick={()=>setAuditPage(p=>p-1)}>{t('Previous')}</button><span>{auditPage} / {Math.max(1,audit.pagination.totalPages)}</span><button disabled={locked||!audit.pagination.hasNextPage} onClick={()=>setAuditPage(p=>p+1)}>{t('Next')}</button></nav></>:<DataSkeleton rows={2}>{t('Loading audit…')}</DataSkeleton>}</section>}
  </>:<p>{t('Select a shop to review its status and security activity.')}</p>}</section></div>
  {command&&selected&&<ShopStatusForm key={`${selected.id}:${command}`} before={selected} status={command} onClose={()=>{operation.current=false;setCommand(null);void open(selected.id);}} onSaved={()=>{operation.current=false;setCommand(null);setReload(r=>r+1);void open(selected.id);}}/>}
+ {editingName&&selected&&<ShopNameEdit key={`rename:${selected.id}`} before={selected} onClose={()=>{operation.current=false;setEditingName(false);void open(selected.id);}} onSaved={()=>{operation.current=false;setEditingName(false);setReload(r=>r+1);void open(selected.id);}}/>}
  {onboarding&&<ShopOnboardingForm onClose={()=>{operation.current=false;setOnboarding(false);}} onSaved={shop=>{operation.current=false;setOnboarding(false);setNotice('Shop saved as pending setup.');setSearch(shop.slug);setFilter('PROVISIONING');setQuery({page:1,search:shop.slug,status:'PROVISIONING'});setReload(r=>r+1);void open(shop.id);}}/>}
  </>}</>}</>}
  </main></div>;
