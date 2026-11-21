@@ -13,6 +13,8 @@ test('strict owner-change DTOs and no ownership-completed state',()=>{
  assert.equal(validOwnerChangeDirectory({targetTenantId:target,items:[request]},target),true);
  assert.equal(validOwnerChangeDirectory({targetTenantId:target,items:[{...request,mode:'NORMAL',status:'AWAITING_CONSENT'}]},target),true);
  assert.equal(validOwnerChangeDirectory({targetTenantId:target,items:[{...request,status:'AWAITING_IDENTITY_PROOF',decisions:[decision,{...decision,id:'dec-234',operatorId:other}]}]},target),true);
+ assert.equal(validOwnerChangeDirectory({targetTenantId:target,items:[{...request,status:'EXECUTED',decisions:[decision,{...decision,id:'dec-234',operatorId:other}]}]},target),true);
+ assert.equal(validOwnerChangeDirectory({targetTenantId:target,items:[{...request,mode:'NORMAL',status:'EXECUTED',decisions:[]}]},target),true);
  for(const invalid of [{...request,status:'COMPLETED'},{...request,ownerGranted:true},{...request,decisions:[{...decision,operatorId:'operator-1'}]},{...request,status:'AWAITING_IDENTITY_PROOF'},{...request,mode:'NORMAL',status:'AWAITING_APPROVAL'}])assert.equal(validOwnerChangeDirectory({targetTenantId:target,items:[invalid]},target),false);
  const body={mode:'EMERGENCY',proposedUserId:request.proposedUserId,reason:request.reason};assert.equal(validOwnerChangeProposal(body),true);assert.equal(validOwnerChangeProposal({...body,execute:true}),false);
  assert.equal(validOwnerChangeDecisionCommand({decision:'APPROVE',reason:'Evidence independently reviewed'}),true);

@@ -17,6 +17,7 @@ export function ShopOwnerChangeWorkspace({target,operatorId,canPropose,canApprov
  return <section className="platform-onboarding-summary" aria-label={t('Owner transfer and recovery review')}>
   <h3>{t('Owner transfer and recovery review')}</h3>
   <p>{t('This records requests and approvals only. It does not transfer ownership, revoke access or change live shop sessions.')}</p>
+  <p>{t('Owner change execution remains disabled until identity proof verification and DB integration tests pass.')}</p>
   {error&&<p role="alert">{t(error)}</p>}
   {loading?<DataSkeleton rows={2}>{t('Loading…')}</DataSkeleton>:value?<>
    {value.items.length?<ul className="platform-audit-list">{value.items.map(item=>{const openEmergency=item.mode==='EMERGENCY'&&item.status==='AWAITING_APPROVAL'&&new Date(item.expiresAt)>new Date()&&item.createdByOperatorId!==operatorId&&!item.decisions.some(d=>d.operatorId===operatorId);return <li key={item.id}>
@@ -25,7 +26,8 @@ export function ShopOwnerChangeWorkspace({target,operatorId,canPropose,canApprov
     <p>{t('Reason')}: {item.reason}</p><p>{t('Expires')}: {formatDate(item.expiresAt)}</p>
     {item.mode==='NORMAL'&&<p><a href={`/owner-change#request=${encodeURIComponent(item.id)}`}>{t('Owner consent link')}</a> · {t('Share this link separately with both owner accounts; sign-in is required.')}</p>}
     {item.decisions.length>0&&<ul>{item.decisions.map(d=><li key={d.id}>{t(d.decision)} · {d.operatorId} · {formatDate(d.createdAt)} — {d.reason}</li>)}</ul>}
-    {item.status==='AWAITING_IDENTITY_PROOF'&&<p role="status">{t('Two reviewers approved. Identity proof and a separate verified handoff are still required; owner access is unchanged.')}</p>}
+    {item.status==='AWAITING_IDENTITY_PROOF'&&<p role="status">{t(item.mode==='NORMAL'?'Both owners consented. Strong identity proof and a separate verified handoff are still required; access is unchanged.':'Two reviewers approved. Identity proof and a separate verified handoff are still required; owner access is unchanged.')}</p>}
+    {item.status==='EXECUTED'&&<p role="status">{t('An execution record exists; independently verify the current owner, old sessions and shop permissions before marking production ready.')}</p>}
     {openEmergency&&canApprove&&<div className="platform-actions"><button type="button" disabled={blocked} onClick={()=>open({kind:'REVIEW',requestId:item.id,decision:'APPROVE'})}>{t('Approve emergency review')}</button><button type="button" disabled={blocked} onClick={()=>open({kind:'REVIEW',requestId:item.id,decision:'REJECT'})}>{t('Reject emergency review')}</button></div>}
    </li>;})}</ul>:<p>{t('No owner change requests recorded.')}</p>}
    {canPropose&&<button type="button" disabled={blocked||!!action} onClick={()=>open({kind:'PROPOSE'})}>{t('Create owner change request')}</button>}

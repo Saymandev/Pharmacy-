@@ -55,4 +55,7 @@ export const platformBangla:Record<string,string>={
  'Enter a reason and confirm your own decision.':'কারণ লিখে নিজের সিদ্ধান্ত নিশ্চিত করুন।',
  'Consent save could not be verified. Retry the same decision.':'সম্মতি সেভ হয়েছে কি না যাচাই হয়নি; একই সিদ্ধান্ত আবার পাঠান।',
  'Consent could not be saved.':'সিদ্ধান্ত সংরক্ষণ করা যায়নি।',
+ 'EXECUTED':'ওনারশিপ হ্যান্ডওভার সম্পন্ন (DB রেকর্ড)','Owner change execution remains disabled until identity proof verification and DB integration tests pass.':'পরিচয় যাচাই ও ডেটাবেস পরীক্ষা পাস না করা পর্যন্ত ওনার পরিবর্তন কার্যকর করার API বন্ধ থাকবে।',
+ 'An execution record exists; independently verify the current owner, old sessions and shop permissions before marking production ready.':'হ্যান্ডওভার রেকর্ড আছে; প্রোডাকশন প্রস্তুত বলার আগে নতুন ওনার, পুরোনো সেশন ও শপের পারমিশন সরাসরি যাচাই করুন।',
+ 'Both owners consented. Strong identity proof and a separate verified handoff are still required; access is unchanged.':'দুই ওনার সম্মতি দিয়েছেন। শক্তিশালী পরিচয় যাচাই ও আলাদা নিরাপদ হ্যান্ডওভার এখনো বাকি; অ্যাক্সেস অপরিবর্তিত।',
 };
