@@ -1,0 +1,46 @@
+"use client";
+import {useEffect,useId,useRef,useState,type FormEvent} from 'react';
+import {ArrowUpRight,Check,Filter,Inbox,RefreshCw,Search,X} from 'lucide-react';
+import {api} from '@/lib/api/client';
+import {Select} from '@/components/ui/select';
+import {DataSkeleton} from '@/components/ui/skeleton';
+import {useLanguage} from '@/lib/i18n/language-provider';
+import {billingRequestLabel,billingStatusLabel} from '../shops/billing-portal-policy';
+import {validBillingRequestPage,requestStates,requestKinds,type BillingRequestPage} from './billing-request-directory-policy';
+
+export function BillingRequestDirectory({blocked,onOpenShop,revision=0}:{blocked:boolean;onOpenShop:(id:string)=>void;revision?:number}){
+ const {t,language}=useLanguage(),filterId=useId(),heading=useRef<HTMLHeadingElement>(null);
+ const [search,setSearch]=useState(''),[draftStatus,setDraftStatus]=useState('OPEN'),[draftKind,setDraftKind]=useState('');
+ const [query,setQuery]=useState({page:1,search:'',status:'OPEN',kind:''}),[reload,setReload]=useState(0);
+ const [result,setResult]=useState<{key:string;data:BillingRequestPage|null;error:string}>({key:'',data:null,error:''});
+ const key=new URLSearchParams({page:String(query.page),search:query.search,...(query.status?{status:query.status}:{}),...(query.kind?{kind:query.kind}:{})}).toString();
+ const current=result.key===key?result:null,data=current?.data,error=current?.error;
+ useEffect(()=>{
+  let active=true;const controller=new AbortController();
+  queueMicrotask(()=>{if(active)setResult({key,data:null,error:''});});
+  void api.get<unknown>('/platform/billing-requests?'+key,{signal:controller.signal}).then(value=>{
+   if(!active)return;if(!validBillingRequestPage(value,query.page))throw Error('Billing request directory could not be verified.');
+   if(query.page>Math.max(1,value.pagination.totalPages)){setQuery(q=>({...q,page:Math.max(1,value.pagination.totalPages)}));return;}
+   setResult({key,data:value,error:''});
+  }).catch(cause=>{if(active)setResult({key,data:null,error:cause instanceof Error?cause.message:'Billing requests could not be loaded.'});});
+  return()=>{active=false;controller.abort();};
+ },[key,query.page,reload,revision]);
+ function apply(event:FormEvent){event.preventDefault();setQuery({page:1,search:search.trim(),status:draftStatus,kind:draftKind});document.getElementById(filterId)?.hidePopover();}
+ function selectStatus(status:string){setDraftStatus(status);setQuery({page:1,search:search.trim(),status,kind:draftKind});}
+ const number=(value:number)=>value.toLocaleString(language==='bn'?'bn-BD':'en-BD');
+ const pagination=data&&data.pagination.totalPages>1?<nav aria-label={t('Billing request pages')}><button type="button" disabled={blocked||!data.pagination.hasPreviousPage} onClick={()=>{setQuery(q=>({...q,page:q.page-1}));heading.current?.focus({preventScroll:true});}}>{t('Previous')}</button><span>{number(query.page)} / {number(data.pagination.totalPages)}</span><button type="button" disabled={blocked||!data.pagination.hasNextPage} onClick={()=>{setQuery(q=>({...q,page:q.page+1}));heading.current?.focus({preventScroll:true});}}>{t('Next')}</button></nav>:null;
+ return <section className="billing-request-directory" aria-label={t('All shop billing requests')}>
+  <header><div><p className="platform-eyebrow">{t('BILLING INBOX')}</p><h2 ref={heading} tabIndex={-1}>{t('All shop billing requests')}</h2><p>{t('Find owner requests across shops, then open the shop to review securely.')}</p></div><button type="button" disabled={blocked||!current||!data&&!error} onClick={()=>setReload(value=>value+1)}><RefreshCw size={15}/>{t('Reload requests')}</button></header>
+  <form className="billing-directory-toolbar" onSubmit={apply}>
+   <label><Search size={17}/><span className="sr-only">{t('Search billing requests by shop')}</span><input value={search} disabled={blocked} maxLength={200} onChange={event=>setSearch(event.target.value)} placeholder={t('Search shop name or slug…')}/></label>
+   <button type="submit" disabled={blocked}>{t('Search')}</button><button type="button" disabled={blocked} popoverTarget={filterId}><Filter size={15}/>{t('Filters')}{(query.status||query.kind)&&<span className="billing-directory-filter-count">{number(Number(!!query.status)+Number(!!query.kind))}</span>}</button>
+  </form>
+  <div id={filterId} popover="auto" className="platform-filter billing-directory-filter"><form onSubmit={apply}><header><strong>{t('Request filters')}</strong><button type="button" aria-label={t('Close filters')} onClick={()=>document.getElementById(filterId)?.hidePopover()}><X size={16}/></button></header><label>{t('Request status')}<Select aria-label={t('Request status')} value={draftStatus} disabled={blocked} onChange={event=>setDraftStatus(event.target.value)}><option value="">{t('All statuses')}</option>{requestStates.map(state=><option key={state} value={state}>{t(billingStatusLabel(state))}</option>)}</Select></label><label>{t('Request type')}<Select aria-label={t('Request type')} value={draftKind} disabled={blocked} onChange={event=>setDraftKind(event.target.value)}><option value="">{t('All request types')}</option>{requestKinds.map(kind=><option key={kind} value={kind}>{t(billingRequestLabel(kind))}</option>)}</Select></label><button type="submit" disabled={blocked}><Check size={16}/>{t('Apply filters')}</button></form></div>
+  <div className="billing-directory-tabs" aria-label={t('Request status shortcuts')}>{['OPEN','ACKNOWLEDGED',''].map(status=><button type="button" key={status} disabled={blocked} aria-pressed={query.status===status} onClick={()=>selectStatus(status)}>{t(status?billingStatusLabel(status):'All requests')}</button>)}<button type="button" disabled={blocked} onClick={()=>{setSearch('');setDraftKind('');setDraftStatus('');setQuery({page:1,search:'',kind:'',status:''});}}>{t('Clear filters')}</button></div>
+  {error?<div className="billing-directory-empty" role="alert"><Inbox size={24}/><p>{t(error)}</p><button type="button" disabled={blocked} onClick={()=>setReload(value=>value+1)}>{t('Try again')}</button></div>:!data?<DataSkeleton rows={4}>{t('Loading billing requests…')}</DataSkeleton>:<>
+   <div className="billing-directory-results" role="status"><span>{t('Matching requests')}: <strong>{number(data.pagination.totalItems)}</strong></span>{pagination}</div>
+   {data.data.length?<div className="billing-directory-table"><table><thead><tr>{['Shop','Request type','Request status','Received','Review'].map(label=><th scope="col" key={label}>{t(label)}</th>)}</tr></thead><tbody>{data.data.map(row=><tr key={row.id}><td data-label={t('Shop')}><strong>{row.shop.name}</strong><small>{row.shop.slug}</small></td><td data-label={t('Request type')}>{t(billingRequestLabel(row.kind))}</td><td data-label={t('Request status')}><span className="billing-directory-status" data-state={row.status}>{t(billingStatusLabel(row.status))}</span></td><td data-label={t('Received')}><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleDateString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka',month:'short',day:'numeric',year:'numeric'})}</time></td><td><button type="button" disabled={blocked} aria-label={`${t('Open billing for')} ${row.shop.name}`} onClick={()=>onOpenShop(row.shop.id)}>{t('Review shop')}<ArrowUpRight size={15}/></button></td></tr>)}</tbody></table></div>:<div className="billing-directory-empty"><Inbox size={28}/><h3>{t('No matching requests')}</h3><p>{t('Try another shop name or clear the filters.')}</p></div>}
+   {pagination}
+  </>}
+ </section>;
+}

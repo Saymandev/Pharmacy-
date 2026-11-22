@@ -1,5 +1,18 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+ "Outstanding across all invoices in this branch":"এই ব্রাঞ্চের সব ইনভয়েসের বকেয়া",
+ "Needs attention":"নজর দেওয়া দরকার",
+ "Your next steps, in one place.":"পরের কাজগুলো এক জায়গায়।",
+ "Nothing pending in your available sections.":"আপনার অ্যাক্সেস থাকা সেকশনগুলোতে পেন্ডিং কাজ নেই।",
+ "Finish shop setup":"শপ সেটআপ শেষ করুন",
+ "Review subscription recovery":"সাবস্ক্রিপশন রিকভারি দেখুন",
+ "Review billing requests":"বিলিং রিকোয়েস্ট দেখুন",
+ "Assigned subscriptions":"অ্যাসাইন করা সাবস্ক্রিপশন",
+ "View chart data":"চার্টের ডেটা দেখুন",
+ "Review sales & dues":"সেলস ও ডিউ দেখুন",
+ "Find invoices and collect payment":"ইনভয়েস খুঁজুন ও পেমেন্ট নিন",
+ "View inventory":"ইনভেন্টরি দেখুন",
+
   "Dashboard": "ড্যাশবোর্ড",
   "Shop dashboard": "শপ ড্যাশবোর্ড",
   "Shop navigation": "শপ নেভিগেশন",

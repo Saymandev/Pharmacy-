@@ -1,0 +1,320 @@
+/* SaaS presentation layer. Uses the active shop palette; never styles printed receipts. */
+:is(.platform-shell,.tenant-legacy-shell){
+ --console-shadow:0 2px 3px #132b2103,0 8px 28px #132b2105;
+ --console-accent:var(--brand);
+ --console-tint:color-mix(in srgb,var(--console-accent) 9%,var(--surface));
+ font-size:14px;
+}
+:is(.platform-shell,.tenant-legacy-shell) :is(h1,h2,h3,h4){text-wrap:balance}
+:is(.platform-shell,.tenant-legacy-shell) :is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+:is(.platform-shell,.tenant-legacy-shell) :is(button,a){-webkit-tap-highlight-color:transparent}
+.platform-shell .platform-panel{padding-bottom:36px}
+.platform-shell .platform-top{padding-block:10px 15px;margin-bottom:24px}
+.platform-top-leading h1{font-size:20px;letter-spacing:-.5px}
+.platform-top-leading>div>span{font-size:12px}
+.platform-shell .platform-sidebar{background:var(--surface);padding-top:26px}
+.platform-sidebar .platform-brand>span{background:linear-gradient(135deg,var(--brand),var(--brand-dark));color:var(--surface);box-shadow:0 5px 14px color-mix(in srgb,var(--brand) 20%,transparent)}
+.platform-sidebar .platform-brand small{font-size:12px}
+.platform-shell .platform-sidebar nav button{min-height:46px;font-size:14px;font-weight:550;gap:12px}
+.platform-shell .platform-sidebar nav button[aria-current=page]{background:var(--brand-wash);color:var(--brand-dark);box-shadow:inset 3px 0 var(--brand);font-weight:750}
+.platform-shell .platform-sidebar-footer small{font-size:12px}
+.platform-shell .platform-top .platform-account-trigger{min-height:44px}
+.platform-shell .platform-account-name{font-size:13px}
+.platform-shell .platform-section-heading h2{font-size:clamp(23px,2.5vw,30px);letter-spacing:-.8px}
+.platform-shell .platform-section-heading p{font-size:14px;line-height:1.65}
+.platform-shell .platform-eyebrow{font-size:11px!important;letter-spacing:1.5px}
+.platform-shell .platform-section-heading{margin-bottom:22px}
+
+/* Welcome surface and compact, distinct metric cards. */
+:is(.platform-shell,.tenant-legacy-shell) .dashboard-welcome{
+ padding:22px 24px;border:1px solid color-mix(in srgb,var(--brand) 15%,var(--line));
+ border-radius:20px;background:linear-gradient(110deg,var(--brand-wash),var(--surface) 80%);
+ position:relative;isolation:isolate;overflow:hidden;
+}
+:is(.platform-shell,.tenant-legacy-shell) .dashboard-welcome::after{content:"";position:absolute;z-index:-1;pointer-events:none;width:230px;height:230px;inset-inline-end:-95px;top:-130px;border:35px solid color-mix(in srgb,var(--brand) 4%,transparent);border-radius:50%}
+.platform-shell .platform-metrics{gap:14px;margin-bottom:18px}
+.platform-shell .platform-metric{position:relative;padding:17px 19px 15px;border-radius:16px;box-shadow:var(--console-shadow);background:var(--surface);overflow:hidden;transition:transform .16s,box-shadow .16s,border-color .16s}
+.platform-shell .platform-metric::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 4px 4px 0;background:var(--console-accent)}
+.platform-shell .platform-metric:hover:not(:disabled){transform:translateY(-2px);border-color:var(--console-accent);box-shadow:0 8px 24px color-mix(in srgb,var(--console-accent) 12%,transparent)}
+.platform-shell .platform-metric>span{margin-bottom:11px;color:var(--console-accent)}
+.platform-shell .platform-metric>span>svg:first-child{padding:8px;background:var(--console-tint);border-radius:10px}
+.platform-shell .platform-metric small{font-size:13px;font-weight:600}
+.platform-shell .platform-metric strong{font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin-top:4px;line-height:1.25}
+.platform-shell .platform-metric p{font-size:12px!important;margin-top:7px!important}
+.platform-shell [data-tone=subscriptions]{--console-accent:#b06c15}
+.platform-shell [data-tone=plans]{--console-accent:#7c5bc1}
+.platform-shell [data-tone=billing]{--console-accent:#417ac2}
+.platform-shell .platform-card{border-radius:18px;box-shadow:var(--console-shadow);padding:22px}
+.platform-shell .platform-card h3{font-size:16px;letter-spacing:-.2px}
+.platform-shell .platform-card header p{font-size:13px;line-height:1.6;margin-bottom:0}
+.platform-shell .platform-card header>button{font-size:12px!important;min-height:36px!important}
+.platform-shell .platform-overview-grid{gap:18px}
+.platform-shell .platform-segmented{border:0;background:var(--canvas);padding:4px;border-radius:10px;flex-shrink:0}
+.platform-shell .platform-segmented button{font-size:12px;padding:7px 9px;min-height:32px;border-radius:7px}
+.platform-shell .platform-segmented button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 5px #132b2110}
+.platform-shell .platform-growth-bars{height:160px;gap:5px}
+.platform-shell .platform-growth-bars>div{background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 70%,var(--surface)),var(--brand));border-radius:5px 5px 0 0}
+.platform-shell .platform-growth-bars>div[data-empty=true]{background:var(--line)}
+.platform-shell .platform-growth footer,.platform-shell .platform-footnote{font-size:12px;line-height:1.7}
+.platform-shell .platform-health{padding-top:18px;gap:13px 18px}
+.platform-shell .platform-health strong{font-size:16px;font-variant-numeric:tabular-nums}
+.platform-health-summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-top:18px}
+.platform-health-summary>strong{font-size:29px;letter-spacing:-1px}
+.platform-health-summary>span{font-size:12px;color:var(--ink-soft)}
+.platform-health-track{display:flex;width:100%;height:8px;border-radius:10px;overflow:hidden;gap:3px;background:var(--canvas);margin-top:4px}
+.platform-health-track>span{background:var(--brand);border-radius:3px}
+.platform-health-track [data-state=TRIALING]{background:#8d73d6}
+.platform-health-track [data-state=PENDING_PAYMENT],.platform-health-track [data-state=GRACE]{background:#d49a38}
+.platform-health-track [data-state=EXPIRED],.platform-health-track [data-state=CANCELED]{background:#d37972}
+.platform-health-track [data-state=SCHEDULED]{background:#659aca}
+.platform-shell .platform-security-summary{font-size:12px;margin-top:17px}
+.platform-shell .platform-state{font-size:11px!important;line-height:1.4;padding:5px 9px}
+.platform-shell .platform-overview-list strong{font-size:14px;font-weight:650}
+.platform-shell .platform-overview-list small,.platform-shell .platform-overview-list button>span:last-child{font-size:12px}
+.platform-shell .platform-overview-list button{padding:14px 0}
+.platform-shell .platform-inline-empty{min-height:160px;background:var(--canvas);border:1px dashed var(--line);border-radius:12px;margin-top:18px;padding:20px}
+.platform-shell .platform-inline-empty p{font-size:13px}
+.platform-shell .platform-shop-avatar{width:39px;height:39px;background:var(--brand-wash);border:0}
+.dashboard-attention{padding:17px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px}
+.dashboard-attention>div:first-child{display:flex;align-items:center;gap:12px;min-width:0;flex-shrink:0}
+.dashboard-attention-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--brand-wash);color:var(--brand)}
+.platform-shell .dashboard-attention h3{font-size:14px;margin:0}
+.platform-shell .dashboard-attention p{font-size:12px;margin:4px 0 0}
+.dashboard-attention-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.platform-shell .dashboard-attention-actions button{display:flex;align-items:center;gap:8px;background:var(--canvas);min-height:40px;font-size:12px;padding:8px 10px}
+.dashboard-attention-actions button>svg{flex-shrink:0;color:var(--brand)}
+.dashboard-attention-actions strong{display:grid;place-items:center;min-width:23px;min-height:23px;border-radius:7px;background:var(--brand-wash);color:var(--brand-dark)}
+
+/* Shared controls: explicit focus, consistent hierarchy, readable labels. */
+.platform-shell .platform-panel :is(button,input,textarea,select){font-size:13px}
+.platform-shell .platform-panel button{border-radius:10px;font-weight:600;min-height:40px}
+.platform-shell .platform-panel button:disabled{cursor:not-allowed}
+.platform-shell :is(.platform-section-heading,.commercial-editor,.catalog-editor) button[type=submit],
+.platform-shell .commercial-editor-dialog .commercial-editor>button{background:var(--brand);color:var(--surface);border-color:var(--brand)}
+.platform-shell .platform-panel :is(input,textarea):not([type=checkbox]):not([type=radio]){font-size:14px;font-weight:400;border-radius:10px;background:var(--surface);min-height:44px}
+.platform-shell .platform-panel :is(input,textarea):not([type=checkbox]):not([type=radio]):focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 10%,transparent)}
+.platform-shell .platform-panel label{font-size:13px;font-weight:650;gap:8px}
+.platform-shell .platform-shop-list strong{font-size:14px}
+.platform-shell .platform-shop-list small{font-size:12px}
+.platform-shell .platform-shop-list button{min-height:92px;border-radius:14px}
+.platform-shell .platform-shop-detail{border-radius:18px;box-shadow:var(--console-shadow)}
+.platform-shell .platform-detail-tabs{background:var(--canvas);padding:5px;border:1px solid var(--line);border-radius:11px;gap:4px}
+.platform-shell .platform-detail-tabs button{border:0;background:transparent;min-height:38px;font-size:12px;padding-inline:12px}
+.platform-shell .platform-detail-tabs button[aria-current=page]{background:var(--surface);box-shadow:0 2px 5px #132b210a}
+.platform-shell :is(.platform-subscription-table,.platform-billing table) th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;background:var(--canvas);color:var(--ink-soft)}
+.platform-shell :is(.platform-subscription-table,.platform-billing table) :is(th,td){padding:15px 16px;line-height:1.6}
+.platform-shell :is(.platform-subscription-table,.platform-billing table) td{font-size:13px}
+.platform-shell :is(.platform-subscription-table,.platform-billing table) tbody tr:hover{background:color-mix(in srgb,var(--brand) 3%,var(--surface))}
+.platform-shell :is(.platform-subscription-toolbar,.platform-toolbar){padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.platform-shell .platform-subscription-search{background:var(--canvas)}
+.platform-shell .platform-subscription-search input{background:transparent!important;border:0!important;box-shadow:none!important}
+:is(.platform-filter,.tenant-catalog-filter,.tenant-reference-popup,.ui-select-popup){border-radius:14px;box-shadow:0 15px 55px #132b2126;border-color:var(--line)}
+:is(.platform-filter,.tenant-catalog-filter){padding:20px}
+:is(.platform-confirm,.tenant-editor,.workspace-branch-dialog,.shop-switch-dialog){border-radius:20px;box-shadow:0 24px 100px #071b2240;overscroll-behavior:contain}
+:is(.platform-confirm,.tenant-editor,.workspace-branch-dialog,.shop-switch-dialog)::backdrop{background:#071b2299;backdrop-filter:blur(5px)}
+.platform-confirm :is(input,textarea):not([type=checkbox]):not([type=radio]){font-size:14px;line-height:1.5;min-height:44px}
+.platform-confirm label{font-size:13px;line-height:1.6}
+.platform-confirm h2{font-size:23px;letter-spacing:-.5px;line-height:1.4}
+.platform-confirm>header{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.platform-confirm footer{padding-top:16px;border-top:1px solid var(--line)}
+.platform-confirm footer button{min-height:44px;font-weight:650}
+.platform-confirm .commercial-grid,.platform-confirm .catalog-grid{gap:16px}
+
+/* Owner dashboard follows the same hierarchy, using tenant-selected colors. */
+.tenant-legacy-shell .tenant-workspace-content.workspace-content{padding:24px clamp(16px,2.5vw,38px) 36px}
+.tenant-legacy-shell .topbar{min-height:64px;height:auto;padding-block:10px}
+.tenant-legacy-shell .tenant-dashboard{display:grid;gap:20px}
+.tenant-legacy-shell .tenant-dashboard .page-heading-row{margin:0;gap:18px;align-items:center}
+.tenant-legacy-shell .tenant-dashboard .page-heading-row h1{font-size:clamp(24px,2.5vw,32px);letter-spacing:-.8px;line-height:1.3}
+.tenant-legacy-shell .tenant-dashboard .page-subtitle{font-size:14px;line-height:1.6;margin-top:9px}
+.tenant-legacy-shell .tenant-dashboard .overview-context{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.tenant-legacy-shell .tenant-dashboard .date-chip{font-size:12px;min-height:36px;border-radius:9px;background:var(--surface);padding:8px 10px}
+.tenant-legacy-shell .tenant-dashboard .tenant-overview-refresh{padding:8px;min-width:36px}
+.tenant-legacy-shell .tenant-dashboard .metric-grid{gap:14px;margin:0}
+.tenant-legacy-shell .tenant-dashboard .metric-card{border-radius:16px;min-height:150px;position:relative;box-shadow:var(--console-shadow);padding:18px;overflow:hidden}
+.tenant-legacy-shell .tenant-dashboard .metric-card .metric-icon{margin-bottom:13px;width:36px;height:36px;border-radius:10px}
+.tenant-legacy-shell .tenant-dashboard .metric-label{font-size:13px;font-weight:600}
+/* Override the legacy blanket paragraph !important; KPI amounts keep their hierarchy. */
+.tenant-legacy-shell .tenant-dashboard .metric-value{font-size:clamp(23px,2.4vw,32px)!important;letter-spacing:-.8px;font-variant-numeric:tabular-nums;line-height:1.25;margin:8px 0}
+.tenant-legacy-shell .tenant-dashboard .metric-support{font-size:12px;line-height:1.5}
+.tenant-legacy-shell .tenant-dashboard .metric-card::before{content:"";position:absolute;top:18px;bottom:18px;left:0;width:3px;background:var(--brand);border-radius:0 3px 3px 0}
+.tenant-legacy-shell .tenant-dashboard [data-tone=blue]::before{background:#5792d4}
+.tenant-legacy-shell .tenant-dashboard [data-tone=amber]::before{background:#cf9a43}
+.tenant-legacy-shell .tenant-dashboard [data-tone=rose]::before{background:#ca7186}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-actions{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-heading{margin-bottom:15px}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-heading h2{font-size:17px}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-heading>span{font-size:12px}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-grid button{padding:12px;border-radius:12px;min-height:76px;background:var(--canvas)}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-grid button strong{font-size:13px;line-height:1.5}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-grid button small{font-size:12px;line-height:1.5}
+.tenant-legacy-shell .tenant-dashboard .overview-quick-grid button>span{width:35px;height:35px}
+.tenant-legacy-shell .tenant-dashboard .dashboard-grid{margin:0;gap:18px;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.tenant-legacy-shell .tenant-dashboard .panel{padding:22px;border-radius:18px;box-shadow:var(--console-shadow);min-width:0}
+.tenant-legacy-shell .tenant-dashboard .panel-heading h2{font-size:17px}
+.tenant-legacy-shell .tenant-dashboard .panel-heading p{font-size:13px;line-height:1.5}
+.tenant-legacy-shell .tenant-dashboard .chart-area{height:190px;margin-top:25px;gap:12px}
+.tenant-legacy-shell .tenant-dashboard .chart-column>span{font-size:12px}
+.tenant-legacy-shell .tenant-dashboard .chart-bars{gap:5px}
+.tenant-legacy-shell .tenant-dashboard .chart-bars{position:relative}
+.tenant-legacy-shell .tenant-dashboard .dashboard-bar-track{position:relative;display:block;height:100%;width:16px;max-width:40%;flex:0 1 16px}
+.tenant-legacy-shell .tenant-dashboard .dashboard-bar-track .chart-bar{position:absolute;width:100%;min-height:0;border-radius:5px 5px 0 0}
+.tenant-legacy-shell .tenant-dashboard .chart-area[data-signed=true] .chart-bars::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--ink-muted)}
+.tenant-legacy-shell .tenant-dashboard .chart-bar[data-negative=true]{border-radius:0 0 5px 5px;opacity:.75}
+.tenant-legacy-shell .tenant-dashboard .chart-bar-sales{background:var(--brand)}
+.tenant-legacy-shell .tenant-dashboard .chart-bar-purchases{background:color-mix(in srgb,var(--brand) 25%,var(--surface))}
+.tenant-legacy-shell .tenant-dashboard .chart-legend{font-size:12px;margin-top:16px}
+.tenant-legacy-shell .tenant-dashboard .inventory-stat{font-size:13px;padding-block:18px;gap:12px}
+.tenant-legacy-shell .tenant-dashboard .inventory-stat strong{font-size:20px;font-variant-numeric:tabular-nums}
+.tenant-legacy-shell .tenant-dashboard .inventory-footnote{font-size:12px;line-height:1.7;margin-top:16px}
+.tenant-legacy-shell .tenant-dashboard .cash-panel{display:flex;flex-wrap:wrap;align-items:center;gap:14px;background:linear-gradient(110deg,var(--brand-wash),var(--surface));border-color:color-mix(in srgb,var(--brand) 18%,var(--line))}
+.tenant-legacy-shell .tenant-dashboard .cash-panel strong{font-size:27px;font-variant-numeric:tabular-nums;margin-inline-start:auto}
+.tenant-legacy-shell .tenant-dashboard .cash-copy h2{font-size:16px}
+.tenant-legacy-shell .tenant-dashboard .cash-copy p{font-size:12px}
+.tenant-legacy-shell .tenant-dashboard .dashboard-text-link{background:transparent;border:0;padding:10px 0 0;min-height:38px;color:var(--brand-dark);font-size:13px;font-weight:650;justify-content:flex-start;gap:7px}
+.tenant-legacy-shell .tenant-dashboard-due-note{font-size:13px}
+.dashboard-chart-data{margin-top:14px;font-size:12px;color:var(--ink-soft)}
+.dashboard-chart-data summary{width:fit-content;cursor:pointer;padding:7px 0;font-weight:600;color:var(--brand-dark)}
+.dashboard-chart-data>div{max-height:230px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px}
+.dashboard-chart-data table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.dashboard-chart-data caption{padding:12px;text-align:start;color:var(--ink);font-weight:650}
+.dashboard-chart-data :is(th,td){padding:10px 12px;border-top:1px solid var(--line);text-align:start;font-weight:400;white-space:nowrap}
+.dashboard-chart-data thead th{background:var(--canvas);font-weight:650}
+.dashboard-chart-data td:last-child{text-align:end}
+
+.billing-request-directory{padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--surface);margin-bottom:28px;box-shadow:var(--console-shadow);min-width:0}
+.billing-directory-entry{display:flex;justify-content:flex-end;margin-bottom:16px}
+.platform-shell .billing-directory-entry button{color:var(--brand-dark);background:var(--brand-wash);border-color:transparent;white-space:normal;text-align:start;min-height:44px}
+.billing-request-directory>header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.platform-shell .billing-request-directory h2{font-size:23px;letter-spacing:-.5px}
+.billing-request-directory>header p{font-size:13px}
+.billing-request-directory button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.billing-directory-toolbar{display:flex;align-items:center;gap:9px;margin-block:20px 12px}
+.platform-shell .billing-directory-toolbar label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--canvas);padding:0 13px;color:var(--ink-soft)}
+.platform-shell .billing-directory-toolbar input{border:0!important;background:transparent!important;box-shadow:none!important;padding:11px 0;width:100%}
+.billing-directory-toolbar label:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+.billing-directory-filter-count{background:var(--brand-wash);color:var(--brand-dark);padding:2px 6px;border-radius:6px;font-size:11px}
+.billing-directory-filter header{display:flex;align-items:center;justify-content:space-between}
+.billing-directory-filter button{display:flex;align-items:center;justify-content:center;gap:6px}
+.billing-directory-filter header button{padding:5px;min-height:32px}
+.billing-directory-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.platform-shell .billing-directory-tabs button{border:0;min-height:34px;font-size:12px;padding:7px 12px;background:var(--canvas);color:var(--ink-soft);border-radius:8px}
+.platform-shell .billing-directory-tabs [aria-pressed=true]{background:var(--brand-wash);color:var(--brand-dark)}
+.platform-shell .billing-directory-tabs button:last-child{margin-inline-start:auto;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.billing-directory-results{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--ink-soft);margin-bottom:12px}
+.platform-shell .billing-request-directory nav{margin:0;display:flex;align-items:center;gap:12px;font-size:12px}
+.platform-shell .billing-request-directory>nav{margin-top:16px}
+.billing-directory-table{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.billing-directory-table table{border-collapse:collapse;width:100%;font-size:13px}
+.billing-directory-table :is(th,td){padding:14px;text-align:start;border-bottom:1px solid var(--line);line-height:1.6}
+.billing-directory-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;background:var(--canvas);color:var(--ink-soft)}
+.billing-directory-table tr:last-child td{border-bottom:0}
+.billing-directory-table tbody tr:hover{background:color-mix(in srgb,var(--brand) 3%,var(--surface))}
+.billing-directory-table strong,.billing-directory-table small{display:block}
+.billing-directory-table small{color:var(--ink-soft);font-size:12px;margin-top:3px}
+.billing-directory-status{display:inline-block;font-size:11px;font-weight:650;border-radius:7px;padding:4px 9px;background:var(--brand-wash);color:var(--brand-dark)}
+.billing-directory-status[data-state=OPEN]{background:color-mix(in srgb,#cc9738 15%,var(--surface));color:var(--ink)}
+.billing-directory-status[data-state=REJECTED]{background:color-mix(in srgb,#c95f5f 15%,var(--surface));color:var(--ink)}
+.billing-directory-empty{display:grid;justify-items:center;text-align:center;gap:8px;padding:30px 16px;color:var(--ink-soft);border:1px dashed var(--line);border-radius:12px;background:var(--canvas)}
+.platform-shell .billing-directory-empty :is(h3,p){margin:0}
+@media(max-width:720px){
+ .billing-request-directory{padding:16px}
+ .billing-request-directory>header{flex-wrap:wrap;gap:10px}
+ .billing-directory-toolbar{flex-wrap:wrap}
+ .platform-shell .billing-directory-toolbar label{flex-basis:100%}
+ .billing-directory-toolbar>button{min-height:44px;flex:1}
+ .billing-directory-tabs{gap:4px}
+ .platform-shell .billing-directory-tabs button{padding:7px 9px;min-height:40px}
+ .billing-directory-results{align-items:flex-start;flex-wrap:wrap}
+ .billing-directory-table{border:0;overflow:visible}
+ .billing-directory-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .billing-directory-table :is(table,tbody){display:block}
+ .billing-directory-table tbody{display:grid;gap:12px}
+ .billing-directory-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+ .billing-directory-table td{display:block;padding:0;border:0;font-size:12px;overflow-wrap:anywhere}
+ .billing-directory-table td:first-child,.billing-directory-table td:last-child{grid-column:1/-1}
+ .billing-directory-table td:first-child{padding-bottom:12px;border-bottom:1px solid var(--line)}
+ .billing-directory-table td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font-size:11px;color:var(--ink-soft);margin-bottom:5px}
+ .billing-directory-table td:last-child button{width:100%;min-height:44px}
+}
+
+/* Long tables scroll in their own container; the page itself never clips. */
+.tenant-legacy-shell :is(.tenant-stock-table,.tenant-report-table){border-radius:14px;background:var(--surface)}
+.tenant-legacy-shell :is(.tenant-stock-table,.tenant-report-table) th{font-size:11px;text-transform:uppercase;letter-spacing:.035em;padding:14px;background:var(--canvas);white-space:nowrap}
+.tenant-legacy-shell :is(.tenant-stock-table,.tenant-report-table) td{padding:14px;font-size:13px;line-height:1.6}
+.tenant-legacy-shell :is(.tenant-stock-table,.tenant-report-table) tbody tr:hover{background:var(--brand-wash)}
+.tenant-legacy-shell .tenant-module-heading h2{font-size:clamp(23px,2.5vw,29px);letter-spacing:-.6px}
+.tenant-legacy-shell .tenant-inline-panel{border-radius:18px;box-shadow:var(--console-shadow)}
+.tenant-legacy-shell .tenant-inline-toolbar{background:var(--surface);padding:16px;gap:12px}
+.tenant-legacy-shell .tenant-catalog-search{gap:10px}
+.tenant-legacy-shell .tenant-catalog-search label{background:var(--surface);min-height:44px}
+.tenant-legacy-shell .tenant-catalog-search input{border:0;box-shadow:none;background:transparent;outline-offset:5px}
+
+[data-theme=dark] :is(.platform-shell,.tenant-legacy-shell){--console-shadow:0 2px 5px #0000000a,0 8px 28px #0000000c}
+[data-theme=dark] .platform-shell [data-tone=subscriptions]{--console-accent:#e1af69}
+[data-theme=dark] .platform-shell [data-tone=plans]{--console-accent:#bca1ed}
+[data-theme=dark] .platform-shell [data-tone=billing]{--console-accent:#88b4e9}
+
+@media(min-width:1280px){.platform-shell .platform-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}.platform-shell .platform-metric{padding:15px}.platform-shell .platform-metric p{font-size:11px!important}}
+@media(max-width:1250px){.dashboard-attention{align-items:start;flex-direction:column}.dashboard-attention-actions{justify-content:flex-start}.tenant-legacy-shell .tenant-dashboard .overview-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-legacy-shell .tenant-dashboard .page-heading-row{align-items:flex-start;flex-direction:column}.tenant-legacy-shell .tenant-dashboard .overview-context{justify-content:flex-start}}
+@media(max-width:1000px){.tenant-legacy-shell .tenant-dashboard .dashboard-grid{grid-template-columns:1fr}.platform-shell .platform-section-heading.dashboard-welcome{flex-wrap:wrap}.platform-shell .platform-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){
+ .platform-shell .platform-sidebar nav button{font-size:14px;min-height:46px}
+ .platform-shell .platform-top{padding-block:10px;margin-bottom:18px}
+ .platform-top-leading h1{font-size:18px}
+ .platform-top-leading>div>span{font-size:10px}
+ :is(.platform-shell,.tenant-legacy-shell) .dashboard-welcome{padding:18px;border-radius:16px}
+ .platform-shell .platform-section-heading.dashboard-welcome>button{width:auto;font-size:12px;min-height:38px}
+ .platform-shell .platform-section-heading p{font-size:13px}
+ .platform-shell .platform-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .platform-shell .platform-metric{padding:15px;min-height:158px}
+ .platform-shell .platform-metric small{font-size:12px}
+ .platform-shell .platform-metric strong{font-size:27px}
+ .platform-shell .platform-metric p{font-size:11px!important}
+ .platform-shell .platform-card{padding:17px}
+ .platform-shell .platform-card>header{gap:14px}
+ .platform-shell .platform-card header p{font-size:12px}
+ .platform-shell .platform-overview-list button{gap:9px}
+ .platform-shell .platform-overview-list strong{font-size:13px}
+ .platform-shell .platform-overview-list small{font-size:11px}
+ .platform-shell .platform-overview-list button>span:last-child{font-size:10px;max-width:90px}
+ .platform-shell .platform-overview-list .platform-shop-avatar{width:32px;height:32px}
+ .dashboard-attention{padding:16px;gap:14px}
+ .dashboard-attention-actions{display:grid;width:100%;gap:8px}
+ .platform-shell .dashboard-attention-actions button{min-height:44px;justify-content:flex-start}
+ .dashboard-attention-actions button strong{margin-inline-start:auto}
+ .platform-shell .platform-subscription-table :is(th,td){padding:10px 0}
+ .platform-shell .platform-subscription-table tr{padding:16px}
+ .platform-shell .platform-subscription-table td:first-child{padding-top:0}
+ .platform-shell .platform-panel :is(.platform-toolbar,.platform-subscription-toolbar)>button{min-height:44px}
+ .platform-confirm{padding:19px}
+ .platform-confirm footer{flex-wrap:wrap}
+ .platform-confirm footer button{flex:1}
+ .tenant-legacy-shell .tenant-workspace-content.workspace-content{padding:18px 13px 30px}
+ .tenant-legacy-shell .tenant-dashboard{gap:16px}
+ .tenant-legacy-shell .tenant-dashboard .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .tenant-legacy-shell .tenant-dashboard .metric-card{padding:15px;min-height:165px}
+ .tenant-legacy-shell .tenant-dashboard .metric-value{font-size:24px!important;overflow-wrap:anywhere}
+ .tenant-legacy-shell .tenant-dashboard .metric-support{font-size:11px}
+ .tenant-legacy-shell .tenant-dashboard .overview-context{flex-direction:row;align-items:center;width:100%;gap:7px}
+ .tenant-legacy-shell .tenant-dashboard .overview-context .tenant-overview-refresh{align-self:auto}
+ .tenant-legacy-shell .tenant-dashboard .date-chip{font-size:11px;max-width:100%}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-actions{padding:16px}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-heading{align-items:start;gap:6px}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-heading>span{display:none}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-grid{gap:8px}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-grid button{flex-wrap:wrap;align-content:flex-start;padding:12px;gap:8px;min-height:114px}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-grid button>div{flex-basis:100%;order:2}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-grid button>svg{margin-inline-start:auto}
+ .tenant-legacy-shell .tenant-dashboard .overview-quick-grid button small{font-size:11px}
+ .tenant-legacy-shell .tenant-dashboard .panel{padding:18px}
+ .tenant-legacy-shell .tenant-dashboard .chart-area{gap:6px;height:170px}
+ .tenant-legacy-shell .tenant-dashboard .chart-column>span{font-size:11px}
+ .tenant-legacy-shell .tenant-dashboard .cash-panel strong{font-size:24px}
+ .tenant-legacy-shell .tenant-dashboard .cash-panel .cash-copy{min-width:50%}
+ .tenant-legacy-shell .tenant-dashboard .cash-panel>strong{margin-inline-start:0}
+ .dashboard-chart-data :is(th,td){padding:10px}
+}
+@media(prefers-reduced-motion:reduce){:is(.platform-shell,.tenant-legacy-shell) *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(print){.dashboard-chart-data>div{max-height:none;overflow:visible}.dashboard-chart-data summary{display:none}}

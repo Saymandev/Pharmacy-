@@ -143,7 +143,7 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
     <p className="nav-caption nav-caption-spaced">{t('MANAGEMENT')}</p>
     {navButtons(['hr','team','billing','media','settings'])}
    </nav>
-   <div className="sidebar-bottom"><button type="button" className="nav-link" onClick={()=>navigate('settings')}><Settings2 size={17}/><span>{t('Settings')}</span></button><div className="sidebar-footer"><span className="online-dot"/>{t('Secure workspace')}</div></div>
+   <div className="sidebar-bottom"><div className="sidebar-footer"><span className="online-dot"/>{t('Secure workspace')}</div></div>
   </aside>
   <div className="main-column">
    <header className="topbar"><div className="topbar-leading"><button type="button" className="topbar-menu-button" aria-label={mobileNav?t('Close navigation'):t('Menu')} title={t('Toggle sidebar')} aria-expanded={mobileNav} onClick={()=>{if(window.matchMedia('(max-width: 800px)').matches)setMobileNav(open=>!open);else setSidebarCollapsed(collapsed=>!collapsed);}}>{mobileNav?<X size={19}/>:sidebarCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button><div className="breadcrumb"><span>{t('Workspace')}</span><span className="breadcrumb-slash">/</span><strong>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</strong></div></div>

@@ -25,6 +25,7 @@ import "./due-branding.css";
 import "./report-experience.css";
 import "./notifications.css";
 import "./skeleton.css";
+import "./saas-experience.css";
 
 export const metadata: Metadata = {
   title: "Pharmacy POS | Pharmacy operations",

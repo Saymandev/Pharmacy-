@@ -50,7 +50,10 @@ jobs:
           node tests/run-shop-onboarding-browser.cjs
           node tests/run-activation-browser.cjs
       - name: Verify Super Admin console UI
-        run: node tests/run-platform-console-browser.cjs
+        run: |
+          node tests/run-platform-console-browser.cjs
+          node tests/run-billing-request-directory-browser.cjs
+          node tests/run-subscription-directory-browser.cjs
       - name: Start production frontend for appearance and receipt smoke tests
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3000 &

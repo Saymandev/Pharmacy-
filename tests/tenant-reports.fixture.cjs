@@ -26,7 +26,16 @@ module.exports=({branchId,foreignBranch})=>{
   assert.equal(await dashboard.locator('.metric-card').count(),4,'original four-KPI dashboard layout must be preserved');
   assert.equal(await dashboard.locator('.chart-column').count(),7,'the old seven-day graph must show seven verified daily totals');
   assert.equal(await dashboard.locator('.cash-panel').count(),1,'original bottom cash-card layout must be preserved');
-  await dashboard.getByText('BDT 5',{exact:true}).first().waitFor();
+  await dashboard.getByText('BDT 5.00',{exact:true}).first().waitFor();
+ const output=path.resolve('../outputs/saas-ui-20261122');fs.mkdirSync(output,{recursive:true});
+ assert.equal(await dashboard.locator('.chart-area').getAttribute('data-signed'),'true','negative net sales use a signed axis');
+ assert.equal(await dashboard.locator('.chart-bar[data-negative=true]').count(),7);
+ await dashboard.getByText('View chart data',{exact:true}).click();assert.equal(await dashboard.locator('.dashboard-chart-data tbody tr').count(),7);assert((await dashboard.locator('.dashboard-chart-data tbody tr').first().innerText()).includes('10.00'));await dashboard.getByText('View chart data',{exact:true}).click();
+  assert((await dashboard.locator('.metric-value').first().evaluate(node=>parseFloat(getComputedStyle(node).fontSize)))>=23,'KPI amounts must not inherit the legacy 13px paragraph override');
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,'shop-desktop.png'),fullPage:true});
+  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(output,'shop-mobile.png'),fullPage:true});
+ await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.screenshot({path:path.join(output,'shop-mobile-dark.png'),fullPage:true});await page.getByRole('button',{name:'Switch to light mode'}).click();
+ await page.setViewportSize({width:1280,height:900});await dashboard.getByRole('button',{name:/Review sales & dues/}).click();assert.equal(await dashboard.count(),0);await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Dashboard',exact:true}).click();await dashboard.locator('.metric-card').first().waitFor();
   assert.equal(await workspace.getByRole('article',{name:'Theme and templates'}).count(),0,'appearance settings should not pollute the dashboard');
   await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Reports'}).click();
   assert.equal(await dashboard.count(),0,'reports must replace the dashboard view');
