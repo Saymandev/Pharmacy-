@@ -12,6 +12,17 @@ The legacy `/dashboard` renders a complete business overview, but is bound to th
 4. The first workspace view is a real dashboard. Its reports and inventory totals use the tenant/branch-scoped BFF with strict response validation and no legacy global API fallback.
 5. The sidebar changes the active view; it does not scroll through one huge page. The mobile menu opens and closes independently.
 
+## Original design restoration (follow-up)
+
+The first replacement dashboard was functionally scoped but did **not** restore the customer's pre-SaaS visual design. The next revision uses the existing legacy `AppShell`/ `Overview` visual system as the exact layout reference, without mounting its legacy session or business APIs:
+
+- Full-height branded pharmacy sidebar, collapsible on desktop and toggled from the top bar on small screens, with the original navigation row styles and footer.
+- Original sticky top bar, breadcrumb, language/theme controls, account/profile dropdown, and a compact verified current-shop switcher.
+- Original Dashboard greeting and branch/date chips, four KPI cards, quick action row, seven daily sales/purchase bar columns, inventory pulse, and the cash-style bottom card.
+- SaaS-only modules remain distinct sidebar views and continue to use tenant-scoped BFF permissions, contracts and transactional dialogs.
+- The seven-day columns query and validate one daily tenant report each; no aggregate-week figure is falsely spread across individual days.
+- The old Low Stock count cannot be trusted without a scoped backend threshold contract: show the verified Out of Stock count instead. The bottom cash-shaped card displays verified Net Collections, not a fabricated all-registers cash balance.
+
 ## Module audit
 
 | Area | Before | After | Notes |

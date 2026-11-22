@@ -1,7 +1,7 @@
 "use client";
 import { useCallback,useEffect,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2,Check,ChevronDown,ChevronRight,LogOut,Moon,Sun } from "lucide-react";
+import { Building2,Check,ChevronRight,LogOut,Moon,Sun,X } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import { useLanguage } from "@/lib/i18n/language-provider";
@@ -62,9 +62,15 @@ export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspa
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[status,loading,pending,error,selected,items,suggested,workspaceEnabled]);
   if(status!=='authenticated')return <SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>;
-  return <main className={`shop-access${selected&&workspaceEnabled?' shop-access-working':''}`}>
+  if(selected&&workspaceEnabled)return <><TenantWorkspace key={`${selected.tenant.id}:${selected.membershipId}`} selected={selected} writesEnabled={writesEnabled} onSwitchShop={()=>setSwitching(true)}/>
+    {switching&&<ShopSwitchDialog items={items} loading={loading} pending={pending} error={error} hasMore={!!cursor} selectedId={selected.tenant.id} suggested={suggested} onChoose={choose} onMore={()=>void load(cursor??undefined)} onRetry={()=>void load()} onClose={()=>setSwitching(false)}/>}
+  </>;
+  // A remembered, currently listed shop is verified before the full workspace
+  // appears. Avoid flashing the onboarding list between login and verification.
+  const selectingAutomatically=workspaceEnabled&&!error&&(loading||!!pending||!!preferredShopId(items,suggested,true));
+  if(selectingAutomatically)return <SessionSkeleton>{t('Opening your workspace…')}</SessionSkeleton>;
+  return <main className="shop-access">
     <header className="shop-access-top"><span className="shop-access-brand"><Building2 size={21}/>{t('Pharmacy')}</span><div>
-      {selected&&workspaceEnabled&&<button type="button" className="shop-access-switch" aria-expanded={switching} onClick={()=>setSwitching(value=>!value)}><Building2 size={16}/><span>{selected.tenant.name}</span><ChevronDown size={15}/></button>}
       <button onClick={()=>setLanguage(language==='en'?'bn':'en')} type="button">{language==='en'?'বাংলা':'English'}</button>
       <button type="button" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t(theme==='dark'?'Switch to light mode':'Switch to dark mode')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
       <button type="button" onClick={logout}><LogOut size={16}/>{t('Sign out')}</button>
@@ -73,15 +79,32 @@ export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspa
     {!workspaceEnabled&&<div className="shop-preview-notice" role="note">{t('Shop access preview. Sales and other shop tools are not available here yet.')}</div>}
     {error&&<div className="shop-access-error" role="alert"><p>{t(error)}</p><button type="button" disabled={loading||!!pending} onClick={()=>void load()}>{t('Reload shops')}</button></div>}
     {selected&&!workspaceEnabled&&<section className="shop-selected" aria-labelledby="selected-shop-title"><Check size={22}/><div><h2 id="selected-shop-title" tabIndex={-1} ref={selectionTitle}>{selected.tenant.name}</h2><p>{t('Access verified')} · {selected.role.name}</p><small>{selected.allBranches?t('All shop branches'):`${selected.branchIds.length} ${t('Assigned branches')}`}</small></div></section>}
-    {selected&&workspaceEnabled&&switching&&<h2 className="shop-switch-heading">{t('Switch shop')}</h2>}
-    {(!selected||!workspaceEnabled||switching)&&<section aria-label={t('Available shops')} aria-busy={loading||!!pending} className="shop-access-list">
+    {(!selected||!workspaceEnabled)&&<section aria-label={t('Available shops')} aria-busy={loading||!!pending} className="shop-access-list">
       {items.map(item=><button type="button" key={item.membershipId} className="shop-choice" aria-pressed={selected?.tenant.id===item.tenant.id} disabled={!!pending||loading} onClick={()=>void choose(item.tenant.id)}>
         <span className="shop-choice-icon"><Building2 size={22}/></span><span className="shop-choice-copy"><strong>{item.tenant.name}</strong><small>{item.role.name}</small>{suggested===item.tenant.id&&!selected&&<small>{t('Last selected on this tab')}</small>}</span><span className="shop-choice-action">{pending===item.tenant.id?t('Checking…'):selected?.tenant.id===item.tenant.id?<Check size={18}/>:<ChevronRight size={18}/>}</span>
       </button>)}
       {loading&&<DataSkeleton variant="cards" rows={3}>{t('Loading shops…')}</DataSkeleton>}
       {!loading&&!error&&!items.length&&!cursor&&<div className="shop-empty"><Building2 size={32}/><h2>{t('No shops available')}</h2><p>{t('Contact your administrator to check your shop access.')}</p><button type="button" onClick={()=>void load()}>{t('Reload shops')}</button></div>}
     </section>}
-    {!loading&&cursor&&(!selected||!workspaceEnabled||switching)&&<button className="shop-load-more" type="button" disabled={!!pending} onClick={()=>void load(cursor)}>{t('Load more shops')}</button>}
-    {selected&&workspaceEnabled&&<TenantWorkspace key={`${selected.tenant.id}:${selected.membershipId}`} selected={selected} writesEnabled={writesEnabled}/>}
+    {!loading&&cursor&&(!selected||!workspaceEnabled)&&<button className="shop-load-more" type="button" disabled={!!pending} onClick={()=>void load(cursor)}>{t('Load more shops')}</button>}
   </main>;
+}
+
+function ShopSwitchDialog({items,loading,pending,error,hasMore,selectedId,suggested,onChoose,onMore,onRetry,onClose}:{
+  items:ShopMembership[];loading:boolean;pending:string;error:string;hasMore:boolean;selectedId:string;suggested:string;
+  onChoose:(id:string)=>Promise<void>;onMore:()=>void;onRetry:()=>void;onClose:()=>void;
+}){
+ const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const node=dialog.current;node?.showModal();return()=>node?.close();},[]);
+ return <dialog ref={dialog} className="shop-switch-dialog" aria-labelledby="shop-switch-title" onCancel={onClose} onClose={onClose}>
+  <header><div><h2 id="shop-switch-title">{t('Switch shop')}</h2><p>{t('Choose a shop to review your access.')}</p></div><button type="button" aria-label={t('Close')} onClick={onClose}><X size={19}/></button></header>
+  {error&&<div role="alert" className="shop-access-error"><p>{t(error)}</p><button onClick={onRetry}>{t('Reload shops')}</button></div>}
+  <section className="shop-access-list" aria-label={t('Available shops')} aria-busy={loading||!!pending}>
+   {items.map(item=><button className="shop-choice" type="button" key={item.membershipId} aria-pressed={selectedId===item.tenant.id} disabled={loading||!!pending} onClick={()=>{if(item.tenant.id===selectedId){onClose();return;}void onChoose(item.tenant.id);}}>
+    <span className="shop-choice-icon"><Building2 size={21}/></span><span className="shop-choice-copy"><strong>{item.tenant.name}</strong><small>{item.role.name}</small>{suggested===item.tenant.id&&<small>{t('Last selected on this tab')}</small>}</span><span className="shop-choice-action">{selectedId===item.tenant.id?<Check size={18}/>:pending===item.tenant.id?t('Checking…'):<ChevronRight size={18}/>}</span>
+   </button>)}
+   {loading&&<DataSkeleton variant="cards" rows={2}>{t('Loading shops…')}</DataSkeleton>}
+  </section>
+  {hasMore&&<button type="button" className="shop-load-more" disabled={loading||!!pending} onClick={onMore}>{t('Load more shops')}</button>}
+ </dialog>;
 }

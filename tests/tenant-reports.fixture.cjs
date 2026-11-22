@@ -18,7 +18,12 @@ module.exports=({branchId,foreignBranch})=>{
   if(exporting)return reply(200,{meta,data,totalItems:data.length});const page=Number(url.searchParams.get('page')||1),size=25,total=data.length;return reply(200,{meta,data:data.slice((page-1)*size,page*size),pagination:{page,pageSize:size,totalItems:total,totalPages:Math.ceil(total/size),hasNextPage:page<Math.ceil(total/size),hasPreviousPage:page>1}});
  },async verify(page,workspace,upstream,errors){
   const dashboard=workspace.getByRole('region',{name:'Shop dashboard'});
-  await dashboard.getByRole('heading',{name:'Dashboard'}).waitFor();
+  await dashboard.getByRole('heading',{name:/Good (morning|afternoon|evening), Cashier/}).waitFor();
+  assert.equal(await workspace.locator('.tenant-legacy-shell.app-frame .sidebar').count(),1,'SaaS shop must reuse the original pharmacy sidebar');
+  await dashboard.locator('.metric-card').first().waitFor();
+  assert.equal(await dashboard.locator('.metric-card').count(),4,'original four-KPI dashboard layout must be preserved');
+  assert.equal(await dashboard.locator('.chart-column').count(),7,'the old seven-day graph must show seven verified daily totals');
+  assert.equal(await dashboard.locator('.cash-panel').count(),1,'original bottom cash-card layout must be preserved');
   await dashboard.getByText('BDT 5',{exact:true}).first().waitFor();
   assert.equal(await workspace.getByRole('article',{name:'Theme and templates'}).count(),0,'appearance settings should not pollute the dashboard');
   await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Reports'}).click();
