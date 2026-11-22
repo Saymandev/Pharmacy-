@@ -11,7 +11,7 @@ permissions:
 jobs:
   frontend-quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,3 +30,13 @@ jobs:
         run: node tests/run-customization-catalog-browser.cjs
       - name: Verify Shop Owner approved-choice and history UI
         run: node tests/run-customization-browser.cjs
+      - name: Verify shop onboarding and activation UI
+        run: |
+          node tests/run-shop-onboarding-browser.cjs
+          node tests/run-activation-browser.cjs
+      - name: Verify Super Admin console UI
+        run: node tests/run-platform-console-browser.cjs
+      - name: Verify shop appearance and receipt layouts
+        run: |
+          node tests/appearance.browser.cjs
+          node tests/receipts.browser.cjs
