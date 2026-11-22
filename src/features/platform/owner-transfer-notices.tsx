@@ -18,7 +18,7 @@ async function responseData(path:string,init:RequestInit,signal:AbortSignal):Pro
 }
 
 /** Authenticated history first; the socket carries only re-fetch hints, never account data. */
-export function OwnerTransferNotices({operator=false}:{operator?:boolean}){
+export function OwnerTransferNotices({operator=false,onOpenShop}:{operator?:boolean;onOpenShop?:(tenantId:string)=>void}){
  const {status,user}=useAuth();
  const [items,setItems]=useState<OwnerTransferNotice[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[live,setLive]=useState(false),[refresh,setRefresh]=useState(0);
  const refreshNow=useCallback(()=>setRefresh(v=>v+1),[]);
@@ -67,7 +67,7 @@ export function OwnerTransferNotices({operator=false}:{operator?:boolean}){
   {error&&<p role="alert">{error}</p>}
   {loading?<p>Loading transfer history…</p>:items.length===0?<p>No ownership transfer requests are visible to this account.</p>:<ul style={{display:'grid',gap:12,paddingInlineStart:22}}>{items.map(row=><li key={row.requestId}>
     <strong>{row.shopName}</strong> — {row.status.replaceAll('_',' ')} <small>({row.actor.replaceAll('_',' ').toLowerCase()})</small>
-    <div><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleString('en-BD',{timeZone:'Asia/Dhaka'})}</time> · <a href={operator?'/platform':`/owner-change#request=${encodeURIComponent(row.requestId)}`}>{operator?'Open platform console':'Review request'}</a></div>
+    <div><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleString('en-BD',{timeZone:'Asia/Dhaka'})}</time> · {operator?<button type="button" onClick={()=>onOpenShop?.(row.targetTenantId)} disabled={!onOpenShop}>Open shop review</button>:<a href={`/owner-change#request=${encodeURIComponent(row.requestId)}`}>Review request</a>}</div>
    </li>)}</ul>}
  </section>;
 }
