@@ -256,6 +256,15 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   await page.goto(base+'/shops');await page.getByRole('button',{name:/Main Pharmacy/}).click();
   const workspace=page.getByRole('region',{name:'Shop workspace'});
   await workspace.locator('.workspace-current-branch').getByText('Main counter',{exact:true}).waitFor();
+  const go=async label=>{const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});if(!(await sidebar.isVisible()))await workspace.getByRole('button',{name:'Menu',exact:true}).click();await sidebar.getByRole('button',{name:`Go to ${label}`,exact:true}).click();};
+  if(saleReturnFixture||salesMode||pendingMode)await go('Sales history');
+  else if(billingFixture)await go('Subscription & billing');
+  else if(mediaFixture)await go('Media library');
+  else if(teamFixture)await go(process.env.TENANT_HR_TEST==='1'?'HR & attendance':'Team access');
+  else if(posMode)await go('Point of sale');
+  else if(customerMode)await go('Customers');
+  else if(registerMode)await go('Cash register');
+  else if(catalogMode)await go('Medicine catalog');
   if(saleReturnFixture){await saleReturnFixture.verify(page,workspace,upstream,errors);return;}
   if(reportFixture){await reportFixture.verify(page,workspace,upstream,errors);return;}
   if(billingFixture){await billingFixture.verify(page,workspace,upstream,errors);return;}
@@ -263,7 +272,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   if(teamFixture){await teamFixture.verify(page,workspace,upstream,errors);return;}
   if(draftMode){
    await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'});await pos.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).click();await pos.getByRole('spinbutton',{name:'Quantity Main medicine'}).fill('2');await pos.getByRole('button',{name:'Proceed to checkout',exact:true}).click();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');await pos.getByRole('spinbutton',{name:'Collect now',exact:true}).fill('10');await pos.getByRole('button',{name:'Exit POS',exact:true}).click();await pos.getByRole('button',{name:'Save pending',exact:true}).click();await pos.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(await pos.getByRole('button',{name:'Discard and exit',exact:true}).isDisabled(),true);assert.equal(stockQuantityA,5);assert.equal(posWrites,1);foreignPosReply=true;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('alert').getByText('Draft response could not be verified.',{exact:true}).waitFor();foreignPosReply=false;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();const saved=pos.getByRole('region',{name:'Draft saved',exact:true});await saved.waitFor();assert.equal(stockQuantityA,5);assert.equal(posWrites,1);assert.equal(await pos.getByRole('button',{name:'Print receipt'}).count(),0);assert.equal(upstream.filter(x=>x.path.includes('payment-options')||x.path.includes('cash-register/active')).length,0);
-   const writes=upstream.filter(x=>x.path==='/api/v1/sales'&&x.method==='POST');assert.equal(writes.length,3);assert.equal(writes[0].key,writes[2].key);assert.deepEqual(writes[0].body,writes[2].body);assert.equal(writes[0].body.status,'pending');assert.deepEqual(writes[0].body.payments,[]);assert.equal(writes[0].body.advanceAmount,0);await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.resolve('../outputs/tenant-pos-draft-saved-mobile.png')});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));await saved.getByRole('button',{name:'Exit POS',exact:true}).click();draftCompletionAccess=true;await page.evaluate(()=>dispatchEvent(new Event('focus')));await workspace.locator('.workspace-current-branch').getByText('Main counter',{exact:true}).waitFor();await workspace.getByRole('button',{name:'Sales history',exact:true}).click();const manager=page.getByRole('dialog',{name:'Sales history'});await manager.getByRole('button',{name:'Open invoice INV-TENANT-1',exact:true}).click();await manager.getByRole('button',{name:'Complete pending sale',exact:true}).click();await manager.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);await manager.getByRole('checkbox').check();await manager.getByRole('button',{name:'Confirm completion',exact:true}).click();await manager.getByRole('button',{name:'Retry same request',exact:true}).click();await manager.getByText('Pending sale completed.',{exact:true}).waitFor();assert.equal(stockQuantityA,3);assert.equal(pendingCompletes,1);assert.equal(historySale.dueAmount,'0');assert.deepEqual(errors,[]);
+   const writes=upstream.filter(x=>x.path==='/api/v1/sales'&&x.method==='POST');assert.equal(writes.length,3);assert.equal(writes[0].key,writes[2].key);assert.deepEqual(writes[0].body,writes[2].body);assert.equal(writes[0].body.status,'pending');assert.deepEqual(writes[0].body.payments,[]);assert.deepEqual(writes[0].body.advanceAmount,0);await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.resolve('../outputs/tenant-pos-draft-saved-mobile.png')});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));await saved.getByRole('button',{name:'Exit POS',exact:true}).click();draftCompletionAccess=true;await page.evaluate(()=>dispatchEvent(new Event('focus')));await workspace.locator('.workspace-current-branch').getByText('Main counter',{exact:true}).waitFor();await go('Sales history');await workspace.getByRole('button',{name:'Sales history',exact:true}).click();const manager=page.getByRole('dialog',{name:'Sales history'});await manager.getByRole('button',{name:'Open invoice INV-TENANT-1',exact:true}).click();await manager.getByRole('button',{name:'Complete pending sale',exact:true}).click();await manager.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);await manager.getByRole('checkbox').check();await manager.getByRole('button',{name:'Confirm completion',exact:true}).click();await manager.getByRole('button',{name:'Retry same request',exact:true}).click();await manager.getByText('Pending sale completed.',{exact:true}).waitFor();assert.equal(stockQuantityA,3);assert.equal(pendingCompletes,1);assert.equal(historySale.dueAmount,'0');assert.deepEqual(errors,[]);
    console.log('PASS POS draft actual Next BFF: save without account/register access, entered funding omitted, guarded discard, foreign acknowledgement rejection, stable retry once, no stock movement, mobile confirmation and later history completion.');return;
   }
   if(pendingMode){
@@ -340,7 +349,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    foreignRegister=true;await modal.getByRole('button',{name:'Reload register'}).click();await modal.getByRole('alert').getByText('Register data could not be verified.',{exact:true}).waitFor();assert.equal(await modal.getByRole('button',{name:'Open register',exact:true}).count(),0);assert.deepEqual(errors,[]);
    console.log('PASS register actual Next BFF: open/close lost-response retry exactly once, own actor response rejection, discrepancy, history, cash movement empty state, filter outside-dismiss, mobile light/dark.');return;
   }
-  assert.equal(await workspace.locator('.workspace-access').getByText('Reports',{exact:true}).count(),1);assert.equal(await workspace.locator('.workspace-access').getByText('Medicine catalog',{exact:true}).count(),catalogMode?1:0);
+  assert.equal(await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Reports'}).count(),1);assert.equal(await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Medicine catalog'}).count(),catalogMode?1:0);
   if(catalogMode){
    const catalog=workspace.getByRole('region',{name:'Shop medicines and inventory'});
    await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
@@ -523,17 +532,19 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   await page.waitForFunction(()=>document.querySelector('.tenant-workspace')?.dataset.workspacePalette==='ocean');
   late=true;await page.evaluate(()=>dispatchEvent(new Event('focus')));
   for(let i=0;i<50&&!release;i++)await sleep(50);assert.ok(release,'Delayed old-shop request started');
+  await page.locator('.shop-access-switch').click();
   await page.getByRole('button',{name:/Second Pharmacy/}).click();
   await workspace.getByText('Choose a branch in workspace settings',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.tenant-workspace')?.dataset.workspacePalette==='violet');
   late=false;release();
-  assert.equal(await workspace.locator('.workspace-access').getByText('Reports',{exact:true}).count(),0);assert.equal(await workspace.locator('.workspace-access').getByText('Inventory',{exact:true}).count(),1);
+  assert.equal(await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Reports'}).count(),0);
   assert.equal(await workspace.getByText('Rear counter',{exact:true}).count(),0);
   await workspace.getByRole('button',{name:'Workspace settings'}).click();
   assert.equal(await page.locator('.workspace-branch-dialog option').count(),2);
   await page.locator('.workspace-branch-dialog select').selectOption(b1);
   await page.waitForFunction(()=>document.querySelector('.workspace-current-branch strong')?.textContent==='Second counter');
   await page.getByRole('button',{name:'Done',exact:true}).click();
+  assert.equal(await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Inventory'}).count(),1);
   await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.setViewportSize({width:390,height:844});
   assert.equal(await workspace.evaluate(node=>getComputedStyle(node).getPropertyValue('--brand').trim()),'#c8acff');
   await page.screenshot({path:path.resolve('../outputs/tenant-workspace-mobile.png'),fullPage:true});
@@ -547,7 +558,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   assert.equal((await context.request.post(base+'/api/backend/tenant-workspace/a/workspace/bootstrap')).status(),403);
   assert.equal((await context.request.get(base+'/api/backend/tenant-workspace/a/pharmacy/stocks/adjust')).status(),404);
   const anonymous=await browser.newContext();assert.equal((await anonymous.request.get(base+'/api/backend/tenant-workspace/a/workspace/bootstrap')).status(),401);await anonymous.close();
-  assert.equal(upstream.length,before);assert.ok(upstream.every(item=>(item.method==='GET'||bulkMode&&item.method==='DELETE'&&['categories','suppliers'].some(kind=>item.path.startsWith(`/api/v1/pharmacy/${kind}/`))||(formMode||stockMode||transferMode||bulkMode)&&['POST','PATCH'].includes(item.method))&&['a','b'].includes(item.tenant)&&(item.path==='/api/v1/settings/customization/active'||item.path.startsWith('/api/v1/workspace/')||item.path.startsWith('/api/v1/pharmacy/')||bulkMode&&item.path==='/api/v1/finance/accounts/payment-options')));assert.deepEqual(errors,[]);
+  assert.equal(upstream.length,before);assert.ok(upstream.every(item=>(item.method==='GET'||bulkMode&&item.method==='DELETE'&&['categories','suppliers'].some(kind=>item.path.startsWith(`/api/v1/pharmacy/${kind}/`))||(formMode||stockMode||transferMode||bulkMode)&&['POST','PATCH'].includes(item.method))&&['a','b'].includes(item.tenant)&&(item.path==='/api/v1/settings/customization/active'||item.path.startsWith('/api/v1/workspace/')||item.path.startsWith('/api/v1/reports/')||item.path.startsWith('/api/v1/pharmacy/')||bulkMode&&item.path==='/api/v1/finance/accounts/payment-options')));assert.deepEqual(errors,[]);
   if(catalogMode)console.log('PASS tenant catalog/inventory: actual Next proxy, server search/filter/pagination, details, popover dismiss, scoped quantities, denied/foreign response rejection, branch-change late response disposal, read scope checks.');
   console.log('PASS tenant workspace: real Next proxy + isolated HTTP upstream; HttpOnly cookie, route-bound tenant vs forged header, allowlist/method/anonymous denial, shop/permission/branch isolation, saved scope, late response, revocation, mobile dark. No real database.');
  }catch(error){console.error(logs);throw error;}

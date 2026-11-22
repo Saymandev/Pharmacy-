@@ -1,0 +1,26 @@
+"use client";
+
+import {useState} from 'react';
+import {ArrowDownLeft,ClipboardList,Truck} from 'lucide-react';
+import {useLanguage} from '@/lib/i18n/language-provider';
+import type {ShopContext} from './shop-contract';
+import type {WorkspaceBranch} from './workspace-contract';
+import {PurchaseEditor} from './purchase-editor';
+import {PurchaseManager} from './purchase-manager';
+import {SupplierManager} from './supplier-manager';
+
+export function TenantPurchases({context,branch,writesEnabled,onOpenChange}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void}){
+ const {t}=useLanguage(),[dialog,setDialog]=useState<'new'|'list'|'suppliers'|null>(null),[notice,setNotice]=useState('');
+ function open(next:'new'|'list'|'suppliers'){setNotice('');setDialog(next);onOpenChange(true);}
+ function close(){setDialog(null);onOpenChange(false);}
+ const canRead=context.permissions.includes('purchase:read'),canCreate=writesEnabled&&context.permissions.includes('purchase:create');
+ return <section className="tenant-purchase-hub" aria-label={t('Purchase management')}><div className="tenant-feature-cards">
+  {canRead&&<button onClick={()=>open('list')}><ClipboardList size={23}/><strong>{t('Branch purchases')}</strong><span>{t('Review purchase orders, returns and supplier payments.')}</span></button>}
+  {canCreate&&<button onClick={()=>open('new')}><ArrowDownLeft size={23}/><strong>{t('New purchase')}</strong><span>{t('Receive medicines and stock into the selected branch.')}</span></button>}
+  {context.permissions.includes('supplier:read')&&<button onClick={()=>open('suppliers')}><Truck size={23}/><strong>{t('Shop suppliers')}</strong><span>{t('Manage supplier profiles and purchase references.')}</span></button>}
+ </div>{notice&&<p role="status" className="tenant-save-notice">{t(notice)}</p>}
+  {dialog==='new'&&<PurchaseEditor context={context} branch={branch} onClose={close} onSaved={reference=>{close();setNotice(`Purchase saved: ${reference}`);}}/>}
+  {dialog==='list'&&<PurchaseManager context={context} branch={branch} writesEnabled={writesEnabled} onClose={close}/>}
+  {dialog==='suppliers'&&<SupplierManager context={context} writesEnabled={writesEnabled} onClose={close}/>}
+ </section>;
+}

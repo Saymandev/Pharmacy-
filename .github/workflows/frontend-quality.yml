@@ -30,6 +30,12 @@ jobs:
         run: node tests/run-customization-catalog-browser.cjs
       - name: Verify Shop Owner approved-choice and history UI
         run: node tests/run-customization-browser.cjs
+      - name: Verify Shop Owner dashboard, module navigation and core workflows
+        run: |
+          node tests/run-tenant-reports-browser.cjs
+          node tests/run-tenant-catalog-browser.cjs
+          node tests/run-tenant-pos-browser.cjs
+          node tests/run-tenant-sales-browser.cjs
       - name: Verify shop onboarding and activation UI
         run: |
           node tests/run-shop-onboarding-browser.cjs
