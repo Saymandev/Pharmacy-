@@ -1,5 +1,7 @@
+/* eslint @typescript-eslint/no-require-imports: "off" */
 const assert = require("node:assert/strict"),
   path = require("node:path");
+const {togglePlatformTheme}=require('./platform-ui.helpers.cjs');
 module.exports = () => {
   const target = "a",
     date = "2026-11-16T00:00:00Z",
@@ -337,9 +339,7 @@ module.exports = () => {
       assert.equal(invoices.at(-1).purpose, "CHANGE");
       const queue=page.getByRole('region',{name:'Shop billing requests',exact:true});await queue.getByRole('button',{name:'Shop billing requests',exact:true}).click();await queue.getByRole('button',{name:'Payment proof attachments',exact:true}).click();await queue.getByText('shop-transfer.pdf',{exact:true}).waitFor();assert.equal(await queue.getByRole('button',{name:'Attach proof',exact:true}).count(),0);const proofDownload=page.waitForEvent('download');await queue.getByRole('button',{name:'Download proof',exact:true}).click();const downloadedProof=await proofDownload;assert.equal(downloadedProof.suggestedFilename(),'billing-proof.pdf');assert.deepEqual(require('node:fs').readFileSync(await downloadedProof.path()),Buffer.from('%PDF-1.4 shop transfer proof'));await queue.getByRole('button',{name:'Review request',exact:true}).click();await queue.getByRole('textbox',{name:'Response visible to shop owner',exact:true}).fill('Renewal invoice is ready; payment verification is separate.');await queue.locator('select').selectOption('RESOLVED');await queue.getByRole('button',{name:'Save request review',exact:true}).click();await queue.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(await queue.getByRole('textbox',{name:'Response visible to shop owner',exact:true}).isDisabled(),true);const [reviewResponse]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/17171717-1717-4717-8717-171717171717/review')),queue.getByRole('button',{name:'Retry same request',exact:true}).click()]);assert.equal(reviewResponse.status(),200,await reviewResponse.text());await queue.getByRole('button',{name:'Retry same request',exact:true}).waitFor({state:'detached'});await queue.locator('article').filter({hasText:'Renewal invoice is ready; payment verification is separate.'}).waitFor();const reviewCalls=requests.filter(r=>r.path.endsWith('/17171717-1717-4717-8717-171717171717/review'));assert.equal(reviewCalls.length,2);assert.equal(reviewCalls[0].key,reviewCalls[1].key);assert.deepEqual(reviewCalls[0].body,reviewCalls[1].body);
       await page.setViewportSize({ width: 390, height: 844 });
-      await page
-        .getByRole("button", { name: "Switch to dark mode", exact: true })
-        .click();
+      await togglePlatformTheme(page);
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

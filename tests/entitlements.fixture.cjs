@@ -1,4 +1,6 @@
+/* eslint @typescript-eslint/no-require-imports: "off" */
 const assert=require('node:assert/strict');
+const {togglePlatformTheme}=require('./platform-ui.helpers.cjs');
 module.exports=()=>{
  const versions=[],grants=[],saved=new Map();let creates=0;
  const features=Object.fromEntries(['pos','catalog','inventory','purchases','customers','finance','reports','hr','communications','team','customization'].map(k=>[k,true]));
@@ -20,7 +22,7 @@ module.exports=()=>{
   await panel.getByLabel('I confirm this add-on agreement and selected shop.',{exact:true}).check();await panel.getByRole('button',{name:'Publish version',exact:true}).click();await panel.getByRole('button',{name:'Retire version',exact:true}).waitFor();
   await panel.locator('select').last().selectOption('addon-1');await panel.getByLabel('I confirm this add-on agreement and selected shop.',{exact:true}).check();await panel.getByRole('button',{name:'Assign add-on',exact:true}).click();await panel.getByText('1 / 3',{exact:true}).waitFor();
   const writes=requests.filter(r=>r.path==='/api/v1/platform/addons'&&r.method==='POST');assert.equal(writes.length,2);assert.equal(writes[0].key,writes[1].key);assert.deepEqual(writes[0].body,writes[1].body);assert.ok(requests.every(r=>!r.headers['x-tenant-id']));assert.deepEqual(errors,[]);
-  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Switch to dark mode',exact:true}).click();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.setViewportSize({width:390,height:844});await togglePlatformTheme(page);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('PASS entitlement actual Next BFF: scoped usage, dedicated draft, exact-key unknown retry, publication, assignment and mobile theme.');
  }};
 };
