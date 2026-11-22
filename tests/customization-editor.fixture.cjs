@@ -15,7 +15,8 @@ module.exports=()=>{let revision=0,writes=0;const initial={version:1,theme:{pale
   await dashboard.getByText('Main counter',{exact:true}).waitFor();
   const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});
   assert.equal(await sidebar.getByRole('link',{name:'Dashboard'}).count(),1,'tenant-scoped dashboard must have a working sidebar');
-  assert.equal(await sidebar.getByRole('link',{name:'Medicine catalog'}).getAttribute('href'),'#tenant-nav-catalog');
+  assert.equal(await sidebar.getByRole('link',{name:'Medicine catalog'}).count(),0,'sidebar must not show catalog without medicine permission');
+  assert.equal(await sidebar.getByRole('link',{name:'Reports'}).getAttribute('href'),'#tenant-nav-reports');
   assert.equal(await page.locator('.app-frame .sidebar').count(),0,'legacy unscoped sidebar must not be mounted for SaaS shops');
   assert.equal(await page.locator('.shop-access > .shop-preview-notice').count(),0,'active shop tools must not show the obsolete preview warning');
   const publication=editor.locator('footer>span');
