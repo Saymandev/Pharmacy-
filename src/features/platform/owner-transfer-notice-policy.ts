@@ -1,4 +1,5 @@
 import {validOwnerChangeId} from './owner-change-consent-policy.ts';
+export const OWNER_TRANSFER_NOTICES_CHANGED='pharmacy:owner-transfer-notices-changed';
 export type OwnerTransferNotice={requestId:string;targetTenantId:string;shopName:string;status:'AWAITING_CONSENT'|'AWAITING_IDENTITY_PROOF'|'REJECTED'|'EXECUTED';actor:'CURRENT_OWNER'|'PROPOSED_OWNER'|'OPERATOR';createdAt:string;updatedAt:string};
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export function validOwnerTransferNotices(value:unknown):value is {items:OwnerTransferNotice[]}{

@@ -8,6 +8,7 @@ import {createOwnerChangeConsentClient} from './owner-change-consent-client';
 import {validOwnerChangeId,validOwnerConsentView,validOwnerConsentAck,validOwnerConsentAction,type OwnerConsentView,type OwnerConsentAction} from './owner-change-consent-policy';
 import {PlatformError} from './platform-client';
 import {OwnerTransferNotices} from './owner-transfer-notices';
+import {OWNER_TRANSFER_NOTICES_CHANGED} from './owner-transfer-notice-policy';
 import './platform.css';import './owner-invitations.css';
 
 export function OwnerChangeConsentPage(){
@@ -32,6 +33,7 @@ function ConsentReview({requestId,userId,onLock}:{requestId:string;userId:string
  const {t}=useLanguage(),client=useRef<ReturnType<typeof createOwnerChangeConsentClient>|null>(null),guard=useRef(false),alive=useRef(false),attempt=useRef<OwnerConsentAction|null>(null);
  const [value,setValue]=useState<OwnerConsentView|null>(null),[loading,setLoading]=useState(true),[reload,setReload]=useState(0),[decision,setDecision]=useState<OwnerConsentAction['decision']>('ACCEPT'),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState('');
  useEffect(()=>{const transport=createOwnerChangeConsentClient(sessionBoundary.capture().signal);client.current=transport;alive.current=true;return()=>{alive.current=false;transport.dispose();onLock(false);};},[onLock]);
+ useEffect(()=>{const sync=()=>setReload(v=>v+1);window.addEventListener(OWNER_TRANSFER_NOTICES_CHANGED,sync);return()=>window.removeEventListener(OWNER_TRANSFER_NOTICES_CHANGED,sync);},[]);
  useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;setLoading(true);setValue(null);setError('');void client.current!.preview(requestId).then(data=>{if(!active)return;if(!validOwnerConsentView(data,requestId,userId))throw new Error('Consent response could not be verified.');setValue(data);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Consent request unavailable.');}).finally(()=>{if(active)setLoading(false);});});return()=>{active=false;};},[requestId,userId,reload]);
  async function submit(event:FormEvent){event.preventDefault();if(guard.current||!client.current||!value?.canDecide)return;guard.current=true;setSaving(true);onLock(true);setError('');try{
   if(!attempt.current){const body={decision,reason:reason.trim(),confirm:true} as const;if(!confirmed||!validOwnerConsentAction(body)){setError('Enter a reason and confirm your own decision.');onLock(false);return;}attempt.current=body;}

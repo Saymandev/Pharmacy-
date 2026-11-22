@@ -3,7 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {io,type Socket} from 'socket.io-client';
 import {useAuth} from '@/components/providers/auth-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
-import {ownerTransferSocketUrl,validOwnerTransferNotices,validOwnerTransferTicket,type OwnerTransferNotice} from './owner-transfer-notice-policy';
+import {OWNER_TRANSFER_NOTICES_CHANGED,ownerTransferSocketUrl,validOwnerTransferNotices,validOwnerTransferTicket,type OwnerTransferNotice} from './owner-transfer-notice-policy';
 
 const enabled=process.env.NEXT_PUBLIC_OWNER_TRANSFER_NOTIFICATIONS_ENABLED==='true';
 const url=ownerTransferSocketUrl(process.env.NEXT_PUBLIC_OWNER_TRANSFER_SOCKET_URL);
@@ -24,16 +24,17 @@ export function OwnerTransferNotices({operator=false}:{operator?:boolean}){
  const refreshNow=useCallback(()=>setRefresh(v=>v+1),[]);
  useEffect(()=>{
   if(!enabled||status!=='authenticated'||!user)return;
-  let active=true;const boundary=sessionBoundary.capture(),abort=new AbortController();
+  let active=true,latestLoad=0;const boundary=sessionBoundary.capture(),abort=new AbortController();
   const onSession=()=>abort.abort();boundary.signal.addEventListener('abort',onSession,{once:true});
   let socket:Socket|undefined,backoff:ReturnType<typeof setTimeout>|undefined;
   const load=async()=>{
+   const revision=++latestLoad;
    try{
     const data=await responseData('',{method:'GET'},abort.signal);
     if(!validOwnerTransferNotices(data))throw Error('Notification history could not be verified');
-    if(active&&boundary.isCurrent()){setItems(data.items);setError('');}
-   }catch(e){if(active&&!abort.signal.aborted&&boundary.isCurrent())setError(e instanceof Error?e.message:'Could not load notices');}
-   finally{if(active)setLoading(false);}
+    if(active&&revision===latestLoad&&boundary.isCurrent()){setItems(data.items);setError('');window.dispatchEvent(new Event(OWNER_TRANSFER_NOTICES_CHANGED));}
+   }catch(e){if(active&&revision===latestLoad&&!abort.signal.aborted&&boundary.isCurrent())setError(e instanceof Error?e.message:'Could not load notices');}
+   finally{if(active&&revision===latestLoad)setLoading(false);}
   };
   void load();
   const poll=setInterval(()=>{if(!document.hidden)void load();},45_000);
