@@ -46,7 +46,7 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
  const feature=(key:Parameters<typeof canWriteFeature>[1])=>writesEnabled&&canWriteFeature(context?.entitlements,key);
  const [context,setContext]=useState<WorkspaceBootstrap|null>(null),[branches,setBranches]=useState<WorkspaceBranch[]>([]),[cursor,setCursor]=useState<string|null>(null);
  const [branch,setBranch]=useState<WorkspaceBranch|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[settings,setSettings]=useState(false),[billing,setBilling]=useState(false),[media,setMedia]=useState(false),[team,setTeam]=useState(false);
- const [activeNav,setActiveNav]=useState<View>('dashboard'),[mobileNav,setMobileNav]=useState(false);
+ const [activeNav,setActiveNav]=useState<View>('dashboard'),[mobileNav,setMobileNav]=useState(false),[navLoading,setNavLoading]=useState(false);
  const client=useRef<Client|null>(null),revision=useRef(0),posOpen=useRef(false);
  const invalidate=useCallback(()=>{revision.current++;},[]);
  const forget=useCallback(()=>{try{sessionStorage.removeItem(workspaceBranchKey(selected));}catch{}},[selected]);
@@ -77,7 +77,9 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
  useEffect(()=>{
   const transport=createWorkspaceClient(selected.tenant.id,sessionBoundary.capture().signal);client.current=transport;
   let active=true;queueMicrotask(()=>{if(active)void load(transport);});
-  const refresh=()=>{if(!posOpen.current)void load(transport);};window.addEventListener('focus',refresh);
+  // Returning from a file picker while typing in an inline form must preserve its draft;
+  // other focus returns still reverify permissions and subscription state.
+  const refresh=()=>{const active=document.activeElement;const editing=active instanceof HTMLElement&&!!active.closest('.tenant-inline-panel')&&!!active.closest('form,input,textarea,select,[contenteditable="true"]');if(!posOpen.current&&!editing)void load(transport);};window.addEventListener('focus',refresh);
   return()=>{active=false;invalidate();transport.dispose();client.current=null;window.removeEventListener('focus',refresh);};
  },[selected,load,invalidate]);
  async function choose(id:string){
@@ -117,7 +119,8 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
  ];
  const navItems=navCandidates.filter(item=>item[3]);
  const view=navItems.some(([id])=>id===activeNav)?activeNav:'dashboard';
- const navigate=(next:string)=>{if(navItems.some(([id])=>id===next)){setActiveNav(next as View);setMobileNav(false);window.scrollTo({top:0,behavior:'instant'});}};
+ useEffect(()=>{if(!navLoading)return;const timer=window.setTimeout(()=>setNavLoading(false),350);return()=>window.clearTimeout(timer);},[activeNav,navLoading]);
+ const navigate=(next:string)=>{if(navItems.some(([id])=>id===next)){if(view!==next)setNavLoading(true);setActiveNav(next as View);setMobileNav(false);window.scrollTo({top:0,behavior:'instant'});}};
  const navButtons=(ids:View[])=>navItems.filter(([id])=>ids.includes(id)).map(([id,label,Icon])=><button type="button" key={id} title={t(label)} className={`nav-link${view===id?' nav-link-active':''}`} aria-label={`${t('Go to')} ${t(label)}`} aria-current={view===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={17}/><span>{t(label)}</span></button>);
  const initials=(user?.fullName??'Pharmacy').split(/\s+/).slice(0,2).map(name=>name.charAt(0).toUpperCase()).join('');
  return <section className={`app-frame tenant-workspace tenant-legacy-shell${sidebarCollapsed?' sidebar-collapsed':''}`} data-theme={theme} aria-label={t('Shop workspace')} aria-busy={busy}>
@@ -152,7 +155,8 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
      </div>
     </div>
    </header>
-  <main className="workspace-content tenant-workspace-content">
+  <main className="workspace-content tenant-workspace-content" aria-busy={navLoading}>
+  {navLoading&&<div className="tenant-tab-loading" role="status"><span className="tenant-tab-loading-spinner" aria-hidden="true"/>{t('Loading section…')}</div>}
   {!busy&&context&&!branch&&<div className="tenant-workspace-toolbar"><div><span>{t('Working branch')}</span><strong>{t('Choose a branch in workspace settings')}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
   {!busy&&context&&branch&&view!=='dashboard'&&<div className="tenant-workspace-toolbar"><div><span>{t('Working branch')}</span><strong>{branch.name}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
   {!busy&&context?.entitlements&&!context.entitlements.operable&&<div className="shop-preview-notice" role="status">{t('Shop tools are read-only. Review the billing agreement to restore access.')}</div>}
@@ -164,15 +168,15 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
    {view!=='dashboard'&&<header className="tenant-module-heading"><div><span>{t('SHOP WORKSPACE')}</span><h2>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</h2><p>{selected.tenant.name} · {branch.name}</p></div></header>}
    {['catalog','inventory','stock-history'].includes(view)&&canCatalog&&<TenantCatalog key={`${view}:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} initialTab={view==='catalog'?'medicines':view==='stock-history'?'history':'stocks'} writesEnabled={feature('catalog')&&feature('inventory')}/>}
    {view==='purchases'&&<TenantPurchases context={context} branch={branch} writesEnabled={feature('purchases')} onOpenChange={open=>{posOpen.current=open;}}/>}
-   {view==='pos'&&<div className="tenant-module-launch"><p>{t('Start a sale, scan or search medicines, and complete checkout from this branch.')}</p><TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}}/></div>}
-   {view==='customers'&&<div className="tenant-module-launch"><p>{t('Manage customer profiles, credit and advance balances.')}</p><CustomerWorkspace key={`customers:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('customers')} onOpenChange={open=>{posOpen.current=open;}}/></div>}
-   {view==='sales'&&<div className="tenant-module-launch"><p>{t('Review completed and pending invoices, refunds and due collections.')}</p><SalesWorkspace key={`sales:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}}/></div>}
+   {view==='pos'&&<div className="tenant-pos-entry"><div><span>{t('CURRENT BRANCH')}</span><h3>{t('Point of sale')}</h3><p>{t('Scan or search medicines, build a cart, and complete checkout in the dedicated cashier view.')}</p><small>{branch.name}</small></div><TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}}/></div>}
+   {view==='customers'&&<CustomerWorkspace key={`customers:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('customers')} onOpenChange={open=>{posOpen.current=open;}}/>}
+   {view==='sales'&&<SalesWorkspace key={`sales:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}}/>}
    {view==='register'&&<div className="tenant-module-launch"><p>{t('Open, review and close your current cash register session.')}</p><RegisterWorkspace key={`register:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')}/></div>}
-   {view==='reports'&&<div className="tenant-module-launch"><p>{t('Branch-scoped summaries, sales, purchases, collections and finance reports.')}</p><TenantReports key={`reports:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} onOpenChange={open=>{posOpen.current=open;}}/></div>}
-   {view==='hr'&&<div className="tenant-module-launch"><p>{t('Employees, shifts, attendance and leave management.')}</p><TenantHrWorkspace key={`hr:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('hr')} teamWritesEnabled={feature('team')} onOpenChange={open=>{posOpen.current=open;}}/></div>}
-   {view==='team'&&<div className="tenant-module-launch"><p>{t('Invite team members and manage branch access and roles.')}</p><button type="button" onClick={()=>{posOpen.current=true;setTeam(true);}}>{t('Team access')}</button></div>}
-   {view==='billing'&&<div className="tenant-module-launch"><p>{t('Manage the shop subscription, plan and billing history.')}</p><button type="button" onClick={()=>{posOpen.current=true;setBilling(true);}}>{t('Shop subscription & billing')}</button></div>}
-   {view==='media'&&<div className="tenant-module-launch"><p>{t('Organize images and documents for this shop.')}</p><button type="button" onClick={()=>{posOpen.current=true;setMedia(true);}}>{t('Media library')}</button></div>}
+   {view==='reports'&&<TenantReports key={`reports:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} onOpenChange={open=>{posOpen.current=open;}}/>}
+   {view==='hr'&&<TenantHrWorkspace key={`hr:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('hr')} teamWritesEnabled={feature('team')} onOpenChange={open=>{posOpen.current=open;}}/>}
+   {view==='team'&&<><div className="tenant-inline-toolbar"><p>{t('Invite team members, review roles, and assign shop or branch access.')}</p><button type="button" onClick={()=>{posOpen.current=true;setTeam(true);}}>{t('Team access')}</button></div>{!team&&<TeamWorkspace key={`team-inline:${selected.tenant.id}`} context={context} writesEnabled={feature('team')} recoveryEnabled={writesEnabled} inline onClose={()=>{}}/>}</>}
+   {view==='billing'&&<><div className="tenant-inline-toolbar"><p>{t('Review subscription terms, invoices, payment status, and billing requests.')}</p><button type="button" onClick={()=>{posOpen.current=true;setBilling(true);}}>{t('Shop subscription & billing')}</button></div>{!billing&&<ShopBillingPortal key={`billing-inline:${selected.tenant.id}`} tenantId={selected.tenant.id} writesEnabled={writesEnabled} inline onClose={()=>{}}/>}</>}
+   {view==='media'&&<><div className="tenant-inline-toolbar"><p>{t('Search, preview, and organize private files for this branch.')}</p><button type="button" onClick={()=>{posOpen.current=true;setMedia(true);}}>{t('Media library')}</button></div>{!media&&<MediaLibrary key={`media-inline:${selected.tenant.id}:${branch.id}`} context={context} branch={branch} writesEnabled={feature('communications')} recoveryEnabled={writesEnabled} inline onClose={()=>{}}/>}</>}
    {view==='settings'&&<div className="tenant-settings-view"><section className="tenant-settings-panel"><h3>{t('Shop settings')}</h3><div className="tenant-settings-summary"><span>{t('Working branch')}: <strong>{branch.name}</strong></span><button onClick={()=>setSettings(true)}>{t('Change branch')}</button></div>{context.entitlements&&<p>{t('Branches')}: {context.entitlements.usage.branches} / {context.entitlements.limits.branches??t('Unlimited')} · {t('Team seats')}: {context.entitlements.usage.seats} / {context.entitlements.limits.seats??t('Unlimited')}</p>}<div className="workspace-access"><h3>{t('Available access')}</h3><ul>{accessLabels.filter(([key])=>context.permissions.includes(key)).map(([key,label])=><li key={key}>{t(label)}</li>)}</ul></div></section>{context.allBranches&&has('settings:read')&&<div className="tenant-workspace-appearance-section"><TenantCustomizationEditor key={selected.tenant.id} tenantId={selected.tenant.id} canUpdate={feature('customization')&&has('settings:update')} busy={busy} onNotice={()=>{}} onError={setError}/></div>}</div>}
   </>}
   {team&&context?.allBranches&&<TeamWorkspace key={`team:${selected.tenant.id}`} context={context} writesEnabled={feature('team')} recoveryEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setTeam(false);if(client.current)void load(client.current);}}/>}

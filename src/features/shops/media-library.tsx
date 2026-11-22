@@ -11,7 +11,7 @@ import type {WorkspaceBootstrap,WorkspaceBranch} from './workspace-contract';
 import './media-library.css';
 type Attempt={kind:'upload';key:string;files:File[]}|{kind:'rename'|'trash'|'restore';key:string;row:MediaRow;body:object}|{kind:'reconcile';key:string;id:string};
 const size=(n:number)=>n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.max(1,Math.ceil(n/1024))} KB`;
-export function MediaLibrary({context,branch,writesEnabled,recoveryEnabled,onClose}:{context:WorkspaceBootstrap;branch:WorkspaceBranch;writesEnabled:boolean;recoveryEnabled:boolean;onClose:()=>void}){
+export function MediaLibrary({context,branch,writesEnabled,recoveryEnabled,onClose,inline=false}:{context:WorkspaceBootstrap;branch:WorkspaceBranch;writesEnabled:boolean;recoveryEnabled:boolean;onClose:()=>void;inline?:boolean}){
  const {t}=useLanguage(),filterId=useId(),title=useId(),dialog=useRef<HTMLDialogElement>(null),client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null),alive=useRef(false),urls=useRef(new Set<string>());
  const [query,setQuery]=useState({page:1,search:'',type:'',state:'READY'}),[search,setSearch]=useState(''),[filterType,setFilterType]=useState(''),[filterState,setFilterState]=useState('READY'),[data,setData]=useState<MediaPage|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loadVersion,setLoadVersion]=useState(0);
  const [files,setFiles]=useState<File[]>([]),[fileInputVersion,setFileInputVersion]=useState(0),[busy,setBusy]=useState(false),[pending,setPending]=useState<Attempt|null>(null),[reservations,setReservations]=useState<UploadReservation[]>([]),[reservationError,setReservationError]=useState('');
@@ -19,9 +19,9 @@ export function MediaLibrary({context,branch,writesEnabled,recoveryEnabled,onClo
  const editorRef=useRef<HTMLFormElement>(null),previewRef=useRef<HTMLElement>(null),confirmRef=useRef<HTMLElement>(null);
  const can=(permission:string)=>writesEnabled&&context.permissions.includes(permission),canUpload=can('media:create'),canEdit=can('media:update'),canDelete=can('media:delete'),canReconcile=recoveryEnabled&&context.permissions.includes('media:create'),locked=busy||!!pending;
  useEffect(()=>{
-  alive.current=true;const c=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=c;const node=dialog.current;node?.showModal();const allocated=urls.current;
-  return()=>{alive.current=false;c.dispose();node?.close();for(const url of allocated)URL.revokeObjectURL(url);allocated.clear();};
- },[context.tenant.id,branch.id]);
+  alive.current=true;const c=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=c;const node=dialog.current;if(!inline)node?.showModal();const allocated=urls.current;
+  return()=>{alive.current=false;c.dispose();if(!inline)node?.close();for(const url of allocated)URL.revokeObjectURL(url);allocated.clear();};
+ },[context.tenant.id,branch.id,inline]);
  useEffect(()=>{const node=edit?editorRef.current:preview?previewRef.current:confirm?confirmRef.current:null;node?.scrollIntoView({block:'nearest'});if(edit)editorRef.current?.querySelector('input')?.focus();},[edit,preview,confirm]);
  useEffect(()=>{
   let current=true;
@@ -73,8 +73,8 @@ export function MediaLibrary({context,branch,writesEnabled,recoveryEnabled,onClo
  }
  function upload(e:FormEvent){e.preventDefault();if(!validMediaFiles(files)){setError('Choose 1–5 PNG, JPEG, GIF, WebP or PDF files. Maximum 5 MB each and 10 MB total.');return;}void send({kind:'upload',files:[...files],key:crypto.randomUUID()});}
  function saveEdit(e:FormEvent){e.preventDefault();if(!edit)return;const body={expectedUpdatedAt:edit.updatedAt,fileName:name.trim(),metadata:{altText:alt.trim(),caption:caption.trim(),tags:[...new Set(tags.split(',').map(v=>v.trim()).filter(Boolean))]}};if(!validMediaMutation(body,'rename')){setError('Check the file name, caption and tags.');return;}void send({kind:'rename',row:edit,body,key:crypto.randomUUID()});}
- return <dialog ref={dialog} className="tenant-media-dialog" aria-labelledby={title} onCancel={e=>{if(locked)e.preventDefault();else onClose();}}>
-  <header><div><h2 id={title}>{t('Media library')}</h2><p>{branch.name} · {t('Private branch files')}</p></div><button type="button" disabled={locked} aria-label={t('Close media library')} onClick={onClose}><X size={18}/></button></header>
+ return <dialog ref={dialog} open={inline||undefined} className={`tenant-media-dialog${inline?' tenant-inline-panel':''}`} aria-labelledby={title} onCancel={e=>{if(locked)e.preventDefault();else onClose();}}>
+  <header><div><h2 id={title}>{t('Media library')}</h2><p>{branch.name} · {t('Private branch files')}</p></div>{!inline&&<button type="button" disabled={locked} aria-label={t('Close media library')} onClick={onClose}><X size={18}/></button>}</header>
   <main>{error&&<div className="tenant-media-error" role="alert">{t(error)} {!pending&&<button type="button" disabled={busy} onClick={reload}>{t('Reload media')}</button>}</div>}{notice&&<p role="status">{t(notice)}</p>}
    {pending&&<aside className="tenant-media-recovery" role="status"><p>{t('Keep this request unchanged until its result is confirmed.')}</p><button type="button" disabled={busy} onClick={()=>void send(pending)}>{t(busy?'Saving…':'Retry same request')}</button>{pending.kind==='upload'&&<button type="button" disabled={busy} onClick={()=>void checkUpload()}>{t('Check upload result')}</button>}</aside>}
    <form className="tenant-media-toolbar" onSubmit={apply}><label><span className="sr-only">{t('Search file name')}</span><Search size={17}/><input disabled={locked} type="search" placeholder={t('Search file name')} maxLength={200} value={search} onChange={e=>setSearch(e.target.value)}/></label><button disabled={locked} type="submit">{t('Search')}</button><button disabled={locked} type="button" popoverTarget={filterId}><Filter size={16}/>{t('Filters')}</button></form>
