@@ -6,14 +6,17 @@ import {createPlatformClient,PlatformError} from '../src/features/platform/platf
 
 const target='shop-123';
 const owner={userId:'user-123',username:'shop-owner',fullName:'Shop Owner',identityActive:true,acceptedAt:'2026-11-21T07:00:00.000Z',membership:{id:'member-123',status:'ACTIVE',allBranches:true,roleName:'Shop owner',systemRole:true,updatedAt:'2026-11-21T07:10:00.000Z'}};
-const response={targetTenantId:target,shopStatus:'ACTIVE',isolationReady:true,acceptedCount:1,acceptedAccounts:[owner]};
+const {acceptedAt,...current}=owner;
+const response={targetTenantId:target,shopStatus:'ACTIVE',isolationReady:true,authoritySource:'ACCEPTANCE',currentOwner:current,acceptedCount:1,acceptedAccounts:[owner]};
 
 test('owner projection verifies current membership separately from acceptance history',()=>{
  assert.equal(validShopOwnerAccess(response,target),true);
  assert.equal(validShopOwnerAccess({...response,acceptedAccounts:[{...owner,membership:null}]},target),true);
- assert.equal(validShopOwnerAccess({...response,shopStatus:'PROVISIONING',isolationReady:false,acceptedCount:0,acceptedAccounts:[]},target),true);
+ assert.equal(validShopOwnerAccess({...response,shopStatus:'PROVISIONING',isolationReady:false,authoritySource:'UNRESOLVED',currentOwner:null,acceptedCount:0,acceptedAccounts:[]},target),true);
  assert.equal(validShopOwnerAccess({...response,acceptedCount:22,acceptedAccounts:[owner]},target),true);
- for(const patch of [{targetTenantId:'other-shop'},{acceptedCount:0},{acceptedAccounts:[{...owner,userId:'other-shop',email:'hidden@example.test'}]},{acceptedAccounts:[{...owner,membership:{...owner.membership,roleId:'secret'}}]},{acceptedAccounts:[{...owner,identityActive:'true'}]},{acceptedAccounts:[owner,owner]},{acceptedAccounts:[{...owner,membership:{...owner.membership,status:'FORGED'}}]},{shopStatus:'INVALID'}])assert.equal(validShopOwnerAccess({...response,...patch},target),false);
+ const newOwner={...current,userId:'candidate-123',username:'candidate',fullName:'New Shop Owner',membership:{...current.membership,id:'member-456'}};
+ assert.equal(validShopOwnerAccess({...response,authoritySource:'CANONICAL',currentOwner:newOwner,acceptedAccounts:[{...owner,membership:{...owner.membership,status:'REVOKED'}}]},target),true);
+ for(const patch of [{targetTenantId:'other-shop'},{acceptedCount:0},{authoritySource:'CANONICAL',currentOwner:null},{authoritySource:'UNRESOLVED'},{currentOwner:{...current,email:'leak@example.test'}},{currentOwner:{...current,acceptedAt}},{currentOwner:{...current,identityActive:'true'}},{authoritySource:'FORGED'},{acceptedAccounts:[{...owner,userId:'other-shop',email:'hidden@example.test'}]},{acceptedAccounts:[{...owner,membership:{...owner.membership,roleId:'secret'}}]},{acceptedAccounts:[{...owner,identityActive:'true'}]},{acceptedAccounts:[owner,owner]},{acceptedAccounts:[{...owner,membership:{...owner.membership,status:'FORGED'}}]},{shopStatus:'INVALID'}])assert.equal(validShopOwnerAccess({...response,...patch},target),false);
  assert.equal(validPlatformSession({operatorId:'operator-123',userId:'user-123',capabilities:['platform:shops:read','platform:shops:owner-access:read']},'user-123'),true);
 });
 
