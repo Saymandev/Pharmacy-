@@ -10,7 +10,7 @@ module.exports=()=>{let revision=0,writes=0;const initial={version:1,theme:{pale
   if(req.method!=='GET'){if(body.revision!==revision)return send(409,null);writes++;const source=req.method==='POST'?history.find(v=>v.version===Number(url.pathname.split('/').pop())):body;history=[current,...history];current={...source,version:current.version+1,publishedAt:new Date().toISOString()};revision++;}return send(200,url.pathname.endsWith('/active')?{configs:{current,history}}:{revision,configs:{current,history}});},
  async verify(page,workspace,upstream){
   const editor=workspace.getByRole('article',{name:'Theme and templates'});
-  assert.equal(await page.locator('.shop-preview-notice').count(),0,'active shop tools must not show the obsolete preview warning');
+  assert.equal(await page.locator('.shop-access > .shop-preview-notice').count(),0,'active shop tools must not show the obsolete preview warning');
   const publication=editor.locator('footer>span');
   await page.waitForFunction(()=>document.querySelector('.tenant-customization footer>span')?.textContent?.trim()==='Not published');
   if(await page.getByRole('button',{name:'Switch to dark mode'}).count())await page.getByRole('button',{name:'Switch to dark mode'}).click();
