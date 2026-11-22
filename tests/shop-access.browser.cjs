@@ -25,6 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const base=process.env.TEST_BASE_URL||'http://localhost:3000';
   await page.goto(base+'/shops',{timeout:90000});
   await page.getByRole('heading',{name:'Your shops',exact:true}).waitFor();
+  assert.equal(await page.locator('.shop-preview-notice').count(),1,'read-only shop selection retains the preview notice');
   assert.equal(await page.locator('.shop-selected').count(),0,'saved hint never auto-verifies');
   await page.getByRole('button',{name:/Main Pharmacy/}).click();
   await page.locator('.shop-selected').getByText('Access verified',{exact:false}).waitFor();

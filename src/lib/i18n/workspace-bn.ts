@@ -825,6 +825,7 @@ export const workspaceBangla: Record<string, string> = {
   "Your shops": "আপনার শপগুলো",
   "Choose a shop to review your access.": "অ্যাক্সেস দেখতে একটি শপ সিলেক্ট করুন।",
   "Shop access preview. Sales and other shop tools are not available here yet.": "শপ অ্যাক্সেস প্রিভিউ। এখানে সেলস ও শপের অন্য টুলগুলো এখনও চালু হয়নি।",
+  "Not published": "এখনও প্রকাশ করা হয়নি",
   "Access verified": "অ্যাক্সেস ভেরিফাই হয়েছে",
   "All shop branches": "শপের সব ব্রাঞ্চ",
   "Assigned branches": "অ্যাসাইন করা ব্রাঞ্চ",
