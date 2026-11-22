@@ -59,7 +59,7 @@ export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspa
       <button type="button" onClick={logout}><LogOut size={16}/>{t('Sign out')}</button>
     </div></header>
     <div className="shop-access-heading"><h1>{t('Your shops')}</h1><p>{t('Choose a shop to review your access.')} <span>{user?.fullName}</span></p></div>
-    <div className="shop-preview-notice" role="note">{t('Shop access preview. Sales and other shop tools are not available here yet.')}</div>
+    {!workspaceEnabled&&<div className="shop-preview-notice" role="note">{t('Shop access preview. Sales and other shop tools are not available here yet.')}</div>}
     {error&&<div className="shop-access-error" role="alert"><p>{t(error)}</p><button type="button" disabled={loading||!!pending} onClick={()=>void load()}>{t('Reload shops')}</button></div>}
     {selected&&<section className="shop-selected" aria-labelledby="selected-shop-title"><Check size={22}/><div><h2 id="selected-shop-title" tabIndex={-1} ref={selectionTitle}>{selected.tenant.name}</h2><p>{t(workspaceEnabled?'Selected shop':'Access verified')}{!workspaceEnabled&&` · ${selected.role.name}`}</p>{!workspaceEnabled&&<small>{selected.allBranches?t('All shop branches'):`${selected.branchIds.length} ${t('Assigned branches')}`}</small>}</div></section>}
     {selected&&workspaceEnabled&&<TenantWorkspace key={`${selected.tenant.id}:${selected.membershipId}`} selected={selected} writesEnabled={writesEnabled}/>}

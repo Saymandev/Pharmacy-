@@ -47,6 +47,11 @@ const reports: TenantCustomization["templates"]["report"][] = [
 ];
 const label = (value: string) =>
   value.replace(/^./, (char) => char.toUpperCase());
+const isPublishedAt = (value?: string): value is string => {
+  if (!value) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && timestamp > 0;
+};
 export function TenantCustomizationEditor({
   canUpdate,
   busy,
@@ -190,6 +195,7 @@ export function TenantCustomizationEditor({
   }
   const disabled = busy || saving || loading || !canUpdate || !eligibilityChecked;
   const draftApproved=permitted(draft.theme,draft.templates);
+  const publishedAt=saved?.configs.current.publishedAt;
   return (
     <article
       className="tenant-customization panel"
@@ -321,8 +327,8 @@ export function TenantCustomizationEditor({
           </aside>
           <footer>
             <span>
-              {saved?.configs.current.publishedAt
-                ? `${t("Published")} ${new Date(saved.configs.current.publishedAt).toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka" })}`
+              {isPublishedAt(publishedAt)
+                ? `${t("Published")} ${new Date(publishedAt).toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka" })}`
                 : t("Not published")}
             </span>
             <button
@@ -347,14 +353,16 @@ export function TenantCustomizationEditor({
                   <span>
                     <strong>v{item.version}</strong>
                     <small>
-                      {new Date(item.publishedAt).toLocaleString(
-                        language === "bn" ? "bn-BD" : "en-GB",
-                        {
-                          timeZone: "Asia/Dhaka",
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        },
-                      )}
+                      {isPublishedAt(item.publishedAt)
+                        ? new Date(item.publishedAt).toLocaleString(
+                            language === "bn" ? "bn-BD" : "en-GB",
+                            {
+                              timeZone: "Asia/Dhaka",
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            },
+                          )
+                        : t("Not published")}
                     </small>
                   </span>
                   <span>
