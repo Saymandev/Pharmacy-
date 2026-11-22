@@ -47,51 +47,56 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
  const [context,setContext]=useState<WorkspaceBootstrap|null>(null),[branches,setBranches]=useState<WorkspaceBranch[]>([]),[cursor,setCursor]=useState<string|null>(null);
  const [branch,setBranch]=useState<WorkspaceBranch|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[settings,setSettings]=useState(false),[billing,setBilling]=useState(false),[media,setMedia]=useState(false),[team,setTeam]=useState(false);
  const [activeNav,setActiveNav]=useState<View>('dashboard'),[mobileNav,setMobileNav]=useState(false),[navLoading,setNavLoading]=useState(false);
- const client=useRef<Client|null>(null),revision=useRef(0),posOpen=useRef(false);
+ const client=useRef<Client|null>(null),revision=useRef(0),posOpen=useRef(false),loadingWorkspace=useRef(true);
  const invalidate=useCallback(()=>{revision.current++;},[]);
  const forget=useCallback(()=>{try{sessionStorage.removeItem(workspaceBranchKey(selected));}catch{}},[selected]);
- const load=useCallback(async(transport:Client,after?:string)=>{
-  const current=++revision.current;setBusy(true);setError('');setBranch(null);setContext(null);
+ const load=useCallback(async(transport:Client,after?:string,quiet=false)=>{
+  // Focus revalidation must not tear down an otherwise usable shop page.
+  if(quiet&&loadingWorkspace.current)return;
+  const current=++revision.current;
+  if(!quiet){loadingWorkspace.current=true;setBusy(true);setError('');setBranch(null);setContext(null);}
   try{
    const fresh=await transport.bootstrap(after);
    if(current!==revision.current)return;
    if(!validWorkspaceBootstrap(fresh,selected))throw new WorkspaceError('Shop access could not be verified. Please try again.',502);
-   setContext(fresh);setCursor(fresh.branches.nextCursor);
-   setBranches(old=>after?[...old.filter(row=>validWorkspaceBranch(row,fresh)),...fresh.branches.items.filter(row=>!old.some(item=>item.id===row.id))]:fresh.branches.items);
    let saved='';try{saved=sessionStorage.getItem(workspaceBranchKey(fresh))??'';}catch{}
    const candidate=saved||fresh.homeBranchId;
+   let checked:WorkspaceBranch|null=null;
    if(candidate){
-    const checked=await transport.branch(candidate);
+    const result=await transport.branch(candidate);
     if(current!==revision.current)return;
-    if(!validWorkspaceBranch(checked,fresh)||checked.id!==candidate)throw new WorkspaceError('Branch is no longer available. Choose another branch in settings.',404);
-    setBranch(checked);
-    setBranches(rows=>rows.some(row=>row.id===checked.id)?rows:[checked,...rows]);
+    if(!validWorkspaceBranch(result,fresh)||result.id!==candidate)throw new WorkspaceError('Branch is no longer available. Choose another branch in settings.',404);
+    checked=result;
     try{sessionStorage.setItem(workspaceBranchKey(fresh),checked.id);}catch{}
    }
+   setContext(fresh);setCursor(fresh.branches.nextCursor);
+   setBranches(old=>{const listed=after?[...old.filter(row=>validWorkspaceBranch(row,fresh)),...fresh.branches.items.filter(row=>!old.some(item=>item.id===row.id))]:fresh.branches.items;return checked&&!listed.some(row=>row.id===checked.id)?[checked,...listed]:listed;});
+   setBranch(checked);setError('');
   }catch(cause){
    if(current!==revision.current)return;
+   if(quiet&&!(cause instanceof WorkspaceError&&[401,403].includes(cause.status)))return;
    forget();setBranch(null);setError(cause instanceof WorkspaceError?cause.message:'Workspace could not be loaded. Please try again.');
    if(cause instanceof WorkspaceError&&(cause.status===401||cause.status===403)){setContext(null);setBranches([]);setCursor(null);}
-  }finally{if(current===revision.current)setBusy(false);}
+  }finally{if(current===revision.current&&!quiet){loadingWorkspace.current=false;setBusy(false);}}
  },[selected,forget]);
  useEffect(()=>{
   const transport=createWorkspaceClient(selected.tenant.id,sessionBoundary.capture().signal);client.current=transport;
   let active=true;queueMicrotask(()=>{if(active)void load(transport);});
   // Returning from a file picker while typing in an inline form must preserve its draft;
   // other focus returns still reverify permissions and subscription state.
-  const refresh=()=>{const active=document.activeElement;const editing=active instanceof HTMLElement&&!!active.closest('.tenant-inline-panel')&&!!active.closest('form,input,textarea,select,[contenteditable="true"]');if(!posOpen.current&&!editing)void load(transport);};window.addEventListener('focus',refresh);
+  const refresh=()=>{const active=document.activeElement;const editing=active instanceof HTMLElement&&!!active.closest('.tenant-inline-panel')&&!!active.closest('form,input,textarea,select,[contenteditable="true"]');if(!posOpen.current&&!editing)void load(transport,undefined,true);};window.addEventListener('focus',refresh);
   return()=>{active=false;invalidate();transport.dispose();client.current=null;window.removeEventListener('focus',refresh);};
  },[selected,load,invalidate]);
  async function choose(id:string){
   const transport=client.current;if(!transport||!context)return;
-  const current=++revision.current;setBusy(true);setBranch(null);setError('');forget();
+  const current=++revision.current;loadingWorkspace.current=true;setBusy(true);setBranch(null);setError('');forget();
   try{
    const checked=await transport.branch(id);
    if(current!==revision.current)return;
    if(!validWorkspaceBranch(checked,context)||checked.id!==id)throw new WorkspaceError(t('Shop access could not be verified. Please try again.'),502);
    setBranch(checked);try{sessionStorage.setItem(workspaceBranchKey(context),checked.id);}catch{}
   }catch(cause){if(current===revision.current){setError(cause instanceof WorkspaceError?cause.message:t('Branch could not be selected. Please try again.'));if(cause instanceof WorkspaceError&&(cause.status===401||cause.status===403)){setContext(null);setBranches([]);setCursor(null);}}}
-  finally{if(current===revision.current)setBusy(false);}
+  finally{if(current===revision.current){loadingWorkspace.current=false;setBusy(false);}}
  }
  const canMedicine=!!context&&!!branch&&canWriteFeature(context.entitlements,'catalog')&&context.permissions.includes('medicine:read');
  const canInventory=!!context&&!!branch&&canWriteFeature(context.entitlements,'inventory')&&context.permissions.includes('stock:read');
@@ -128,7 +133,7 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
   {mobileNav&&<button type="button" className="sidebar-mobile-backdrop" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}/>}
   <aside id="tenant-workspace-nav" className={`sidebar${mobileNav?' sidebar-mobile-open':''}`} aria-label={t('Shop navigation')}>
    <button type="button" className="brand" onClick={()=>navigate('dashboard')} aria-label={t('Home')}><span className="brand-mark"><Pill size={21}/></span><span className="brand-copy"><strong>Pharmacy</strong><small>CARE · CONTROL · CLARITY</small></span></button>
-   <button className="sidebar-mobile-close" type="button" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}><X size={18}/></button>
+   {mobileNav&&<button className="sidebar-mobile-close" type="button" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}><X size={18}/></button>}
    {context&&<button type="button" className="branch-switcher" onClick={()=>setSettings(true)} aria-label={t('Change branch')} title={t('Change branch')}><span className="branch-avatar">{selected.tenant.name.charAt(0).toUpperCase()}</span><span className="branch-name workspace-current-branch"><strong>{branch?.name??t('Choose a branch in workspace settings')}</strong><small>{selected.tenant.name}</small></span><ChevronDown size={15}/></button>}
    <nav className="side-navigation" aria-label={t('Shop navigation')}>
     <p className="nav-caption">{t('WORKSPACE')}</p>
