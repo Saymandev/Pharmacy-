@@ -1,0 +1,206 @@
+/* eslint @typescript-eslint/no-require-imports: "off" */
+// Browser/BFF contract test using four isolated signed-in contexts and a fake upstream.
+// This is not staging UAT: no real identity provider or production database is contacted.
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { spawn, execFileSync } = require('node:child_process');
+const { chromium } = require('playwright');
+
+async function listen(server) {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return server.address().port;
+}
+const createdAt = new Date(Date.now() - 60_000).toISOString();
+const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
+const shop = { id: 'shop-alpha', name: 'Owner Pharmacy', slug: 'owner-pharmacy', status: 'ACTIVE', isolationReady: true, createdAt, updatedAt: createdAt };
+const requestId = 'transfer-request-1';
+const tokens = {
+  'creator-token': 'operator-a',
+  'verifier-token': 'operator-b',
+  'old-owner-token': 'owner-current',
+  'new-owner-token': 'owner-proposed',
+};
+const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:shops:owner-change:read', 'platform:shops:owner-change:propose', 'platform:shops:owner-change:approve'];
+
+(async () => {
+  let app, browser, logs = '', state = null, proof = false, executionCount = 0;
+  const consents = new Map(), traffic = [], errors = [];
+  const upstream = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://upstream');
+    const actor = tokens[(req.headers.authorization || '').replace(/^Bearer /, '')];
+    let body = null;
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    if (chunks.length) {
+      try { body = JSON.parse(Buffer.concat(chunks).toString()); } catch {}
+    }
+    traffic.push({ actor, path: url.pathname, method: req.method, body });
+    const send = (status, data, message) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ success: status < 400, data, message }));
+    };
+    const platform = url.pathname.startsWith('/api/v1/platform/');
+    if (!actor) return send(401, null, 'Sign in');
+    if (platform && !actor.startsWith('operator-')) return send(403, null, 'Platform operator required');
+    if (url.pathname === '/api/v1/platform/session') return send(200, { operatorId: actor, userId: actor, capabilities });
+    if (url.pathname === '/api/v1/platform/shops') return send(200, { data: [shop], pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false } });
+    if (url.pathname === '/api/v1/platform/shops/' + shop.id && req.method === 'GET') return send(200, shop);
+    if (url.pathname === '/api/v1/platform/audit') return send(200, { data: [], pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false } });
+    const directory = '/api/v1/platform/shops/' + shop.id + '/owner-change-requests';
+    if (url.pathname === directory && req.method === 'GET') return send(200, { targetTenantId: shop.id, items: state ? [{ ...state, decisions: [] }] : [] });
+    if (url.pathname === directory && req.method === 'POST') {
+      if (actor !== 'operator-a') return send(403, null, 'Creator required');
+      if (state) return send(409, null, 'Already proposed');
+      state = {
+        id: requestId, targetTenantId: shop.id, proposedUserId: body.proposedUserId,
+        createdByOperatorId: actor, mode: 'NORMAL', status: 'AWAITING_CONSENT',
+        reason: body.reason, expiresAt, createdAt, updatedAt: createdAt,
+      };
+      return send(201, { request: state });
+    }
+    if (url.pathname === directory + '/' + requestId + '/execute' && req.method === 'POST') {
+      if (actor !== 'operator-b' || !proof || state?.status !== 'AWAITING_IDENTITY_PROOF' || body?.confirm !== true) return send(403, null, 'Independent verifier and proof required');
+      executionCount++;
+      state.status = 'EXECUTED';
+      return send(200, { requestId, targetTenantId: shop.id, previousOwnerId: 'owner-current', currentOwnerId: 'owner-proposed', newMembershipId: 'new-member', revokedSessions: 2, status: 'EXECUTED' });
+    }
+    const consentRoute = '/api/v1/owner-change-consents/' + requestId;
+    if (url.pathname === consentRoute && req.method === 'GET') {
+      if (!state || !['owner-current', 'owner-proposed'].includes(actor)) return send(403, null, 'Owner account required');
+      const request = {
+        ...state, shopName: shop.name, currentOwnerId: 'owner-current',
+        actor: actor === 'owner-current' ? 'CURRENT_OWNER' : 'PROPOSED_OWNER',
+        shopStatus: shop.status, isolationReady: true,
+        consents: [...consents.values()].map(c => ({ userId: c.userId, decision: c.decision, createdAt: c.createdAt })),
+      };
+      delete request.createdByOperatorId;
+      return send(200, { request, canDecide: state.status === 'AWAITING_CONSENT' && !consents.has(actor) });
+    }
+    if (url.pathname === consentRoute + '/decision' && req.method === 'POST') {
+      if (state?.status !== 'AWAITING_CONSENT' || !['owner-current', 'owner-proposed'].includes(actor) || consents.has(actor)) return send(403, null, 'Consent unavailable');
+      const consent = { id: 'consent-' + actor, requestId, userId: actor, decision: body.decision, reason: body.reason, createdAt: new Date().toISOString() };
+      consents.set(actor, consent);
+      if (consents.size === 2) state.status = 'AWAITING_IDENTITY_PROOF';
+      return send(200, { requestId, consent, status: state.status });
+    }
+    if (url.pathname === '/api/v1/auth/owner-transfers/' + requestId + '/password-confirm' && req.method === 'POST') {
+      if (actor !== 'owner-current' || state?.status !== 'AWAITING_IDENTITY_PROOF' || body?.currentPassword !== 'owner-test-password' || body?.confirm !== true) return send(403, null, 'Password proof denied');
+      proof = true;
+      return send(200, { requestId, confirmed: true, expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString() });
+    }
+    return send(404, null, 'Unknown test endpoint');
+  });
+  try {
+    const upstreamPort = await listen(upstream);
+    const probe = http.createServer();
+    const port = await listen(probe);
+    await new Promise(resolve => probe.close(resolve));
+    const base = 'http://localhost:' + port;
+    // Binding explicitly avoids sandbox-restricted os.networkInterfaces discovery.
+    app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+      env: {
+        ...process.env, PLATFORM_ADMIN_PREVIEW_ENABLED: 'true', PLATFORM_ADMIN_WRITES_ENABLED: 'true',
+        OWNER_INVITATION_PREVIEW_ENABLED: 'true', OWNER_PASSWORD_TRANSFER_ENABLED: 'true',
+        NEXT_PUBLIC_OWNER_PASSWORD_TRANSFER_ENABLED: 'true',
+        PLATFORM_BACKEND_API_URL: 'http://127.0.0.1:' + upstreamPort + '/api/v1/platform',
+        OWNER_INVITATION_BACKEND_API_URL: 'http://127.0.0.1:' + upstreamPort + '/api/v1/owner-invitations',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    app.stdout.on('data', chunk => { logs = (logs + chunk).slice(-6000); });
+    app.stderr.on('data', chunk => { logs = (logs + chunk).slice(-6000); });
+    let ready = false;
+    for (let n = 0; n < 90; n++) {
+      try { if ((await fetch(base + '/owner-change', { signal: AbortSignal.timeout(1000) })).ok) { ready = true; break; } } catch {}
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    assert.ok(ready, logs);
+    browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_BROWSER_PATH ? { executablePath: process.env.PLAYWRIGHT_BROWSER_PATH } : {}) });
+    async function context(token, userId) {
+      const cx = await browser.newContext();
+      await cx.addCookies([{ name: 'pharmacy_access', value: token, domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
+      await cx.route('**/api/backend/auth/me', route => route.fulfill({
+        json: { success: true, data: { id: userId, fullName: userId, role: { name: 'Super Admin', permissions: [{ key: '*' }] } } },
+      }));
+      return cx;
+    }
+    const creator = await context('creator-token', 'operator-a');
+    const verifier = await context('verifier-token', 'operator-b');
+    const current = await context('old-owner-token', 'owner-current');
+    const proposed = await context('new-owner-token', 'owner-proposed');
+    const capture = page => page.on('pageerror', err => errors.push(err.message));
+
+    const adminA = await creator.newPage(); capture(adminA);
+    await adminA.goto(base + '/platform');
+    await adminA.getByRole('navigation', { name: 'Platform navigation' }).getByRole('button', { name: 'Shops', exact: true }).click();
+    await adminA.getByRole('button', { name: 'Open shop Owner Pharmacy', exact: true }).click();
+    const reviewA = adminA.getByRole('region', { name: 'Owner transfer and recovery review' });
+    await reviewA.getByRole('button', { name: 'Create owner change request' }).click();
+    const proposal = adminA.getByRole('form', { name: 'Review owner change request' });
+    await proposal.getByLabel('Proposed account ID').fill('owner-proposed');
+    await proposal.getByLabel('Reason', { exact: true }).fill('Owner requested a verified handover');
+    await proposal.getByRole('checkbox').check();
+    await proposal.getByRole('button', { name: 'Save review record' }).click();
+    await reviewA.getByText('AWAITING_CONSENT', { exact: true }).waitFor();
+    assert.equal(state?.createdByOperatorId, 'operator-a');
+
+    async function approveOwner(cx, actor) {
+      const page = await cx.newPage(); capture(page);
+      await page.goto(base + '/owner-change#request=' + requestId);
+      const section = page.getByRole('region', { name: 'Owner change consent details' });
+      await section.getByText(actor === 'owner-current' ? 'CURRENT_OWNER' : 'PROPOSED_OWNER', { exact: true }).waitFor();
+      assert.ok(!page.url().includes('#request='));
+      await section.getByLabel('Consent reason').fill('I consent to the proposed owner handover');
+      await section.getByRole('checkbox').check();
+      await section.getByRole('button', { name: 'Record my decision' }).click();
+      await section.getByText('This request is closed, expired or already answered by your account.').waitFor();
+      return page;
+    }
+    const candidatePage = await approveOwner(proposed, 'owner-proposed');
+    assert.equal(state.status, 'AWAITING_CONSENT');
+    const ownerPage = await approveOwner(current, 'owner-current');
+    assert.equal(state.status, 'AWAITING_IDENTITY_PROOF');
+    await ownerPage.getByRole('button', { name: 'Reload consent request' }).click();
+    await ownerPage.getByRole('heading', { name: 'Confirm ownership transfer with your password' }).waitFor();
+    await candidatePage.getByRole('button', { name: 'Reload consent request' }).click();
+    assert.equal(await candidatePage.getByRole('heading', { name: 'Confirm ownership transfer with your password' }).count(), 0);
+    const passwordPath = base + '/api/backend/owner-password-confirm/' + requestId;
+    assert.equal((await proposed.request.post(passwordPath, { headers: { Origin: base }, data: { currentPassword: 'owner-test-password', confirm: true } })).status(), 403);
+    assert.equal((await current.request.post(passwordPath, { headers: { Origin: 'https://foreign.example' }, data: { currentPassword: 'owner-test-password', confirm: true } })).status(), 403);
+    await ownerPage.getByLabel('Current password').fill('owner-test-password');
+    await ownerPage.getByRole('checkbox').check();
+    await ownerPage.getByRole('button', { name: 'Confirm password' }).click();
+    await ownerPage.getByText(/Password verified\. Ask an independent authorized Super Admin/).waitFor();
+    assert.equal(proof, true);
+
+    const execute = base + '/api/backend/platform/shops/' + shop.id + '/owner-change-requests/' + requestId + '/execute';
+    const headers = { Origin: base, 'Idempotency-Key': 'owner-transfer-test-key-2026' };
+    assert.equal((await creator.request.post(execute, { headers, data: { confirm: true } })).status(), 403);
+    const adminB = await verifier.newPage(); capture(adminB);
+    await adminB.goto(base + '/platform');
+    await adminB.getByRole('navigation', { name: 'Platform navigation' }).getByRole('button', { name: 'Shops', exact: true }).click();
+    await adminB.getByRole('button', { name: 'Open shop Owner Pharmacy', exact: true }).click();
+    const reviewB = adminB.getByRole('region', { name: 'Owner transfer and recovery review' });
+    await reviewB.getByRole('button', { name: 'Finalize verified owner transfer' }).click();
+    const finalForm = adminB.getByRole('form', { name: 'Finalize owner transfer' });
+    await finalForm.getByRole('checkbox').check();
+    await finalForm.getByRole('button', { name: 'Execute transfer' }).click();
+    await reviewB.getByText('EXECUTED', { exact: true }).waitFor();
+    assert.equal(executionCount, 1);
+    assert.equal(state.status, 'EXECUTED');
+    assert.equal(traffic.filter(entry => entry.path.endsWith('/password-confirm')).every(entry => entry.actor !== 'operator-a' && entry.actor !== 'operator-b'), true);
+    assert.ok(traffic.filter(entry => entry.path.endsWith('/execute')).every(entry => JSON.stringify(entry.body) === '{"confirm":true}'));
+    assert.deepEqual(errors, []);
+    console.log('PASS four-account desktop flow: creator proposes, both owners consent, current owner confirms password, creator blocked, independent operator finalizes through real Next UI/BFF.');
+  } catch (err) { console.error(logs); throw err; }
+  finally {
+    if (browser) await browser.close();
+    if (app && app.exitCode === null) {
+      if (process.platform === 'win32') {
+        try { execFileSync('taskkill', ['/pid', String(app.pid), '/t', '/f'], { stdio: 'ignore' }); } catch {}
+      } else app.kill('SIGTERM');
+    }
+    upstream.closeAllConnections();
+    await new Promise(resolve => upstream.close(resolve));
+  }
+})().catch(err => { console.error(err); process.exitCode = 1; });
