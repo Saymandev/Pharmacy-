@@ -7,10 +7,13 @@ import {hrKinds,hrDefs} from './hr-contract';
 import {TenantHrWorkspace} from './tenant-hr';
 import {TeamWorkspace} from './team-workspace';
 import { useCallback,useEffect,useRef,useState } from 'react';
-import { Building2,ChartNoAxesCombined,ClipboardList,Clock3,CreditCard,LayoutDashboard,Menu,Package,PackageSearch,Pill,Settings2,ShoppingCart,Truck,UsersRound,Wallet,X } from 'lucide-react';
+import { Building2,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,CreditCard,LayoutDashboard,LogOut,Moon,Package,PackageSearch,PanelLeftClose,PanelLeftOpen,Pill,Settings2,ShoppingCart,Sun,Truck,UsersRound,Wallet,X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 import { DataSkeleton } from '@/components/ui/skeleton';
 import { useLanguage } from '@/lib/i18n/language-provider';
+import { useAuth } from '@/components/providers/auth-provider';
+import { useTheme } from '@/components/providers/theme-provider';
+import { useBrowserPreference } from '@/lib/browser/use-browser-preference';
 import { sessionBoundary } from '@/lib/api/session-boundary';
 import { type ShopContext } from './shop-contract';
 import { createWorkspaceClient,WorkspaceError } from './workspace-client';
@@ -29,8 +32,17 @@ import {TenantPurchases} from './tenant-purchases';
 const accessLabels=[['medicine:read','Medicine catalog'],['stock:read','Inventory'],['sale:read','Sales history'],['report:read','Reports'],['account:read','Finance']] as const;
 type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'settings';
 type Client=ReturnType<typeof createWorkspaceClient>;
-export function TenantWorkspace({selected,writesEnabled=false}:{selected:ShopContext;writesEnabled?:boolean}){
- const {t}=useLanguage();
+export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{selected:ShopContext;writesEnabled?:boolean;onSwitchShop:()=>void}){
+ const {language,setLanguage,t}=useLanguage(),{resolvedTheme:theme,setTheme}=useTheme(),{user,logout}=useAuth();
+ const [sidebarCollapsed,setSidebarCollapsed]=useBrowserPreference<boolean>('pharmacy.sidebar-collapsed',false);
+ const [profileOpen,setProfileOpen]=useState(false),profileMenuRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!profileOpen)return;
+  function outside(event:PointerEvent){if(event.target instanceof Node&&!profileMenuRef.current?.contains(event.target))setProfileOpen(false);}
+  function escape(event:KeyboardEvent){if(event.key==='Escape')setProfileOpen(false);}
+  document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
+  return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
+ },[profileOpen]);
  const feature=(key:Parameters<typeof canWriteFeature>[1])=>writesEnabled&&canWriteFeature(context?.entitlements,key);
  const [context,setContext]=useState<WorkspaceBootstrap|null>(null),[branches,setBranches]=useState<WorkspaceBranch[]>([]),[cursor,setCursor]=useState<string|null>(null);
  const [branch,setBranch]=useState<WorkspaceBranch|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[settings,setSettings]=useState(false),[billing,setBilling]=useState(false),[media,setMedia]=useState(false),[team,setTeam]=useState(false);
@@ -106,17 +118,43 @@ export function TenantWorkspace({selected,writesEnabled=false}:{selected:ShopCon
  const navItems=navCandidates.filter(item=>item[3]);
  const view=navItems.some(([id])=>id===activeNav)?activeNav:'dashboard';
  const navigate=(next:string)=>{if(navItems.some(([id])=>id===next)){setActiveNav(next as View);setMobileNav(false);window.scrollTo({top:0,behavior:'instant'});}};
- return <section className="tenant-workspace" aria-label={t('Shop workspace')} aria-busy={busy}>
+ const navButtons=(ids:View[])=>navItems.filter(([id])=>ids.includes(id)).map(([id,label,Icon])=><button type="button" key={id} title={t(label)} className={`nav-link${view===id?' nav-link-active':''}`} aria-label={`${t('Go to')} ${t(label)}`} aria-current={view===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={17}/><span>{t(label)}</span></button>);
+ const initials=(user?.fullName??'Pharmacy').split(/\s+/).slice(0,2).map(name=>name.charAt(0).toUpperCase()).join('');
+ return <section className={`app-frame tenant-workspace tenant-legacy-shell${sidebarCollapsed?' sidebar-collapsed':''}`} data-theme={theme} aria-label={t('Shop workspace')} aria-busy={busy}>
   <WorkspaceAppearance key={selected.tenant.id} tenantId={selected.tenant.id}/>
-  <div className="tenant-workspace-layout">
-  {!busy&&context&&<><button type="button" className="tenant-workspace-nav-toggle" aria-expanded={mobileNav} aria-controls="tenant-workspace-nav" onClick={()=>setMobileNav(open=>!open)}><Menu size={19}/>{t('Menu')}</button>
-  <nav id="tenant-workspace-nav" className={`tenant-workspace-sidebar${mobileNav?' tenant-workspace-sidebar-open':''}`} aria-label={t('Shop navigation')}>
-   <div className="tenant-sidebar-shop"><Building2 size={22}/><span><strong>{selected.tenant.name}</strong><small>{context.role.name}</small></span></div>
-   <p>{t('WORKSPACE')}</p>
-   {navItems.map(([id,label,Icon])=><button type="button" key={id} className={view===id?'tenant-nav-active':''} aria-label={`${t('Go to')} ${t(label)}`} aria-current={view===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={18}/>{t(label)}</button>)}
-  </nav></>}
-  <div className="tenant-workspace-content">
-  {!busy&&context&&<div className="tenant-workspace-toolbar"><div className="workspace-current-branch"><span>{t('Working branch')}</span><strong>{branch?.name??t('Choose a branch in workspace settings')}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
+  {mobileNav&&<button type="button" className="sidebar-mobile-backdrop" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}/>}
+  <aside id="tenant-workspace-nav" className={`sidebar${mobileNav?' sidebar-mobile-open':''}`} aria-label={t('Shop navigation')}>
+   <button type="button" className="brand" onClick={()=>navigate('dashboard')} aria-label={t('Home')}><span className="brand-mark"><Pill size={21}/></span><span className="brand-copy"><strong>Pharmacy</strong><small>CARE · CONTROL · CLARITY</small></span></button>
+   <button className="sidebar-mobile-close" type="button" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}><X size={18}/></button>
+   {context&&<button type="button" className="branch-switcher" onClick={()=>setSettings(true)} aria-label={t('Change branch')} title={t('Change branch')}><span className="branch-avatar">{selected.tenant.name.charAt(0).toUpperCase()}</span><span className="branch-name workspace-current-branch"><strong>{branch?.name??t('Choose a branch in workspace settings')}</strong><small>{selected.tenant.name}</small></span><ChevronDown size={15}/></button>}
+   <nav className="side-navigation" aria-label={t('Shop navigation')}>
+    <p className="nav-caption">{t('WORKSPACE')}</p>
+    {navButtons(['dashboard'])}
+    <p className="nav-caption nav-caption-spaced">{t('PHARMACY')}</p>
+    {navButtons(['pos','catalog','inventory','stock-history','purchases','customers','sales','register','reports'])}
+    <p className="nav-caption nav-caption-spaced">{t('MANAGEMENT')}</p>
+    {navButtons(['hr','team','billing','media','settings'])}
+   </nav>
+   <div className="sidebar-bottom"><button type="button" className="nav-link" onClick={()=>navigate('settings')}><Settings2 size={17}/><span>{t('Settings')}</span></button><div className="sidebar-footer"><span className="online-dot"/>{t('Secure workspace')}</div></div>
+  </aside>
+  <div className="main-column">
+   <header className="topbar"><div className="topbar-leading"><button type="button" className="topbar-menu-button" aria-label={mobileNav?t('Close navigation'):t('Menu')} title={t('Toggle sidebar')} aria-expanded={mobileNav} onClick={()=>{if(window.matchMedia('(max-width: 800px)').matches)setMobileNav(open=>!open);else setSidebarCollapsed(collapsed=>!collapsed);}}>{mobileNav?<X size={19}/>:sidebarCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button><div className="breadcrumb"><span>{t('Workspace')}</span><span className="breadcrumb-slash">/</span><strong>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</strong></div></div>
+    <div className="topbar-actions"><button type="button" className="tenant-shop-switch shop-access-switch" onClick={onSwitchShop} aria-label={t('Switch shop')} title={t('Switch shop')}><Building2 size={16}/><span>{selected.tenant.name}</span><ChevronDown size={15}/></button>
+     <label className="language-switcher"><span className="sr-only">{t('Language')}</span><select aria-label={t('Language')} value={language} onChange={e=>setLanguage(e.target.value as 'bn'|'en')}><option value="en">English</option><option value="bn">বাংলা</option></select></label>
+     <button type="button" className="icon-button theme-toggle" aria-label={t(theme==='dark'?'Switch to light mode':'Switch to dark mode')} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
+     <div className="topbar-divider"/>
+     <div className="profile-menu-wrap" ref={profileMenuRef}><button type="button" className="profile-trigger" aria-expanded={profileOpen} aria-controls="tenant-profile-menu" onClick={()=>setProfileOpen(open=>!open)}><span className="user-avatar">{initials}</span><span className="user-menu-copy"><strong>{language==='bn'?user?.fullNameBangla||user?.fullName:user?.fullName}</strong><small>{context?.role.name??selected.role.name}</small></span><ChevronDown size={16} className={profileOpen?'profile-chevron is-open':'profile-chevron'}/></button>
+      {profileOpen&&<div className="profile-dropdown" id="tenant-profile-menu"><div className="profile-dropdown-identity"><span className="user-avatar">{initials}</span><span><strong>{user?.fullName}</strong><small>{context?.role.name??selected.role.name}</small></span></div>
+       <label className="tenant-profile-language">{t('Language')}<select aria-label={t('Language')} value={language} onChange={e=>setLanguage(e.target.value as 'bn'|'en')}><option value="en">English</option><option value="bn">বাংলা</option></select></label>
+       <button type="button" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>} {t(theme==='dark'?'Switch to light mode':'Switch to dark mode')}</button>
+       <button type="button" className="profile-signout" onClick={logout}><LogOut size={16}/>{t('Sign out')}</button>
+      </div>}
+     </div>
+    </div>
+   </header>
+  <main className="workspace-content tenant-workspace-content">
+  {!busy&&context&&!branch&&<div className="tenant-workspace-toolbar"><div><span>{t('Working branch')}</span><strong>{t('Choose a branch in workspace settings')}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
+  {!busy&&context&&branch&&view!=='dashboard'&&<div className="tenant-workspace-toolbar"><div><span>{t('Working branch')}</span><strong>{branch.name}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
   {!busy&&context?.entitlements&&!context.entitlements.operable&&<div className="shop-preview-notice" role="status">{t('Shop tools are read-only. Review the billing agreement to restore access.')}</div>}
   {error&&!settings&&<div role="alert" className="shop-access-error"><p>{t(error)}</p><button type="button" disabled={busy} onClick={()=>{if(client.current)void load(client.current);}}>{t('Retry')}</button></div>}
   {busy&&<DataSkeleton variant="form" rows={2}>{t('Loading workspace…')}</DataSkeleton>}
@@ -141,7 +179,7 @@ export function TenantWorkspace({selected,writesEnabled=false}:{selected:ShopCon
   {billing&&context&&hasBillingAccess(context)&&<ShopBillingPortal key={`billing:${selected.tenant.id}`} tenantId={selected.tenant.id} writesEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setBilling(false);if(client.current)void load(client.current);}}/>}
   {media&&context&&branch&&context.permissions.includes('media:read')&&<MediaLibrary key={`media:${selected.tenant.id}:${branch.id}`} context={context} branch={branch} writesEnabled={feature('communications')} recoveryEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setMedia(false);if(client.current)void load(client.current);}}/>}
   {settings&&<BranchSettings error={error} branches={branches} branch={branch} busy={busy} hasMore={!!cursor} canChoose={!!context} onChoose={choose} onMore={()=>{if(client.current&&cursor)void load(client.current,cursor);}} onClose={()=>setSettings(false)}/>}
-  </div></div>
+  </main><footer className="workspace-footer"><span>{t('Pharmacy POS')}</span><span>{t('Secure workspace · Asia/Dhaka')}</span></footer></div>
  </section>;
 }
 function BranchSettings({error,branches,branch,busy,hasMore,canChoose,onChoose,onMore,onClose}:{error:string;branches:WorkspaceBranch[];branch:WorkspaceBranch|null;busy:boolean;hasMore:boolean;canChoose:boolean;onChoose:(id:string)=>Promise<void>;onMore:()=>void;onClose:()=>void}){
