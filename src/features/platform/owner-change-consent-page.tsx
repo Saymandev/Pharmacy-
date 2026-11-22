@@ -10,8 +10,12 @@ import {PlatformError} from './platform-client';
 import './platform.css';import './owner-invitations.css';
 
 export function OwnerChangeConsentPage(){
- const {status,user,logout}=useAuth(),{t}=useLanguage(),[requestId,setRequestId]=useState<string|null>(null),[loaded,setLoaded]=useState(false),[locked,setLocked]=useState(false);
- useEffect(()=>{const value=new URLSearchParams(location.hash.slice(1)).get('request');history.replaceState(history.state,'',location.pathname);queueMicrotask(()=>{setRequestId(validOwnerChangeId(value)?value:null);setLoaded(true);});},[]);
+ const {status,user,logout}=useAuth(),{t}=useLanguage(),[requestId,setRequestId]=useState<string|null>(null),[loaded,setLoaded]=useState(false),[locked,setLocked]=useState(false),capturedRequest=useRef<string|null|undefined>(undefined);
+ useEffect(()=>{
+  // Keep the fragment-only ID across React Strict Mode effect replay; remove it from the visible URL once.
+  if(capturedRequest.current===undefined){const value=new URLSearchParams(location.hash.slice(1)).get('request');capturedRequest.current=validOwnerChangeId(value)?value:null;history.replaceState(history.state,'',location.pathname);}
+  queueMicrotask(()=>{setRequestId(capturedRequest.current??null);setLoaded(true);});
+ },[]);
  return <main className="platform-panel owner-invitation-page"><header className="platform-top"><h1>{t('Owner change consent')}</h1>{status==='authenticated'&&<button type="button" disabled={locked} onClick={logout}>{t('Sign out')}</button>}</header>
   {!loaded||status==='checking'?<SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>:!requestId?<p role="alert">{t('Open a valid owner change consent link.')}</p>:status!=='authenticated'||!user?<SignIn/>:<ConsentReview key={`${requestId}:${user.id}`} requestId={requestId} userId={user.id} onLock={setLocked}/>}
  </main>;
