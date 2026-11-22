@@ -43,7 +43,7 @@ module.exports=()=>{let revision=0,writes=0;const initial={version:1,theme:{pale
   assert.ok(await sidebar.isVisible(),'mobile shop navigation opens on demand');
   await sidebar.getByRole('button',{name:'Go to Dashboard'}).click();
   assert.equal(await sidebar.isVisible(),false,'mobile navigation closes after a selection');
-  await dashboard.getByRole('heading',{name:'Dashboard'}).waitFor();
+  await dashboard.getByRole('heading',{name:/Good (morning|afternoon|evening), Cashier/}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('PASS shop dashboard/sidebar and customization editor: scoped navigation, mobile layout, dark contrast, publish date, no stale warning, publish/restore.');
  }
