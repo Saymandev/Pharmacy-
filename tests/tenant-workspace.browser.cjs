@@ -534,7 +534,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   for(let i=0;i<50&&!release;i++)await sleep(50);assert.ok(release,'Delayed old-shop request started');
   await page.locator('.shop-access-switch').click();
   await page.getByRole('button',{name:/Second Pharmacy/}).click();
-  await workspace.getByText('Choose a branch in workspace settings',{exact:true}).waitFor();
+  await workspace.locator('.workspace-current-branch strong').getByText('Choose a branch in workspace settings',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.tenant-workspace')?.dataset.workspacePalette==='violet');
   late=false;release();
   assert.equal(await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Reports'}).count(),0);
