@@ -1,0 +1,120 @@
+/* Shared Super Admin layout. Keep navigation vertical at every breakpoint. */
+.platform-shell{grid-template-columns:238px minmax(0,1fr)}
+.platform-shell.platform-sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
+.platform-sidebar{z-index:25;padding:22px 12px 16px;gap:15px}
+.platform-sidebar-heading{display:flex;align-items:center;justify-content:space-between;min-width:0}
+.platform-sidebar .platform-brand{min-width:0;padding:0 8px 18px;gap:10px}
+.platform-sidebar .platform-brand>div{min-width:0}
+.platform-sidebar-close,.platform-sidebar-backdrop{display:none}
+.platform-sidebar nav{display:grid;align-items:stretch;justify-content:stretch;gap:5px;min-width:0}
+.platform-sidebar nav button{width:100%;min-width:0;min-height:44px;border-radius:10px}
+.platform-sidebar nav button[aria-current=page]{box-shadow:inset 3px 0 var(--brand)}
+.platform-sidebar .platform-nav-label{margin:0 10px 2px}
+.platform-sidebar-collapsed .platform-brand{justify-content:center;padding:0 0 18px}
+.platform-sidebar-collapsed .platform-brand>div,
+.platform-sidebar-collapsed .platform-nav-label,
+.platform-sidebar-collapsed .platform-sidebar-footer,
+.platform-sidebar-collapsed .platform-sidebar nav button span{display:none}
+.platform-sidebar-collapsed .platform-sidebar nav button{justify-content:center;padding:12px 8px}
+.platform-sidebar-collapsed .platform-sidebar nav button[aria-current=page]{box-shadow:inset 0 0 0 1px var(--brand)}
+.platform-shell .platform-panel{width:100%;min-width:0;padding:20px clamp(16px,2.6vw,38px) 48px}
+.platform-shell .platform-top{position:sticky;top:0;z-index:30;align-items:center;gap:16px;padding:10px 0 18px;margin:-10px 0 24px;background:var(--canvas);border-bottom:1px solid var(--line)}
+.platform-top-leading{display:flex;align-items:center;gap:15px;min-width:0}
+.platform-top-leading>div{min-width:0}
+.platform-top-leading>div>span{font-size:11px;font-weight:650;color:var(--ink-soft)}
+.platform-top-leading h1{font-size:23px;line-height:1.3;margin:4px 0}
+.platform-shell .platform-top .platform-sidebar-toggle{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:11px}
+.platform-shell .platform-top .platform-sidebar-toggle:hover{background:var(--brand-wash);border-color:var(--brand)}
+.platform-account{position:relative;margin-inline-start:auto;min-width:0}
+.platform-shell .platform-top .platform-account-trigger{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 10px 5px 6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;max-width:250px}
+.platform-account-avatar{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:var(--brand-wash);color:var(--brand-dark);font-size:12px;font-weight:800}
+.platform-account-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;font-size:12px;font-weight:700}
+.platform-account-trigger>svg{flex-shrink:0;color:var(--ink-soft)}
+.platform-account-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:100;display:grid;gap:10px;width:min(310px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow-y:auto;padding:14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:15px;box-shadow:0 20px 65px #0003}
+.platform-account-identity{display:flex;align-items:center;gap:10px;padding:3px 0 13px;border-bottom:1px solid var(--line);min-width:0}
+.platform-account-identity>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.platform-account-identity strong{font-size:13px}.platform-account-identity small{color:var(--ink-soft);font-size:11px}
+.platform-account-menu label,.platform-account-setting-label{font-size:12px;font-weight:700;color:var(--ink-soft);margin:2px 0 0!important}
+.platform-account-menu select{width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--line);background:var(--canvas);color:var(--ink);border-radius:10px;font:inherit;font-size:13px}
+.platform-shell .platform-account-menu .platform-account-action{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:43px;padding:10px 12px;text-align:start;font-size:13px;border-radius:10px;background:var(--canvas)}
+.platform-account-menu .platform-account-signout{border-color:transparent!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;color:#b44335!important;margin-top:3px}
+.platform-shell :is(.platform-account-trigger,.platform-account-menu button,.platform-sidebar button):focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+
+/* Common readability/spacing improvements for all eight console sections. */
+.platform-shell :is(.platform-overview,.platform-layout,.catalog-workspace,.platform-subscription-directory,.platform-audit-directory,.platform-entitlements,.platform-billing,.commercial-panel){min-width:0;max-width:100%}
+.platform-shell .platform-section-heading{align-items:start;gap:12px;margin:0 0 20px}
+.platform-shell .platform-section-heading h2{font-size:clamp(20px,2vw,26px)}
+.platform-shell .platform-toolbar{gap:10px;margin:18px 0}
+.platform-shell .platform-toolbar label{min-width:min(240px,100%)}
+.platform-shell .platform-toolbar button,.platform-shell .platform-section-heading button{min-height:43px}
+.platform-shell .platform-layout>section:first-child{min-width:0}
+.platform-shell .platform-shop-list{gap:10px}
+.platform-shell .platform-shop-list button{transition:box-shadow .15s,border-color .15s,background .15s}
+.platform-shell .platform-shop-list button:hover:not(:disabled){background:var(--brand-wash)}
+.platform-shell .platform-shop-detail{min-width:0;border-radius:16px}
+.platform-shell .platform-shop-detail>header{align-items:start;flex-wrap:wrap}
+.platform-shell .platform-shop-detail :is(dd,code,small){overflow-wrap:anywhere}
+.platform-shell .platform-panel nav:not(.platform-detail-tabs){flex-wrap:wrap}
+.platform-shell .platform-card,.platform-shell .catalog-panel,.platform-shell .platform-metric{border-radius:16px}
+.platform-shell .platform-billing :is(.billing-records li,.billing-owner-requests article),
+.platform-shell .platform-entitlements details{border-radius:13px}
+.platform-shell :is(.platform-subscription-table-wrap,.tenant-report-table,.billing-records,.platform-billing table){max-width:100%}
+.platform-shell :is(.platform-subscription-table-wrap,.platform-billing table){overflow-x:auto}
+.platform-shell :is(.platform-audit-directory-list li,.platform-shop-detail,.catalog-version,.commercial-plans li){overflow-wrap:anywhere}
+.platform-shell :is(.commercial-editor-dialog,.platform-subscription-dialog,.platform-confirm,.billing-preview){max-height:calc(100dvh - 24px);overflow-y:auto}
+.platform-shell :is(input,textarea,select){max-width:100%}
+
+@media(max-width:1100px){
+ .platform-shell{grid-template-columns:210px minmax(0,1fr)}
+ .platform-shell.platform-sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
+ .platform-shell .platform-panel{padding-inline:18px}
+ .platform-shell .platform-layout{grid-template-columns:minmax(0,1fr)}
+ .platform-shell .platform-shop-detail{scroll-margin-top:90px}
+}
+@media(max-width:720px){
+ .platform-shell,.platform-shell.platform-sidebar-collapsed{display:block;min-height:100dvh}
+ .platform-sidebar,.platform-sidebar-collapsed .platform-sidebar{display:flex;position:fixed;top:0;left:0;width:min(294px,85vw);height:100dvh;overflow-y:auto;z-index:110;transform:translateX(-110%);transition:transform .18s ease;gap:15px;padding:17px 14px;background:var(--surface);border-right:1px solid var(--line);border-bottom:0;box-shadow:10px 0 40px #0002}
+ .platform-shell.platform-sidebar-open .platform-sidebar{transform:translateX(0)}
+ .platform-sidebar-backdrop{display:block;position:fixed;inset:0;z-index:105;border:0;background:#071b22aa;cursor:pointer}
+ .platform-sidebar-heading{width:100%}
+ .platform-sidebar .platform-brand,.platform-sidebar-collapsed .platform-brand{justify-content:flex-start;padding:0 0 15px}
+ .platform-sidebar-collapsed .platform-brand>div,.platform-sidebar-collapsed .platform-nav-label,.platform-sidebar-collapsed .platform-sidebar-footer,.platform-sidebar-collapsed .platform-sidebar nav button span{display:block}
+ .platform-sidebar .platform-sidebar-close{display:grid;place-items:center;min-height:40px;min-width:40px;padding:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;cursor:pointer}
+ .platform-sidebar .platform-nav-label{display:block;margin:0 12px}
+ .platform-sidebar nav,.platform-sidebar-collapsed .platform-sidebar nav{display:grid;gap:5px;overflow:visible;overscroll-behavior:auto;padding:0}
+ .platform-sidebar nav button,.platform-sidebar-collapsed .platform-sidebar nav button{display:flex;align-items:center;justify-content:flex-start;min-height:45px;padding:12px;font-size:13px;white-space:normal}
+ .platform-sidebar nav button[aria-current=page],.platform-sidebar-collapsed .platform-sidebar nav button[aria-current=page]{box-shadow:inset 3px 0 var(--brand)}
+ .platform-shell .platform-panel{padding:14px 14px 36px}
+ .platform-shell .platform-top{display:flex;flex-direction:row;align-items:center;margin:-14px -14px 18px;padding:12px 14px;gap:8px}
+ .platform-top-leading{gap:9px}
+ .platform-top-leading>div>span{font-size:10px}
+ .platform-top-leading h1{font-size:18px}
+ .platform-shell .platform-top .platform-sidebar-toggle{width:40px;height:40px;min-width:40px;min-height:40px}
+ .platform-shell .platform-top .platform-account-trigger{min-width:42px;width:42px;min-height:42px;padding:4px;justify-content:center}
+ .platform-account-name,.platform-account-trigger>svg{display:none}
+ .platform-account-menu{right:0;top:calc(100% + 9px)}
+ .platform-shell .platform-toolbar{align-items:stretch}
+ .platform-shell .platform-toolbar label{flex-basis:100%}
+ .platform-shell .platform-toolbar>button{flex:1}
+ .platform-shell .platform-section-heading{flex-wrap:wrap}
+ .platform-shell .platform-section-heading>button{width:100%;justify-content:center}
+ .platform-shell .platform-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .platform-shell .platform-shop-detail{scroll-margin-top:82px}
+ .platform-shell .platform-shop-detail>header{flex-wrap:wrap;gap:10px}
+ .platform-shell .platform-shop-detail>header>button{min-height:40px}
+ .platform-shell .platform-card{padding:14px}
+ .platform-shell .platform-detail-tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:10px;gap:7px}
+ .platform-shell .platform-detail-tabs button{min-height:40px}
+ .platform-shell .catalog-layout,.platform-shell .catalog-bottom,.platform-shell .catalog-grid{grid-template-columns:minmax(0,1fr)}
+ .platform-shell .platform-audit-directory nav,.platform-shell .platform-subscription-pagination nav{justify-content:space-between;max-width:100%}
+}
+@media(max-width:400px){
+ .platform-shell .platform-panel{padding-inline:11px}
+ .platform-shell .platform-top{margin-inline:-11px;padding-inline:11px}
+ .platform-shell .platform-metrics{gap:9px}
+ .platform-shell .platform-metric{padding:12px}
+ .platform-shell .platform-metric strong{font-size:22px}
+ .platform-shell .platform-shop-detail{padding:13px}
+ .platform-shell .platform-account-menu{right:-2px}
+}
+@media(prefers-reduced-motion:reduce){.platform-sidebar{transition:none}}

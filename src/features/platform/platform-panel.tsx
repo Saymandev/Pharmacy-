@@ -4,6 +4,7 @@ import {useRouter} from 'next/navigation';
 import {useAuth} from '@/components/providers/auth-provider';
 import {useTheme} from '@/components/providers/theme-provider';
 import {useLanguage} from '@/lib/i18n/language-provider';
+import {useBrowserPreference} from '@/lib/browser/use-browser-preference';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {Select} from '@/components/ui/select';
 import {SessionSkeleton,DataSkeleton} from '@/components/ui/skeleton';
@@ -11,6 +12,7 @@ import {createPlatformClient,PlatformError} from './platform-client';
 import {validPlatformSession,validPlatformShop,validPlatformAudit,validPlatformPage,validPlatformCommand,type PlatformSession,type PlatformShop,type PlatformAudit,type PlatformCommand,type PlatformPage} from './platform-policy';
 import './platform.css';
 import './platform-console.css';
+import './platform-usability.css';
 import {ShopOnboardingForm,ShopOnboardingSummary} from './shop-onboarding';
 import {ProvisionShop} from './provision-shop';
 import {EntitlementsWorkspace} from './entitlements-workspace';
@@ -29,11 +31,13 @@ import {ShopOwnerAccess} from './shop-owner-access';
 import {ShopOwnerChangeWorkspace} from './shop-owner-change';
 import {OwnerTransferNotices} from './owner-transfer-notices';
 import {canViewOnboardingContact,canViewOwnerInvitationHistory,shopDetailSections,type ShopDetailSection} from './shop-detail-sections';
-import {LayoutDashboard,Building2,Layers3,CalendarClock,CreditCard,Boxes,ShieldCheck,Pill,LogOut,Sun,Moon,Palette} from 'lucide-react';
+import {LayoutDashboard,Building2,Layers3,CalendarClock,CreditCard,Boxes,ShieldCheck,Pill,LogOut,Sun,Moon,Palette,PanelLeftClose,PanelLeftOpen,X,ChevronDown,UserRound} from 'lucide-react';
 type PlatformView='overview'|'shops'|'plans'|'subscriptions'|'billing'|'addons'|'audit'|'customization';
 export function PlatformPanel({writesEnabled}:{writesEnabled:boolean}){const {status,user}=useAuth(),router=useRouter();useEffect(()=>{if(status==='anonymous')router.replace('/login');},[status,router]);return status!=='authenticated'||!user?<SessionSkeleton>Checking your session…</SessionSkeleton>:<OperatorWorkspace key={user.id} userId={user.id} writesEnabled={writesEnabled}/>;}
 function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:boolean}){
- const {logout}=useAuth(),{theme,setTheme}=useTheme(),{t,language,setLanguage}=useLanguage(),client=useRef<ReturnType<typeof createPlatformClient>|null>(null),alive=useRef(false),revision=useRef(0),operation=useRef(false),filterId=useId();
+ const {logout,user}=useAuth(),{theme,setTheme}=useTheme(),{t,language,setLanguage}=useLanguage(),client=useRef<ReturnType<typeof createPlatformClient>|null>(null),alive=useRef(false),revision=useRef(0),operation=useRef(false),filterId=useId();
+ const [sidebarCollapsed,setSidebarCollapsed]=useBrowserPreference<boolean>('pharmacy.platform-sidebar-collapsed',false);
+ const [mobileSidebarOpen,setMobileSidebarOpen]=useState(false),[accountOpen,setAccountOpen]=useState(false),accountRef=useRef<HTMLDivElement>(null);
  const [session,setSession]=useState<PlatformSession|null>(null),[checking,setChecking]=useState(true),[sessionError,setSessionError]=useState(''),[sessionReload,setSessionReload]=useState(0),[search,setSearch]=useState(''),[filter,setFilter]=useState(''),[query,setQuery]=useState({page:1,search:'',status:''}),[page,setPage]=useState<PlatformPage<PlatformShop>|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState<PlatformShop|null>(null),[detailBusy,setDetailBusy]=useState(false),[reload,setReload]=useState(0),[command,setCommand]=useState<PlatformCommand['status']|null>(null),[audit,setAudit]=useState<PlatformPage<PlatformAudit>|null>(null),[auditPage,setAuditPage]=useState(1),[auditError,setAuditError]=useState('');
  const listKey=JSON.stringify(query),[loadedKey,setLoadedKey]=useState(''),current=loadedKey===listKey?page:null;
  const can=(c:string)=>!!session?.capabilities.includes(c),canRead=can('platform:shops:read'),canAudit=can('platform:audit:read');
@@ -54,7 +58,38 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  const [detailSection,setDetailSection]=useState<ShopDetailSection>('overview');
  const activeDetailSection:ShopDetailSection=view==='billing'?'billing':view==='addons'?'usage':view==='audit'?'activity':detailSection;
  const navigation=[{id:'overview',label:'Overview',icon:LayoutDashboard,cap:'platform:shops:read'},{id:'shops',label:'Shops',icon:Building2,cap:'platform:shops:read'},{id:'plans',label:'Plans and versions',icon:Layers3,cap:'platform:plans:read'},{id:'subscriptions',label:'Subscriptions',icon:CalendarClock,cap:'platform:subscriptions:read'},{id:'billing',label:'Billing',icon:CreditCard,cap:'platform:billing:read'},{id:'addons',label:'Add-ons',icon:Boxes,cap:'platform:entitlements:read'},{id:'customization',label:'Themes & templates',icon:Palette,cap:'platform:customization:read'},{id:'audit',label:'Security activity',icon:ShieldCheck,cap:'platform:audit:read'}];
- return <div className="platform-shell"><aside className="platform-sidebar"><a className="platform-brand" href="/platform"><span><Pill size={23}/></span><div><strong>Pharmacy</strong><small>{t('Platform console')}</small></div></a><p className="platform-nav-label">{t('MANAGEMENT')}</p><nav aria-label={t('Platform navigation')}>{navigation.filter(item=>can(item.cap)).map(item=><button key={item.id} disabled={locked} aria-current={view===item.id?'page':undefined} onClick={()=>{setView(item.id as PlatformView);window.scrollTo({top:0,behavior:'instant'});}}><item.icon size={18}/><span>{t(item.label)}</span></button>)}</nav><div className="platform-sidebar-footer"><ShieldCheck size={18}/><div><strong>{t('Platform access')}</strong><small>{t('Actions follow your operator permissions')}</small></div></div></aside><main className="platform-panel"><header className="platform-top"><div><span>{t('Platform administration')}</span><h1>{t('Super Admin')}</h1></div><div><button disabled={locked} onClick={()=>setLanguage(language==='en'?'bn':'en')}>{language==='en'?'বাংলা':'English'}</button><button disabled={locked} aria-label={t(theme==='dark'?'Switch to light mode':'Switch to dark mode')} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button><button disabled={locked} onClick={logout}><LogOut size={16}/>{t('Sign out')}</button></div></header>
+ const initials=(user?.fullName??'SA').split(/\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()).join('');
+ useEffect(()=>{
+  if(!accountOpen)return;
+  const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!accountRef.current?.contains(event.target))setAccountOpen(false);};
+  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setAccountOpen(false);};
+  document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
+  return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
+ },[accountOpen]);
+ useEffect(()=>{
+  if(!mobileSidebarOpen)return;
+  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setMobileSidebarOpen(false);};
+  document.addEventListener('keydown',escape);
+  return()=>document.removeEventListener('keydown',escape);
+ },[mobileSidebarOpen]);
+ return <div className={`platform-shell${sidebarCollapsed?' platform-sidebar-collapsed':''}${mobileSidebarOpen?' platform-sidebar-open':''}`}>
+ {mobileSidebarOpen&&<button type="button" className="platform-sidebar-backdrop" aria-label={t('Dismiss navigation')} onClick={()=>setMobileSidebarOpen(false)}/>}
+ <aside id="platform-navigation-sidebar" className="platform-sidebar">
+  <div className="platform-sidebar-heading"><a className="platform-brand" href="/platform" aria-label={t('Platform console')}><span><Pill size={23}/></span><div><strong>Pharmacy</strong><small>{t('Platform console')}</small></div></a><button type="button" className="platform-sidebar-close" aria-label={t('Close navigation')} onClick={()=>setMobileSidebarOpen(false)}><X size={18}/></button></div>
+  <p className="platform-nav-label">{t('MANAGEMENT')}</p>
+  <nav aria-label={t('Platform navigation')}>{navigation.filter(item=>can(item.cap)).map(item=><button type="button" key={item.id} title={t(item.label)} aria-label={t(item.label)} disabled={locked} aria-current={view===item.id?'page':undefined} onClick={()=>{setView(item.id as PlatformView);setMobileSidebarOpen(false);window.scrollTo({top:0,behavior:'instant'});}}><item.icon size={18}/><span>{t(item.label)}</span></button>)}</nav>
+  <div className="platform-sidebar-footer"><ShieldCheck size={18}/><div><strong>{t('Platform access')}</strong><small>{t('Actions follow your operator permissions')}</small></div></div>
+ </aside>
+ <main className="platform-panel"><header className="platform-top">
+  <div className="platform-top-leading"><button type="button" className="platform-sidebar-toggle" aria-controls="platform-navigation-sidebar" aria-expanded={mobileSidebarOpen||!sidebarCollapsed} aria-label={t(mobileSidebarOpen?'Close navigation':'Toggle navigation')} onClick={()=>{if(window.matchMedia('(max-width:720px)').matches)setMobileSidebarOpen(open=>!open);else setSidebarCollapsed(collapsed=>!collapsed);}}>{mobileSidebarOpen?<X size={20}/>:sidebarCollapsed?<PanelLeftOpen size={20}/>:<PanelLeftClose size={20}/>}</button><div><span>{t('Platform administration')} / {t(navigation.find(item=>item.id===view)?.label??'Overview')}</span><h1>{t('Super Admin')}</h1></div></div>
+  <div ref={accountRef} className="platform-account"><button type="button" className="platform-account-trigger" aria-label={t('Profile and preferences')} aria-haspopup="true" aria-expanded={accountOpen} onClick={()=>setAccountOpen(open=>!open)}><span className="platform-account-avatar">{initials}</span><span className="platform-account-name">{user?.fullName??t('Super Admin')}</span><ChevronDown size={16}/></button>
+  {accountOpen&&<section className="platform-account-menu" aria-label={t('Profile and preferences')}>
+   <div className="platform-account-identity"><span className="platform-account-avatar"><UserRound size={19}/></span><div><strong>{user?.fullName??t('Super Admin')}</strong><small>{t('Super Admin')}</small></div></div>
+   <label htmlFor="platform-preference-language">{t('Language')}</label><select id="platform-preference-language" aria-label={t('Language')} disabled={locked} value={language} onChange={event=>setLanguage(event.target.value as 'en'|'bn')}><option value="en">English</option><option value="bn">বাংলা</option></select>
+   <p className="platform-account-setting-label">{t('Appearance')}</p><button type="button" className="platform-account-action" disabled={locked} aria-label={t(theme==='dark'?'Switch to light mode':'Switch to dark mode')} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}<span>{t(theme==='dark'?'Light mode':'Dark mode')}</span></button>
+   <button type="button" className="platform-account-action platform-account-signout" disabled={locked} onClick={logout}><LogOut size={17}/>{t('Sign out')}</button>
+  </section>}</div>
+ </header>
  {session&&can('platform:shops:owner-change:read')&&<OwnerTransferNotices operator onOpenShop={id=>{setView('shops');void open(id);}}/>}
  {checking?<DataSkeleton rows={4}>{t('Verifying platform access…')}</DataSkeleton>:!session?<section role="alert"><h2>{t('Platform access required')}</h2><p>{t(sessionError)}</p><button onClick={()=>setSessionReload(r=>r+1)}>{t('Retry access')}</button><a href="/shops">{t('Your shops')}</a></section>:<>
  {view==='overview'&&canRead&&<PlatformOverview onShop={id=>{setView('shops');void open(id);}} onSection={setView}/>}
