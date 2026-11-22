@@ -1,5 +1,10 @@
 # SaaS UI and feature review — 22 November 2026
 
+Execution order and visual completion criteria have been superseded by
+[the delivery plan](saas-delivery-plan.md) following the user's design review.
+The implementation and test evidence below does not establish full redesign
+acceptance.
+
 Pulled backend `be70b54` and frontend `c87f08c` from their main branches before
 making this change. This review supersedes the implementation-status columns in
 the 19 November baseline, without closing the agreed SaaS-018–029 requirements.
