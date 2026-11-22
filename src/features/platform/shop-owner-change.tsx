@@ -4,9 +4,12 @@ import {DataSkeleton} from '@/components/ui/skeleton';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {createPlatformClient,PlatformError} from './platform-client';
+import {executePasswordOwnerTransfer} from './owner-password-transfer-client';
 import {validOwnerChangeDirectory,validOwnerChangeProposal,validOwnerChangeDecisionCommand,validOwnerChangeProposalAck,validOwnerChangeDecisionAck,type OwnerChangeDirectory,type OwnerChangeProposal,type OwnerChangeDecisionCommand} from './platform-policy';
 
-type Action={kind:'PROPOSE'}|{kind:'REVIEW';requestId:string;decision:'APPROVE'|'REJECT'};
+type ReviewAction={kind:'PROPOSE'}|{kind:'REVIEW';requestId:string;decision:'APPROVE'|'REJECT'};
+type Action=ReviewAction|{kind:'EXECUTE';requestId:string;candidate:string};
+const passwordFlow=process.env.NEXT_PUBLIC_OWNER_PASSWORD_TRANSFER_ENABLED==='true';
 const formatDate=(value:string)=>new Date(value).toLocaleString(undefined,{timeZone:'Asia/Dhaka'});
 export function ShopOwnerChangeWorkspace({target,operatorId,canPropose,canApprove,blocked,onLock}:{target:string;operatorId:string;canPropose:boolean;canApprove:boolean;blocked:boolean;onLock:(value:boolean)=>void}){
  const {t}=useLanguage(),[value,setValue]=useState<OwnerChangeDirectory|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[version,setVersion]=useState(0),[action,setAction]=useState<Action|null>(null),opened=useRef(false);
@@ -17,7 +20,7 @@ export function ShopOwnerChangeWorkspace({target,operatorId,canPropose,canApprov
  return <section className="platform-onboarding-summary" aria-label={t('Owner transfer and recovery review')}>
   <h3>{t('Owner transfer and recovery review')}</h3>
   <p>{t('This records requests and approvals only. It does not transfer ownership, revoke access or change live shop sessions.')}</p>
-  <p>{t('Owner change execution remains disabled until identity proof verification and DB integration tests pass.')}</p>
+  <p>{passwordFlow?'Normal transfers additionally require current-owner password confirmation and a different authorized operator to execute within 15 minutes. Emergency execution remains disabled.':t('Owner change execution remains disabled until identity proof verification and DB integration tests pass.')}</p>
   {error&&<p role="alert">{t(error)}</p>}
   {loading?<DataSkeleton rows={2}>{t('Loading…')}</DataSkeleton>:value?<>
    {value.items.length?<ul className="platform-audit-list">{value.items.map(item=>{const openEmergency=item.mode==='EMERGENCY'&&item.status==='AWAITING_APPROVAL'&&new Date(item.expiresAt)>new Date()&&item.createdByOperatorId!==operatorId&&!item.decisions.some(d=>d.operatorId===operatorId);return <li key={item.id}>
@@ -27,17 +30,18 @@ export function ShopOwnerChangeWorkspace({target,operatorId,canPropose,canApprov
     {item.mode==='NORMAL'&&<p><a href={`/owner-change#request=${encodeURIComponent(item.id)}`}>{t('Owner consent link')}</a> · {t('Share this link separately with both owner accounts; sign-in is required.')}</p>}
     {item.decisions.length>0&&<ul>{item.decisions.map(d=><li key={d.id}>{t(d.decision)} · {d.operatorId} · {formatDate(d.createdAt)} — {d.reason}</li>)}</ul>}
     {item.status==='AWAITING_IDENTITY_PROOF'&&<p role="status">{t(item.mode==='NORMAL'?'Both owners consented. Strong identity proof and a separate verified handoff are still required; access is unchanged.':'Two reviewers approved. Identity proof and a separate verified handoff are still required; owner access is unchanged.')}</p>}
+    {passwordFlow&&item.mode==='NORMAL'&&item.status==='AWAITING_IDENTITY_PROOF'&&item.createdByOperatorId!==operatorId&&canApprove&&<div className="platform-actions"><button type="button" disabled={blocked} onClick={()=>open({kind:'EXECUTE',requestId:item.id,candidate:item.proposedUserId})}>Finalize verified owner transfer</button></div>}
     {item.status==='EXECUTED'&&<p role="status">{t('An execution record exists; independently verify the current owner, old sessions and shop permissions before marking production ready.')}</p>}
     {openEmergency&&canApprove&&<div className="platform-actions"><button type="button" disabled={blocked} onClick={()=>open({kind:'REVIEW',requestId:item.id,decision:'APPROVE'})}>{t('Approve emergency review')}</button><button type="button" disabled={blocked} onClick={()=>open({kind:'REVIEW',requestId:item.id,decision:'REJECT'})}>{t('Reject emergency review')}</button></div>}
    </li>;})}</ul>:<p>{t('No owner change requests recorded.')}</p>}
    {canPropose&&<button type="button" disabled={blocked||!!action} onClick={()=>open({kind:'PROPOSE'})}>{t('Create owner change request')}</button>}
    <button type="button" disabled={blocked||!!action} onClick={()=>setVersion(v=>v+1)}>{t('Reload owner change requests')}</button>
   </>:null}
-  {action&&<OwnerChangeReviewForm key={`${target}:${action.kind}:${action.kind==='REVIEW'?action.requestId:''}`} target={target} operatorId={operatorId} action={action} onClose={()=>close(false)} onSaved={()=>close(true)}/>}
+  {action&&action.kind==='EXECUTE'?<OwnerTransferConfirmForm key={`${target}:${action.requestId}`} target={target} action={action} onClose={()=>close(false)} onSaved={()=>close(true)}/>:action&&<OwnerChangeReviewForm key={`${target}:${action.kind}:${action.kind==='REVIEW'?action.requestId:''}`} target={target} operatorId={operatorId} action={action} onClose={()=>close(false)} onSaved={()=>close(true)}/>}
  </section>;
 }
 
-function OwnerChangeReviewForm({target,operatorId,action,onClose,onSaved}:{target:string;operatorId:string;action:Action;onClose:()=>void;onSaved:()=>void}){
+function OwnerChangeReviewForm({target,operatorId,action,onClose,onSaved}:{target:string;operatorId:string;action:ReviewAction;onClose:()=>void;onSaved:()=>void}){
  const {t}=useLanguage(),[mode,setMode]=useState<OwnerChangeProposal['mode']>('NORMAL'),[proposedUserId,setProposedUserId]=useState(''),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState('');
  const client=useRef<ReturnType<typeof createPlatformClient>|null>(null),alive=useRef(false),guard=useRef(false),attempt=useRef<{key:string;body:OwnerChangeProposal|OwnerChangeDecisionCommand}|null>(null);
  useEffect(()=>{const transport=createPlatformClient(sessionBoundary.capture().signal);client.current=transport;alive.current=true;return()=>{alive.current=false;transport.dispose();};},[]);
@@ -60,5 +64,24 @@ function OwnerChangeReviewForm({target,operatorId,action,onClose,onSaved}:{targe
    <label>{t('Reason')}<textarea required minLength={5} maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label>
    <label className="platform-checkbox"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>{t('I understand this is a review record, not an ownership transfer.')}</span></label>
   </fieldset><footer><button type="button" disabled={locked} onClick={onClose}>{t('Cancel')}</button><button type="submit" disabled={saving}>{t(uncertain?'Retry same request':saving?'Saving…':'Save review record')}</button></footer>
+ </form>;
+}
+
+function OwnerTransferConfirmForm({target,action,onClose,onSaved}:{target:string;action:Extract<Action,{kind:'EXECUTE'}>;onClose:()=>void;onSaved:()=>void}){
+ const [confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState('');
+ const busy=useRef(false),alive=useRef(true);
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+ async function submit(event:FormEvent){event.preventDefault();if(!confirmed||busy.current)return;busy.current=true;setSaving(true);setError('');
+  const session=sessionBoundary.capture();try{await executePasswordOwnerTransfer(target,action.requestId,action.candidate,session.signal);if(alive.current&&session.isCurrent())onSaved();}
+  catch(e){if(alive.current){const unknown=!(e instanceof PlatformError)||e.status>=500;setUncertain(unknown);setError(e instanceof Error?e.message:'Owner transfer could not be verified.');}}
+  finally{busy.current=false;if(alive.current)setSaving(false);}
+ }
+ return <form className="platform-confirm" onSubmit={submit} aria-label="Finalize owner transfer"><h4>Final owner transfer authorization</h4>
+  <p>Both owners must have consented. The current owner must have re-entered their own password within the last 15 minutes. You must be a different authorized operator than the request creator.</p>
+  <p>Request: <code>{action.requestId}</code></p><p>Next owner: <code>{action.candidate}</code></p>
+  <p role="alert">This action changes shop ownership, revokes the previous owner membership and active sessions, and cannot be undone from this screen.</p>
+  <label className="platform-checkbox"><input type="checkbox" checked={confirmed} disabled={saving||uncertain} onChange={e=>setConfirmed(e.target.checked)}/><span>I checked the request, consent and proposed account and authorize the final handover.</span></label>
+  {error&&<p role="alert">{error}</p>}{uncertain&&<p role="status">The result is uncertain. Close and reload the owner directory before attempting anything else.</p>}
+  <footer><button type="button" disabled={saving} onClick={onClose}>Close</button><button type="submit" disabled={!confirmed||saving||uncertain}>{saving?'Executing…':'Execute transfer'}</button></footer>
  </form>;
 }

@@ -37,6 +37,7 @@ function ConsentReview({requestId,userId,onLock}:{requestId:string;userId:string
    <p>{t('Review status')}: <strong>{t(r.status)}</strong></p>
    {r.consents.length>0&&<ul>{r.consents.map(c=><li key={c.userId}>{c.userId}: {t(c.decision)} · {new Date(c.createdAt).toLocaleString(undefined,{timeZone:'Asia/Dhaka'})}</li>)}</ul>}
    <p role="status">{t('Consent records are not identity proof or an executed ownership transfer. The existing owner keeps access.')}</p>
+   {process.env.NEXT_PUBLIC_OWNER_PASSWORD_TRANSFER_ENABLED==='true'&&r.mode==='NORMAL'&&r.status==='AWAITING_IDENTITY_PROOF'&&r.actor==='CURRENT_OWNER'&&!uncertain&&<OwnerPasswordConfirm requestId={requestId}/>}
    {value.canDecide?<form onSubmit={submit}><fieldset disabled={saving||uncertain}><label>{t('Your decision')}<select value={decision} onChange={e=>setDecision(e.target.value as OwnerConsentAction['decision'])}><option value="ACCEPT">{t('ACCEPT')}</option><option value="DECLINE">{t('DECLINE')}</option></select></label>
     <label>{t('Consent reason')}<textarea required minLength={5} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label>
     <label className="platform-checkbox"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>{t('I confirm this is my own decision, and it does not immediately change shop ownership.')}</span></label></fieldset>
@@ -44,4 +45,23 @@ function ConsentReview({requestId,userId,onLock}:{requestId:string;userId:string
   </>:null}{error&&<p role="alert">{t(error)}</p>}{uncertain&&<p role="status">{t('Save result is unknown. Retry the same request before continuing.')}</p>}
   {!loading&&!uncertain&&<button type="button" disabled={saving} onClick={()=>setReload(v=>v+1)}>{t('Reload consent request')}</button>}
  </section>;
+}
+
+function OwnerPasswordConfirm({requestId}:{requestId:string}){
+ const [password,setPassword]=useState(''),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[expires,setExpires]=useState('');const guard=useRef(false);
+ async function submit(e:FormEvent){e.preventDefault();if(guard.current||!confirmed||!password)return;guard.current=true;setBusy(true);setError('');setExpires('');const session=sessionBoundary.capture();
+  try{const r=await fetch(`/api/backend/owner-password-confirm/${encodeURIComponent(requestId)}`,{method:'POST',body:JSON.stringify({currentPassword:password,confirm:true}),headers:{Accept:'application/json','Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',signal:session.signal});const value=await r.json();
+   if(!session.isCurrent())throw Error('Session changed. Sign in again.');
+   if(!r.ok||value?.success!==true||value?.data?.requestId!==requestId||value.data.confirmed!==true||!Number.isFinite(Date.parse(value.data.expiresAt)))throw Error(typeof value?.message==='string'?value.message:'Password verification failed.');
+   setExpires(value.data.expiresAt);
+  }catch(cause){if(session.isCurrent())setError(cause instanceof Error?cause.message:'Password confirmation unavailable.');}finally{setPassword('');setBusy(false);guard.current=false;}
+ }
+ return <form onSubmit={submit} style={{display:'grid',gap:12,marginBlock:15}}><h3>Confirm ownership transfer with your password</h3>
+  <p>Both owners have consented. Re-enter your own account password. A different authorized Super Admin must execute the transfer within 15 minutes. No email OTP is required.</p>
+  <label>Current password<input required type="password" autoComplete="current-password" maxLength={72} disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+  <label className="platform-checkbox"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/><span>I reviewed the new owner and understand that my shop-owner access and sessions will be revoked after final execution.</span></label>
+  <button type="submit" disabled={busy||!confirmed||!password}>{busy?'Verifying…':'Confirm password'}</button>
+  {expires&&<p role="status">Password verified. Ask an independent authorized Super Admin to finalize before {new Date(expires).toLocaleString('en-BD',{timeZone:'Asia/Dhaka'})}. Your ownership is unchanged until then.</p>}
+  {error&&<p role="alert">{error}</p>}
+ </form>;
 }
