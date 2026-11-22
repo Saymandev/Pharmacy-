@@ -270,6 +270,27 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   if(billingFixture){await billingFixture.verify(page,workspace,upstream,errors);return;}
   if(mediaFixture){await mediaFixture.verify(page,workspace,upstream,errors);return;}
   if(teamFixture){await teamFixture.verify(page,workspace,upstream,errors);return;}
+  if(posMode){
+   const inline=workspace.locator('.tenant-pos-inline');
+   await inline.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).waitFor();
+   assert.equal(await inline.locator('.tenant-pos-medicines.cards').count(),1);
+   assert.equal(await inline.getByRole('complementary',{name:'Current sale'}).isVisible(),true);
+   assert.equal(await inline.getByText('Your cart is empty',{exact:true}).count(),1);
+   await inline.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).click();
+   await inline.getByRole('spinbutton',{name:'Quantity Main medicine'}).waitFor();
+   assert.equal(await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).isDisabled(),true);
+   await page.evaluate(()=>dispatchEvent(new Event('focus')));
+   assert.equal(await inline.getByRole('spinbutton',{name:'Quantity Main medicine'}).inputValue(),'1');
+   assert.equal(await workspace.getByText('Loading workspace…').count(),0);
+   await page.setViewportSize({width:390,height:844});
+   assert.equal(await inline.getByRole('complementary',{name:'Current sale'}).isVisible(),true);
+   await inline.getByRole('button',{name:'Close cart',exact:true}).click();
+   assert.equal(await inline.getByRole('region',{name:'POS medicines'}).isVisible(),true);
+   await page.setViewportSize({width:1280,height:720});
+   await inline.getByRole('button',{name:'Remove Main medicine'}).click();
+   await inline.getByText('Your cart is empty',{exact:true}).waitFor();
+   assert.equal(await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).isEnabled(),true);
+  }
   if(draftMode){
    await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'});await pos.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).click();await pos.getByRole('spinbutton',{name:'Quantity Main medicine'}).fill('2');await pos.getByRole('button',{name:'Proceed to checkout',exact:true}).click();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');await pos.getByRole('spinbutton',{name:'Collect now',exact:true}).fill('10');await pos.getByRole('button',{name:'Exit POS',exact:true}).click();await pos.getByRole('button',{name:'Save pending',exact:true}).click();await pos.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(await pos.getByRole('button',{name:'Discard and exit',exact:true}).isDisabled(),true);assert.equal(stockQuantityA,5);assert.equal(posWrites,1);foreignPosReply=true;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('alert').getByText('Draft response could not be verified.',{exact:true}).waitFor();foreignPosReply=false;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();const saved=pos.getByRole('region',{name:'Draft saved',exact:true});await saved.waitFor();assert.equal(stockQuantityA,5);assert.equal(posWrites,1);assert.equal(await pos.getByRole('button',{name:'Print receipt'}).count(),0);assert.equal(upstream.filter(x=>x.path.includes('payment-options')||x.path.includes('cash-register/active')).length,0);
    const writes=upstream.filter(x=>x.path==='/api/v1/sales'&&x.method==='POST');assert.equal(writes.length,3);assert.equal(writes[0].key,writes[2].key);assert.deepEqual(writes[0].body,writes[2].body);assert.equal(writes[0].body.status,'pending');assert.deepEqual(writes[0].body.payments,[]);assert.deepEqual(writes[0].body.advanceAmount,0);await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.resolve('../outputs/tenant-pos-draft-saved-mobile.png')});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));await saved.getByRole('button',{name:'Exit POS',exact:true}).click();draftCompletionAccess=true;await page.evaluate(()=>dispatchEvent(new Event('focus')));await page.waitForFunction(()=>document.querySelector('.tenant-workspace')?.getAttribute('aria-busy')==='false'&&document.querySelector('.workspace-current-branch strong')?.textContent==='Main counter');await go('Sales history');await workspace.getByRole('button',{name:'Sales history',exact:true}).click();const manager=page.getByRole('dialog',{name:'Sales history'});await manager.getByRole('button',{name:'Open invoice INV-TENANT-1',exact:true}).click();await manager.getByRole('button',{name:'Complete pending sale',exact:true}).click();await manager.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);await manager.getByRole('checkbox').check();await manager.getByRole('button',{name:'Confirm completion',exact:true}).click();await manager.getByRole('button',{name:'Retry same request',exact:true}).click();await manager.getByText('Pending sale completed.',{exact:true}).waitFor();assert.equal(stockQuantityA,3);assert.equal(pendingCompletes,1);assert.equal(historySale.dueAmount,'0');assert.deepEqual(errors,[]);
