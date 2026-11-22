@@ -7,6 +7,7 @@ import {sessionBoundary} from '@/lib/api/session-boundary';
 import {createOwnerChangeConsentClient} from './owner-change-consent-client';
 import {validOwnerChangeId,validOwnerConsentView,validOwnerConsentAck,validOwnerConsentAction,type OwnerConsentView,type OwnerConsentAction} from './owner-change-consent-policy';
 import {PlatformError} from './platform-client';
+import {OwnerTransferNotices} from './owner-transfer-notices';
 import './platform.css';import './owner-invitations.css';
 
 export function OwnerChangeConsentPage(){
@@ -15,9 +16,13 @@ export function OwnerChangeConsentPage(){
   // Keep the fragment-only ID across React Strict Mode effect replay; remove it from the visible URL once.
   if(capturedRequest.current===undefined){const value=new URLSearchParams(location.hash.slice(1)).get('request');capturedRequest.current=validOwnerChangeId(value)?value:null;history.replaceState(history.state,'',location.pathname);}
   queueMicrotask(()=>{setRequestId(capturedRequest.current??null);setLoaded(true);});
+  // Selecting a different notice while already on this page is a same-document hash change.
+  const selectFromHash=()=>{const value=new URLSearchParams(location.hash.slice(1)).get('request');if(!validOwnerChangeId(value))return;capturedRequest.current=value;history.replaceState(history.state,'',location.pathname);setRequestId(value);setLoaded(true);};
+  window.addEventListener('hashchange',selectFromHash);return()=>window.removeEventListener('hashchange',selectFromHash);
  },[]);
  return <main className="platform-panel owner-invitation-page"><header className="platform-top"><h1>{t('Owner change consent')}</h1>{status==='authenticated'&&<button type="button" disabled={locked} onClick={logout}>{t('Sign out')}</button>}</header>
-  {!loaded||status==='checking'?<SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>:!requestId?<p role="alert">{t('Open a valid owner change consent link.')}</p>:status!=='authenticated'||!user?<SignIn/>:<ConsentReview key={`${requestId}:${user.id}`} requestId={requestId} userId={user.id} onLock={setLocked}/>}
+  {status==='authenticated'&&user&&<OwnerTransferNotices/>}
+  {!loaded||status==='checking'?<SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>:!requestId?<p role="status">{t('Choose a transfer from your history, or open a valid owner change consent link.')}</p>:status!=='authenticated'||!user?<SignIn/>:<ConsentReview key={`${requestId}:${user.id}`} requestId={requestId} userId={user.id} onLock={setLocked}/>}
  </main>;
 }
 function SignIn(){const {login}=useAuth(),{t}=useLanguage(),[identity,setIdentity]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');async function submit(e:FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');try{await login(identity.trim(),password);setPassword('');}catch{setError('Sign-in failed. Check your account details.');}finally{setBusy(false);}}
