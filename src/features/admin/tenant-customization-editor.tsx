@@ -9,7 +9,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api as legacyApi, ApiClientError } from "@/lib/api/client";
 import {sessionBoundary} from '@/lib/api/session-boundary';
-import {validCustomizationResponse} from '../shops/customization-policy';
+import {approvedCustomization,validCustomizationResponse,validEligibleCustomization,type EligibleCustomization} from '../shops/customization-policy';
 import {
   useCustomization,
   type TenantCustomization,
@@ -67,11 +67,13 @@ export function TenantCustomizationEditor({
   const api=useMemo(()=>{
     if(!tenantId)return legacyApi;
     const signal=sessionBoundary.capture().signal;
-    const request=async<T,>(path:string,method='GET',body?:unknown):Promise<T>=>{const response=await fetch(`/api/backend/tenant-workspace/${encodeURIComponent(tenantId)}${path}`,{method,credentials:'same-origin',cache:'no-store',signal,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()}:{})},body:body?JSON.stringify(body):undefined});const value=await response.json();if(signal.aborted)throw new Error('Shop selection changed.');if(!response.ok||value.success!==true)throw new Error(value.message??'Customization request failed.');return value.data as T;};
+    const request=async<T,>(path:string,method='GET',body?:unknown):Promise<T>=>{const response=await fetch(`/api/backend/tenant-workspace/${encodeURIComponent(tenantId)}${path}`,{method,credentials:'same-origin',cache:'no-store',signal,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()}:{})},body:body?JSON.stringify(body):undefined});const value=await response.json();if(signal.aborted)throw new Error('Shop selection changed.');if(!response.ok||value.success!==true)throw new ApiClientError(value.message??'Customization request failed.',response.status);return value.data as T;};
     return {get:<T,>(path:string)=>request<T>(path),patch:<T,>(path:string,body:unknown)=>request<T>(path,'PATCH',body),post:<T,>(path:string,body:unknown)=>request<T>(path,'POST',body)};
   },[tenantId]);
   const [saved, setSaved] = useState<Saved | null>(null),
     [draft, setDraft] = useState<TenantCustomization>(customization),
+    [eligibility,setEligibility]=useState<EligibleCustomization|null>(null),
+    [eligibilityChecked,setEligibilityChecked]=useState(false),
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false);
   const error = (cause: unknown) =>
@@ -79,19 +81,36 @@ export function TenantCustomizationEditor({
       ? cause.message
       : "Customization could not be saved.";
   const load = useCallback(async () => {
-    setLoading(true);
+    setLoading(true);setEligibilityChecked(false);
     try {
       const value = await api.get<Saved>("/settings/customization");
       if(!validCustomizationResponse(value))throw new Error('Customization response could not be verified.');
+      let allowed:EligibleCustomization|null=null;
+      try{
+        const candidate=await api.get<unknown>('/settings/customization/eligible');
+        if(!validEligibleCustomization(candidate))throw new Error('Approved customization options could not be verified.');
+        allowed=candidate;
+      }catch(cause){
+        // Older backends do not offer the platform catalog; retain existing preset behaviour until migration.
+        if(!(cause instanceof ApiClientError&&cause.status===404))throw cause;
+      }
       if(!mounted.current)return;
       setSaved(value);
       setDraft(value.configs.current);
+      setEligibility(allowed);setEligibilityChecked(true);
     } catch (cause) {
       if(mounted.current)onError(error(cause));
     } finally {
       if(mounted.current)setLoading(false);
     }
   }, [onError,api]);
+  const permitted=(theme:TenantCustomization['theme'],templates:TenantCustomization['templates'])=>
+    approvedCustomization(eligibility,'theme',theme.palette)&&
+    approvedCustomization(eligibility,'pos',templates.pos)&&
+    approvedCustomization(eligibility,'receipt',templates.receipt)&&
+    approvedCustomization(eligibility,'report',templates.report);
+  const choices=<T extends string>(kind:keyof EligibleCustomization['options'],values:T[],current:T):T[]=>
+    values.filter(value=>value===current||approvedCustomization(eligibility,kind,value));
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
@@ -125,7 +144,7 @@ export function TenantCustomizationEditor({
     }));
   }
   async function publish() {
-    if (!saved || mutation.current || saving || !canUpdate) return;
+    if (!saved || mutation.current || saving || !canUpdate || !eligibilityChecked || !permitted(draft.theme,draft.templates)) return;
     mutation.current=true;
     setSaving(true);
     try {
@@ -147,7 +166,9 @@ export function TenantCustomizationEditor({
     }
   }
   async function restore(version: number) {
-    if (!saved || mutation.current || saving || !canUpdate) return;
+    if (!saved || mutation.current || saving || !canUpdate || !eligibilityChecked) return;
+    const previous=saved.configs.history.find(item=>item.version===version);
+    if(!previous||!permitted(previous.theme,previous.templates)){onError(t('This historical version is no longer approved for this shop.'));return;}
     mutation.current=true;
     setSaving(true);
     try {
@@ -167,7 +188,8 @@ export function TenantCustomizationEditor({
       mutation.current=false;if(mounted.current)setSaving(false);
     }
   }
-  const disabled = busy || saving || loading || !canUpdate;
+  const disabled = busy || saving || loading || !canUpdate || !eligibilityChecked;
+  const draftApproved=permitted(draft.theme,draft.templates);
   return (
     <article
       className="tenant-customization panel"
@@ -197,14 +219,16 @@ export function TenantCustomizationEditor({
       ) : (
         <div className="tenant-customization-body">
           <button type="button" disabled={saving||busy} onClick={()=>void load()}>{t('Reload customization')}</button>
+          {eligibility&&<p className="tenant-customization-approval">{t('Choose from the themes and templates approved by Super Admin for this shop.')}</p>}
+          {eligibility&&!draftApproved&&<p role="alert">{t('The selected preset is no longer approved. Choose an available option before publishing.')}</p>}
           <section>
             <h4>{t("Theme")}</h4>
             <div className="tenant-customization-options">
-              {palettes.map((value) => (
+              {choices('theme',palettes,draft.theme.palette).map((value) => (
                 <button
                   type="button"
                   key={value}
-                  disabled={disabled}
+                  disabled={disabled||!approvedCustomization(eligibility,'theme',value)}
                   aria-pressed={draft.theme.palette === value}
                   className={`tenant-palette tenant-palette-${value}${draft.theme.palette === value ? " selected" : ""}`}
                   onClick={() => choose("palette", value)}
@@ -247,7 +271,7 @@ export function TenantCustomizationEditor({
               <Choice
                 label={t("POS layout")}
                 value={draft.templates.pos}
-                values={pos}
+                values={choices('pos',pos,draft.templates.pos)}
                 disabled={disabled}
                 onChange={(value) =>
                   chooseTemplate(
@@ -259,7 +283,7 @@ export function TenantCustomizationEditor({
               <Choice
                 label={t("Receipt")}
                 value={draft.templates.receipt}
-                values={receipts}
+                values={choices('receipt',receipts,draft.templates.receipt)}
                 disabled={disabled}
                 onChange={(value) =>
                   chooseTemplate(
@@ -271,7 +295,7 @@ export function TenantCustomizationEditor({
               <Choice
                 label={t("Reports")}
                 value={draft.templates.report}
-                values={reports}
+                values={choices('report',reports,draft.templates.report)}
                 disabled={disabled}
                 onChange={(value) =>
                   chooseTemplate(
@@ -304,7 +328,7 @@ export function TenantCustomizationEditor({
             <button
               type="button"
               className="purchase-primary-action"
-              disabled={disabled || !changed}
+              disabled={disabled || !changed || !draftApproved}
               onClick={() => void publish()}
             >
               <Save size={15} />
@@ -339,7 +363,7 @@ export function TenantCustomizationEditor({
                   </span>
                   <button
                     type="button"
-                    disabled={disabled}
+                    disabled={disabled||!permitted(item.theme,item.templates)}
                     onClick={() => void restore(item.version)}
                   >
                     <RotateCcw size={14} />
