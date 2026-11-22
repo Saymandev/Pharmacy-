@@ -21,4 +21,11 @@ export const platformBangla:Record<string,string>={
  'The save result is unknown.':'সেভের ফল নিশ্চিত নয়।','Retry the same request with the same save key; do not create a second version.':'একই সেভ কী দিয়ে রিট্রাই করুন; নতুন ভার্সন তৈরি করবেন না।',
  'Refresh':'রিফ্রেশ','Publish':'পাবলিশ','Retire':'রিটায়ার','Published':'পাবলিশড',
  'Loading customization catalog…':'কাস্টমাইজেশন ক্যাটালগ লোড হচ্ছে…','Loading shop assignment…':'শপের অ্যাসাইনমেন্ট লোড হচ্ছে…',
+ 'Publish approved versions. Shop Owners choose from the versions eligible for their shop.':'অনুমোদিত ভার্সন পাবলিশ করুন। শপ ওনার নিজের শপের জন্য অনুমোদিত ভার্সন থেকে পছন্দ করবেন।',
+ 'Shop eligibility preview':'শপের অনুমোদিত তালিকা','Shop Owner selects the active theme and templates; these versions are available to choose.':'শপ ওনার চালু থিম ও টেমপ্লেট বেছে নেবেন। এখানে তাঁর জন্য অনুমোদিত ভার্সনগুলো দেখানো হচ্ছে।',
+ 'No approved version available yet.':'এখনও অনুমোদিত ভার্সন নেই।','Publication confirmation':'পাবলিশ নিশ্চিত করুন','Reason for publish or retire':'পাবলিশ বা রিটায়ারের কারণ',
+ 'Publishing offers a version to eligible Shop Owners; it never silently changes a shop’s active choice. Historical receipts remain unchanged.':'পাবলিশ করলে অনুমোদিত শপ ওনাররা ভার্সনটি বেছে নিতে পারবেন; শপের চালু সেটিংস নিজে থেকে বদলাবে না। পুরোনো রসিদ অপরিবর্তিত থাকবে।',
+ 'Choose from the themes and templates approved by Super Admin for this shop.':'এই শপের জন্য সুপার অ্যাডমিন অনুমোদিত থিম ও টেমপ্লেট থেকে বেছে নিন।',
+ 'The selected preset is no longer approved. Choose an available option before publishing.':'নির্বাচিত প্রিসেটটি আর অনুমোদিত নয়। পাবলিশ করার আগে অনুমোদিত অপশন বেছে নিন।',
+ 'This historical version is no longer approved for this shop.':'আগের এই ভার্সনটি এখন আর এই শপের জন্য অনুমোদিত নয়।',
 };

@@ -23,7 +23,6 @@ export type CatalogVersion = {
   publishedAt:string|null;
 };
 export type CatalogRead = {versions:CatalogVersion[]};
-export type ShopCatalogRead = {tenantId:string;revision:number;assigned:{theme:string|null;pos:string|null;receipt:string|null;report:string|null}};
 const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:Record<string,unknown>,keys:string[])=>Object.keys(v).sort().join(',')===keys.sort().join(',');
 const id=(v:unknown)=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(v);
@@ -44,11 +43,6 @@ export function validCatalogVersion(v:unknown):v is CatalogVersion{
     iso(v.createdAt)&&(v.publishedAt===null&&v.status==='DRAFT'||iso(v.publishedAt)&&v.status!=='DRAFT');
 }
 export function validCatalogRead(v:unknown):v is CatalogRead{return record(v)&&exact(v,['versions'])&&Array.isArray(v.versions)&&v.versions.length<=200&&v.versions.every(validCatalogVersion)&&new Set(v.versions.map((x:CatalogVersion)=>x.id)).size===v.versions.length;}
-export function validShopCatalogRead(v:unknown,tenantId:string):v is ShopCatalogRead{
-  if(!record(v)||!exact(v,['tenantId','revision','assigned'])||v.tenantId!==tenantId||!Number.isSafeInteger(v.revision)||Number(v.revision)<0||!record(v.assigned)||!exact(v.assigned,[...customizationKinds]))return false;
-  const assigned=v.assigned as Record<string,unknown>;
-  return customizationKinds.every(k=>assigned[k]===null||id(assigned[k]));
-}
 export function validCatalogCommand(path:string[],method:string,value:unknown):boolean{
   if(!record(value))return false;
   if(path.length===1&&path[0]==='customization-catalog'&&method==='POST'){
@@ -57,9 +51,5 @@ export function validCatalogCommand(path:string[],method:string,value:unknown):b
       typeof value.name==='string'&&value.name.trim().length>0&&value.name.length<=100&&variant(value.kind,value.variant)&&audience(value.audience)&&reason(value.reason);
   }
   if(path.length===3&&path[0]==='customization-catalog'&&path[2]==='status'&&method==='POST')return id(path[1])&&exact(value,['revision','status','reason'])&&version(value.revision)&&['PUBLISHED','RETIRED'].includes(String(value.status))&&reason(value.reason);
-  if(path.length===3&&path[0]==='shops'&&path[2]==='customization-catalog'&&method==='POST'){
-    if(!id(path[1])||!exact(value,['revision','assigned','reason'])||!Number.isSafeInteger(value.revision)||Number(value.revision)<0||!reason(value.reason)||!record(value.assigned)||!exact(value.assigned,[...customizationKinds]))return false;
-    return customizationKinds.every(k=>id((value.assigned as Record<string,unknown>)[k]));
-  }
   return false;
 }

@@ -10,8 +10,8 @@ import {createCommercialClient} from './commercial-client';
 import {PlatformError} from './platform-client';
 import {validPlatformPage,validPlatformShop,type PlatformShop} from './platform-policy';
 import {
-  customizationKinds,variants,validCatalogRead,validShopCatalogRead,
-  validCatalogCommand,type CatalogRead,type CatalogVersion,type CustomizationKind,type ShopCatalogRead,
+  customizationKinds,variants,validCatalogRead,
+  validCatalogCommand,type CatalogRead,type CatalogVersion,type CustomizationKind,
 } from './customization-catalog-policy';
 import './customization-catalog.css';
 
@@ -36,8 +36,6 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
   const {t}=useLanguage(),client=useRef<Client|null>(null),live=useRef(false),guard=useRef(false),attempt=useRef<SaveAttempt|null>(null);
   const [catalog,setCatalog]=useState<CatalogRead|null>(null),[shops,setShops]=useState<PlatformShop[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
   const [shopSearch,setShopSearch]=useState(''),[shopPage,setShopPage]=useState(1),[shopCount,setShopCount]=useState(0),[selectedShop,setSelectedShop]=useState('');
-  const [assignment,setAssignment]=useState<ShopCatalogRead|null>(null),[assignmentLoading,setAssignmentLoading]=useState(false);
-  const [chosen,setChosen]=useState<Record<CustomizationKind,string>>({theme:'',pos:'',receipt:'',report:''});
   const [draft,setDraft]=useState<Draft>(initial),[eligibleShop,setEligibleShop]=useState(''),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false);
   const [saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[status,setStatus]=useState('');
   const [busyOwned,setBusyOwned]=useState(false);
@@ -46,20 +44,14 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
   const published=useMemo(()=>versions.filter(item=>item.status==='PUBLISHED'&&(item.audience.kind==='ALL'||item.audience.tenantIds.includes(selectedShop))),[versions,selectedShop]);
   const available=(kind:CustomizationKind)=>published.filter(item=>item.kind===kind);
 
-  const reload=useCallback(async(transport:Client,shop:string)=>{
+  const reload=useCallback(async(transport:Client)=>{
     const data=await transport.request<unknown>('customization-catalog');
     if(!validCatalogRead(data))throw new PlatformError('Customization catalog response could not be verified.',502);
-    let current:ShopCatalogRead|null=null;
-    if(shop){
-      const value=await transport.request<unknown>(`shops/${encodeURIComponent(shop)}/customization-catalog`);
-      if(!validShopCatalogRead(value,shop))throw new PlatformError('Shop customization response could not be verified.',502);
-      current=value;
-    }
-    if(live.current){setCatalog(data);setAssignment(current);if(current)setChosen(Object.fromEntries(customizationKinds.map(kind=>[kind,current.assigned[kind]??''])) as Record<CustomizationKind,string>);}
+    if(live.current)setCatalog(data);
   },[]);
 
   useEffect(()=>{const transport=createCommercialClient(sessionBoundary.capture().signal);client.current=transport;live.current=true;
-    queueMicrotask(()=>{void reload(transport,'').catch(cause=>{if(live.current)setError(sentence(cause));}).finally(()=>{if(live.current)setLoading(false);});});
+    queueMicrotask(()=>{void reload(transport).catch(cause=>{if(live.current)setError(sentence(cause));}).finally(()=>{if(live.current)setLoading(false);});});
     return()=>{live.current=false;transport.dispose();onLock(false);};
   },[reload,onLock]);
 
@@ -72,16 +64,6 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
     return()=>{current=false;};
   },[shopPage,shopSearch,canReadShops]);
 
-  useEffect(()=>{if(!client.current)return;const transport=client.current;let current=true;
-    queueMicrotask(()=>{setAssignment(null);setAssignmentLoading(!!selectedShop);if(!selectedShop)return;
-      void transport.request<unknown>(`shops/${encodeURIComponent(selectedShop)}/customization-catalog`).then(value=>{
-        if(!current)return;
-        if(!validShopCatalogRead(value,selectedShop))throw new Error('Shop assignment could not be verified.');
-        setAssignment(value);setChosen(Object.fromEntries(customizationKinds.map(kind=>[kind,value.assigned[kind]??''])) as Record<CustomizationKind,string>);
-      }).catch(cause=>{if(current)setError(sentence(cause));}).finally(()=>{if(current)setAssignmentLoading(false);});});
-    return()=>{current=false;};
-  },[selectedShop]);
-
   async function send(path:string,body:Record<string,unknown>){
     if(guard.current||!client.current||blocked&&!busyOwned)return;
     if(!attempt.current){if(!validCatalogCommand(path.split('/'),'POST',body)){setError('Review the selected versions, scope and reason.');return;}attempt.current={path,body,key:crypto.randomUUID()};}
@@ -90,7 +72,7 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
       const pending=attempt.current;
       const result=await client.current.request<unknown>(pending.path,'POST',pending.body,pending.key);
       if(!result||typeof result!=='object')throw new Error('Save result could not be verified.');
-      await reload(client.current,selectedShop);
+      await reload(client.current);
       if(!live.current)return;
       attempt.current=null;setStatus('Saved. Verify the published version and shop preview before deployment.');setReason('');setConfirmed(false);setDraft(initial);setBusyOwned(false);onLock(false);
     }catch(cause){
@@ -109,13 +91,8 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
     if(!canManage||!confirmed)return;
     void send(`customization-catalog/${item.id}/status`,{revision:item.revision,status:target,reason:reason.trim()});
   };
-  const assign=(e:FormEvent)=>{e.preventDefault();if(!canManage||!assignment||!confirmed)return;
-    const values=Object.fromEntries(customizationKinds.map(kind=>[kind,chosen[kind]])) as Record<CustomizationKind,string>;
-    if(!customizationKinds.every(kind=>available(kind).some(item=>item.id===values[kind]))){setError('Every assignment requires an eligible published version.');return;}
-    void send(`shops/${selectedShop}/customization-catalog`,{revision:assignment.revision,assigned:values,reason:reason.trim()});
-  };
   return <section className="catalog-workspace" aria-label={t('Theme and template catalog')}>
-    <header className="catalog-heading"><div><h2>{t('Themes & templates')}</h2><p>{t('Published versions can be assigned to eligible shops. Drafts do not affect live workspaces.')}</p></div><button type="button" disabled={locked||loading} onClick={()=>{if(client.current)void reload(client.current,selectedShop).catch(cause=>setError(sentence(cause)));}}>{t('Refresh')}</button></header>
+    <header className="catalog-heading"><div><h2>{t('Themes & templates')}</h2><p>{t('Publish approved versions. Shop Owners choose from the versions eligible for their shop.')}</p></div><button type="button" disabled={locked||loading} onClick={()=>{if(client.current)void reload(client.current).catch(cause=>setError(sentence(cause)));}}>{t('Refresh')}</button></header>
     {error&&<p role="alert" className="catalog-error">{t(error)}</p>}{status&&<p role="status">{t(status)}</p>}
     {uncertain&&<aside className="catalog-warning"><strong>{t('The save result is unknown.')}</strong><p>{t('Retry the same request with the same save key; do not create a second version.')}</p><button type="button" disabled={saving} onClick={retry}>{t('Retry same request')}</button></aside>}
     {loading?<DataSkeleton rows={4}>{t('Loading customization catalog…')}</DataSkeleton>:catalog&&<>
@@ -130,16 +107,14 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
           </article>)}
         </section>)}</div>
       </section>
-      <section className="catalog-panel"><h3>{t('Shop assignment')}</h3>
+      <section className="catalog-panel"><h3>{t('Shop eligibility preview')}</h3>
         {!canReadShops?<p>{t('Shop directory permission is required.')}</p>:<>
           <label>{t('Find shop')}<input aria-label={t('Find shop')} value={shopSearch} onChange={e=>{setShopPage(1);setShopSearch(e.target.value);}} placeholder={t('Shop name or slug')} maxLength={200} disabled={locked}/></label>
           <label>{t('Shop')}<Select value={selectedShop} onChange={e=>setSelectedShop(e.target.value)} disabled={locked}><option value="">{t('Select a shop')}</option>{shops.map(shop=><option key={shop.id} value={shop.id}>{shop.name} · {shop.slug}</option>)}</Select></label>
           <div className="catalog-pager"><button disabled={locked||shopPage<=1} onClick={()=>setShopPage(v=>v-1)}>{t('Previous')}</button><span>{shopPage} / {Math.max(1,shopCount)}</span><button disabled={locked||shopPage>=shopCount} onClick={()=>setShopPage(v=>v+1)}>{t('Next')}</button></div>
-          {assignmentLoading?<DataSkeleton rows={2}>{t('Loading shop assignment…')}</DataSkeleton>:assignment&&<form onSubmit={assign}>
-            {customizationKinds.map(kind=><label key={kind}>{t(readable(kind))}<Select value={chosen[kind]} disabled={locked||!canManage} onChange={e=>setChosen(values=>({...values,[kind]:e.target.value}))}><option value="">{t('Choose published version')}</option>{available(kind).map(item=><option key={item.id} value={item.id}>{item.name} · v{item.version} ({item.variant})</option>)}</Select></label>)}
-            <small><ShieldCheck size={15}/> {t('Only eligible published versions can be assigned. Existing receipts retain their sale-time snapshot.')}</small>
-            {canManage&&<button type="submit" disabled={locked||!confirmed||reason.trim().length<5}>{t('Assign selected versions')}</button>}
-          </form>}
+          {selectedShop&&<section className="catalog-eligible"><p><ShieldCheck size={15}/>{t('Shop Owner selects the active theme and templates; these versions are available to choose.')}</p>
+            {customizationKinds.map(kind=><div key={kind}><strong>{t(readable(kind))}</strong><ul>{available(kind).map(item=><li key={item.id}>{item.name} · v{item.version} ({item.variant})</li>)}</ul>{!available(kind).length&&<small>{t('No approved version available yet.')}</small>}</div>)}
+          </section>}
         </>}
       </section></div>
       {canManage&&<div className="catalog-layout catalog-bottom"><section className="catalog-panel"><h3>{t('Create draft version')}</h3>
@@ -155,8 +130,8 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
           <button disabled={locked||draft.reason.trim().length<5||draft.audience==='DEDICATED'&&!eligibleShop} type="submit">{t('Create draft')}</button>
         </form>
       </section>
-      <section className="catalog-panel"><h3>{t('Publication and assignment confirmation')}</h3><p>{t('Publishing makes a version selectable; assigning it updates a specific shop. Neither action replaces old receipt snapshots.')}</p>
-        <label>{t('Reason for publish, retire or assignment')}<textarea value={reason} disabled={locked} onChange={e=>setReason(e.target.value)} minLength={5} maxLength={1000}/></label>
+      <section className="catalog-panel"><h3>{t('Publication confirmation')}</h3><p>{t('Publishing offers a version to eligible Shop Owners; it never silently changes a shop’s active choice. Historical receipts remain unchanged.')}</p>
+        <label>{t('Reason for publish or retire')}<textarea value={reason} disabled={locked} onChange={e=>setReason(e.target.value)} minLength={5} maxLength={1000}/></label>
         <label className="catalog-confirm"><input type="checkbox" checked={confirmed} disabled={locked} onChange={e=>setConfirmed(e.target.checked)}/>{t('I reviewed the version, scope and impact.')}</label>
       </section></div>}
     </>}
