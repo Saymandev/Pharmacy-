@@ -7,6 +7,8 @@ import {sessionBoundary} from '@/lib/api/session-boundary';
 import {createOwnerChangeConsentClient} from './owner-change-consent-client';
 import {validOwnerChangeId,validOwnerConsentView,validOwnerConsentAck,validOwnerConsentAction,type OwnerConsentView,type OwnerConsentAction} from './owner-change-consent-policy';
 import {PlatformError} from './platform-client';
+import {OwnerTransferNotices} from './owner-transfer-notices';
+import {OWNER_TRANSFER_NOTICES_CHANGED} from './owner-transfer-notice-policy';
 import './platform.css';import './owner-invitations.css';
 
 export function OwnerChangeConsentPage(){
@@ -15,9 +17,13 @@ export function OwnerChangeConsentPage(){
   // Keep the fragment-only ID across React Strict Mode effect replay; remove it from the visible URL once.
   if(capturedRequest.current===undefined){const value=new URLSearchParams(location.hash.slice(1)).get('request');capturedRequest.current=validOwnerChangeId(value)?value:null;history.replaceState(history.state,'',location.pathname);}
   queueMicrotask(()=>{setRequestId(capturedRequest.current??null);setLoaded(true);});
+  // Selecting a different notice while already on this page is a same-document hash change.
+  const selectFromHash=()=>{const value=new URLSearchParams(location.hash.slice(1)).get('request');if(!validOwnerChangeId(value))return;capturedRequest.current=value;history.replaceState(history.state,'',location.pathname);setRequestId(value);setLoaded(true);};
+  window.addEventListener('hashchange',selectFromHash);return()=>window.removeEventListener('hashchange',selectFromHash);
  },[]);
  return <main className="platform-panel owner-invitation-page"><header className="platform-top"><h1>{t('Owner change consent')}</h1>{status==='authenticated'&&<button type="button" disabled={locked} onClick={logout}>{t('Sign out')}</button>}</header>
-  {!loaded||status==='checking'?<SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>:!requestId?<p role="alert">{t('Open a valid owner change consent link.')}</p>:status!=='authenticated'||!user?<SignIn/>:<ConsentReview key={`${requestId}:${user.id}`} requestId={requestId} userId={user.id} onLock={setLocked}/>}
+  {status==='authenticated'&&user&&<OwnerTransferNotices/>}
+  {!loaded||status==='checking'?<SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>:!requestId?<p role="status">{t('Choose a transfer from your history, or open a valid owner change consent link.')}</p>:status!=='authenticated'||!user?<SignIn/>:<ConsentReview key={`${requestId}:${user.id}`} requestId={requestId} userId={user.id} onLock={setLocked}/>}
  </main>;
 }
 function SignIn(){const {login}=useAuth(),{t}=useLanguage(),[identity,setIdentity]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');async function submit(e:FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');try{await login(identity.trim(),password);setPassword('');}catch{setError('Sign-in failed. Check your account details.');}finally{setBusy(false);}}
@@ -27,6 +33,7 @@ function ConsentReview({requestId,userId,onLock}:{requestId:string;userId:string
  const {t}=useLanguage(),client=useRef<ReturnType<typeof createOwnerChangeConsentClient>|null>(null),guard=useRef(false),alive=useRef(false),attempt=useRef<OwnerConsentAction|null>(null);
  const [value,setValue]=useState<OwnerConsentView|null>(null),[loading,setLoading]=useState(true),[reload,setReload]=useState(0),[decision,setDecision]=useState<OwnerConsentAction['decision']>('ACCEPT'),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState('');
  useEffect(()=>{const transport=createOwnerChangeConsentClient(sessionBoundary.capture().signal);client.current=transport;alive.current=true;return()=>{alive.current=false;transport.dispose();onLock(false);};},[onLock]);
+ useEffect(()=>{const sync=()=>setReload(v=>v+1);window.addEventListener(OWNER_TRANSFER_NOTICES_CHANGED,sync);return()=>window.removeEventListener(OWNER_TRANSFER_NOTICES_CHANGED,sync);},[]);
  useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;setLoading(true);setValue(null);setError('');void client.current!.preview(requestId).then(data=>{if(!active)return;if(!validOwnerConsentView(data,requestId,userId))throw new Error('Consent response could not be verified.');setValue(data);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Consent request unavailable.');}).finally(()=>{if(active)setLoading(false);});});return()=>{active=false;};},[requestId,userId,reload]);
  async function submit(event:FormEvent){event.preventDefault();if(guard.current||!client.current||!value?.canDecide)return;guard.current=true;setSaving(true);onLock(true);setError('');try{
   if(!attempt.current){const body={decision,reason:reason.trim(),confirm:true} as const;if(!confirmed||!validOwnerConsentAction(body)){setError('Enter a reason and confirm your own decision.');onLock(false);return;}attempt.current=body;}

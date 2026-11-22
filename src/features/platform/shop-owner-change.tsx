@@ -5,6 +5,7 @@ import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {createPlatformClient,PlatformError} from './platform-client';
 import {executePasswordOwnerTransfer} from './owner-password-transfer-client';
+import {OWNER_TRANSFER_NOTICES_CHANGED} from './owner-transfer-notice-policy';
 import {validOwnerChangeDirectory,validOwnerChangeProposal,validOwnerChangeDecisionCommand,validOwnerChangeProposalAck,validOwnerChangeDecisionAck,type OwnerChangeDirectory,type OwnerChangeProposal,type OwnerChangeDecisionCommand} from './platform-policy';
 
 type ReviewAction={kind:'PROPOSE'}|{kind:'REVIEW';requestId:string;decision:'APPROVE'|'REJECT'};
@@ -14,6 +15,7 @@ const formatDate=(value:string)=>new Date(value).toLocaleString(undefined,{timeZ
 export function ShopOwnerChangeWorkspace({target,operatorId,canPropose,canApprove,blocked,onLock}:{target:string;operatorId:string;canPropose:boolean;canApprove:boolean;blocked:boolean;onLock:(value:boolean)=>void}){
  const {t}=useLanguage(),[value,setValue]=useState<OwnerChangeDirectory|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[version,setVersion]=useState(0),[action,setAction]=useState<Action|null>(null),opened=useRef(false);
  useEffect(()=>{let active=true;const client=createPlatformClient(sessionBoundary.capture().signal);queueMicrotask(()=>{if(!active)return;setLoading(true);setValue(null);setError('');void client.ownerChangeRequests(target).then(data=>{if(!active)return;if(!validOwnerChangeDirectory(data,target))throw new Error('Owner change history could not be verified.');setValue(data);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Owner change history could not be loaded.');}).finally(()=>{if(active)setLoading(false);});});return()=>{active=false;client.dispose();};},[target,version]);
+ useEffect(()=>{const sync=()=>setVersion(v=>v+1);window.addEventListener(OWNER_TRANSFER_NOTICES_CHANGED,sync);return()=>window.removeEventListener(OWNER_TRANSFER_NOTICES_CHANGED,sync);},[]);
  useEffect(()=>()=>{if(opened.current)onLock(false);},[onLock]);
  const open=(next:Action)=>{if(blocked||loading||error||!value||action)return;opened.current=true;onLock(true);setAction(next);};
  const close=(saved:boolean)=>{opened.current=false;onLock(false);setAction(null);if(saved)setVersion(v=>v+1);};
