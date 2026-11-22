@@ -24,3 +24,9 @@ jobs:
         run: npm test
       - name: Build production frontend
         run: npm run build
+      - name: Install disposable Chromium browser for UI smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: Verify Super Admin catalog publication and shop eligibility UI
+        run: node tests/run-customization-catalog-browser.cjs
+      - name: Verify Shop Owner approved-choice and history UI
+        run: node tests/run-customization-browser.cjs
