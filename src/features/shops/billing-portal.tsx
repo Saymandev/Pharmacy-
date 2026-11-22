@@ -11,12 +11,12 @@ import {ShopBillingHistory} from './billing-history';
 import {BillingRequestProofs} from './billing-request-proofs';
 import {BillingChangeRequest,BillingRequestedQuote} from './billing-change-request';
 const money=(n:number)=>'BDT '+(n/100).toFixed(2);
-export function ShopBillingPortal({tenantId,writesEnabled,onClose}:{tenantId:string;writesEnabled:boolean;onClose:()=>void}){
+export function ShopBillingPortal({tenantId,writesEnabled,onClose,inline=false}:{tenantId:string;writesEnabled:boolean;onClose:()=>void;inline?:boolean}){
  const {t}=useLanguage(),[data,setData]=useState<Portal|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState<string|undefined>(),[revision,setRevision]=useState(0),[kind,setKind]=useState<'RENEWAL'|'PAYMENT_REVIEW'>('RENEWAL'),[invoiceId,setInvoiceId]=useState(''),[method,setMethod]=useState('BANK'),[reference,setReference]=useState(''),[amount,setAmount]=useState(''),[note,setNote]=useState(''),[pending,setPending]=useState<{key:string;body:BillingRequestBody}|null>(null);
  const [changeLocked,setChangeLocked]=useState(false);
  const [proofLocked,setProofLocked]=useState<string|null>(null);
  const client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null),live=useRef(false),dialog=useRef<HTMLDialogElement>(null),sending=useRef(false);
- useEffect(()=>{live.current=true;const c=createWorkspaceClient(tenantId,sessionBoundary.capture().signal);client.current=c;const node=dialog.current;node?.showModal();return()=>{live.current=false;c.dispose();node?.close();};},[tenantId]);
+ useEffect(()=>{live.current=true;const c=createWorkspaceClient(tenantId,sessionBoundary.capture().signal);client.current=c;const node=dialog.current;if(!inline)node?.showModal();return()=>{live.current=false;c.dispose();if(!inline)node?.close();};},[tenantId,inline]);
  useEffect(()=>{let current=true;client.current?.billingPortal(page).then(v=>{if(!current)return;if(!validBillingPortal(v,tenantId))throw new WorkspaceError('Billing response could not be verified.',502);setData(v);}).catch(e=>{if(current)setError(e instanceof Error?e.message:'Billing could not be loaded.');});return()=>{current=false;};},[tenantId,page,revision]);
  async function send(attempt:{key:string;body:BillingRequestBody}){
   if(sending.current)return;sending.current=true;
@@ -27,8 +27,8 @@ export function ShopBillingPortal({tenantId,writesEnabled,onClose}:{tenantId:str
  }
  function submit(e:FormEvent){e.preventDefault();if(sending.current||pending||proofLocked||changeLocked||!writesEnabled||!data?.capabilities.includes('billing:request'))return;const body:unknown=kind==='RENEWAL'?{kind,note:note.trim()}:{kind,invoiceId,method,reference:reference.trim(),amount,note:note.trim()};if(!validBillingRequest(body)){setError('Check the billing request fields.');return;}void send({key:crypto.randomUUID(),body});}
  const locked=busy||!!pending||!!proofLocked||changeLocked,canRequest=data?.capabilities.includes('billing:request')===true;
- return <dialog ref={dialog} className="shop-billing-dialog" aria-labelledby="shop-billing-title" onCancel={e=>{if(locked)e.preventDefault();else onClose();}}>
-  <header><div><h2 id="shop-billing-title">{t('Shop subscription & billing')}</h2><p>{t('Review your agreement, invoices and renewal requests.')}</p></div><button type="button" disabled={locked} onClick={onClose}>{t('Close')}</button></header>
+ return <dialog ref={dialog} open={inline||undefined} className={`shop-billing-dialog${inline?' tenant-inline-panel':''}`} aria-labelledby="shop-billing-title" onCancel={e=>{if(locked)e.preventDefault();else onClose();}}>
+  <header><div><h2 id="shop-billing-title">{t('Shop subscription & billing')}</h2><p>{t('Review your agreement, invoices and renewal requests.')}</p></div>{!inline&&<button type="button" disabled={locked} onClick={onClose}>{t('Close')}</button>}</header>
   <main>{error&&<div role="alert">{t(error)} {!data&&!pending&&<button type="button" onClick={()=>{setData(null);setError('');setRevision(v=>v+1);}}>{t('Retry')}</button>}</div>}{notice&&<p role="status">{t(notice)}</p>}
   {!data&&!error&&<DataSkeleton variant="form" rows={3}>{t('Loading billing…')}</DataSkeleton>}
   {data&&<>{!canRequest&&<p role="status">{t('Billing view only. Ask the shop owner for request permission.')}</p>}<section className="shop-billing-agreement"><h3>{data.subscription?.name??t('No subscription assigned')}</h3>{data.subscription&&<><strong>{data.subscription.currency} {data.subscription.price}</strong><dl><dt>{t('Current term ends')}</dt><dd>{data.subscription.periodEnd?new Date(data.subscription.periodEnd).toLocaleDateString():t('No end date')}</dd><dt>{t('Paid through')}</dt><dd>{data.subscription.paidThrough?new Date(data.subscription.paidThrough).toLocaleDateString():t('Not funded')}</dd></dl>{data.subscription.cancelAtEnd&&<p>{t('Cancellation is scheduled at the end of this term.')}</p>}</>}</section>

@@ -37,6 +37,14 @@ jobs:
             if ! node "tests/run-tenant-${suite}-browser.cjs"; then failed=1; fi
           done
           exit "$failed"
+      - name: Verify additional shop modules and modal layouts
+        run: |
+          failed=0
+          for suite in customer team media hr register; do
+            if ! node "tests/run-tenant-${suite}-browser.cjs"; then failed=1; fi
+          done
+          if ! node tests/run-billing-portal-browser.cjs; then failed=1; fi
+          exit "$failed"
       - name: Verify shop onboarding and activation UI
         run: |
           node tests/run-shop-onboarding-browser.cjs
