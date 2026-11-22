@@ -77,8 +77,9 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
  useEffect(()=>{
   const transport=createWorkspaceClient(selected.tenant.id,sessionBoundary.capture().signal);client.current=transport;
   let active=true;queueMicrotask(()=>{if(active)void load(transport);});
-  // Focus after a file picker or payment app must not discard an in-page editor.
-  const refresh=()=>{if(!posOpen.current&&!document.querySelector('.tenant-legacy-shell .tenant-inline-panel'))void load(transport);};window.addEventListener('focus',refresh);
+  // Returning from a file picker while typing in an inline form must preserve its draft;
+  // other focus returns still reverify permissions and subscription state.
+  const refresh=()=>{const active=document.activeElement;const editing=active instanceof HTMLElement&&!!active.closest('.tenant-inline-panel')&&!!active.closest('form,input,textarea,select,[contenteditable="true"]');if(!posOpen.current&&!editing)void load(transport);};window.addEventListener('focus',refresh);
   return()=>{active=false;invalidate();transport.dispose();client.current=null;window.removeEventListener('focus',refresh);};
  },[selected,load,invalidate]);
  async function choose(id:string){
