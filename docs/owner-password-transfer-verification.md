@@ -7,4 +7,6 @@
 - The BFF does not accept caller-chosen upstream URLs, tenant headers or arbitrary commands. The owner password is never sent through the platform operator route.
 - Only NORMAL transfers use this flow. Emergency recovery execution remains unavailable.
 
-**QA/deployment pending:** migration + restricted-role rollout, native PostgreSQL integration, two-owner two-operator desktop UAT, session invalidation, expiry/race behavior and notifications. Draft code is **not** production certification.
+**Automated verification (2026-11-22):** Backend isolated PostgreSQL integration passed **164/164** tests ([run](https://github.com/hamoodtechit/pharmacy-pos-backend/actions/runs/44977490157)), including atomic membership/session revocation, proof expiry/replay, independent operator and next-owner billing authority. Frontend unit tests passed **255/255**, TypeScript check passed, and four separately authenticated accounts completed the real Next.js UI/BFF flow in Playwright ([run](https://github.com/Saymandev/Pharmacy-/actions/runs/44978465193)). The Playwright upstream is simulated, **not** a deployed identity/database service.
+
+**Still pending before production:** review and apply migrations and restricted SQL grants on staging; manually test two real owner accounts and two independent real operators (incorrect password, expiry, races, session invalidation, billing/team access, audit receipt); verify notifications and monitoring; review/merge the Draft PR stack and deploy behind disabled-by-default flags. CI success is **not** production certification.
