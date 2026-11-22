@@ -523,7 +523,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await catalog.getByRole('textbox',{name:'Search shop medicines'}).fill('slow');await catalog.getByRole('button',{name:'Search',exact:true}).click();
    for(let i=0;i<50&&!releaseCatalog;i++)await sleep(50);assert.ok(releaseCatalog);
   }
-  await workspace.getByRole('button',{name:'Workspace settings'}).click();
+  await workspace.getByRole('button',{name:'Workspace settings',exact:true}).click();
   await page.locator('.workspace-branch-dialog select').selectOption(a2);
   await page.waitForFunction(()=>document.querySelector('.workspace-current-branch strong')?.textContent==='Rear counter');
   await page.getByRole('button',{name:'Done',exact:true}).click();
@@ -539,7 +539,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   late=false;release();
   assert.equal(await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Reports'}).count(),0);
   assert.equal(await workspace.getByText('Rear counter',{exact:true}).count(),0);
-  await workspace.getByRole('button',{name:'Workspace settings'}).click();
+  await workspace.getByRole('button',{name:'Workspace settings',exact:true}).click();
   assert.equal(await page.locator('.workspace-branch-dialog option').count(),2);
   await page.locator('.workspace-branch-dialog select').selectOption(b1);
   await page.waitForFunction(()=>document.querySelector('.workspace-current-branch strong')?.textContent==='Second counter');
