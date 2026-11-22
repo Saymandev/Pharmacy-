@@ -147,6 +147,8 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     async function approveOwner(cx, actor) {
       const page = await cx.newPage(); capture(page);
       await page.goto(base + '/owner-change#request=' + requestId);
+      await page.waitForTimeout(1000);
+      console.log('Owner page diagnostic:', actor, page.url(), (await page.locator('body').innerText()).slice(0, 700), errors);
       const section = page.getByRole('region', { name: 'Owner change consent details' });
       await section.getByText(actor === 'owner-current' ? 'CURRENT_OWNER' : 'PROPOSED_OWNER', { exact: true }).waitFor();
       assert.ok(!page.url().includes('#request='));
