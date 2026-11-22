@@ -17,6 +17,12 @@ module.exports=({branchId,foreignBranch})=>{
   if(url.searchParams.get('search'))data=data.filter(r=>r.documentNumber.includes(url.searchParams.get('search')));meta.dataset=kind;
   if(exporting)return reply(200,{meta,data,totalItems:data.length});const page=Number(url.searchParams.get('page')||1),size=25,total=data.length;return reply(200,{meta,data:data.slice((page-1)*size,page*size),pagination:{page,pageSize:size,totalItems:total,totalPages:Math.ceil(total/size),hasNextPage:page<Math.ceil(total/size),hasPreviousPage:page>1}});
  },async verify(page,workspace,upstream,errors){
+  const dashboard=workspace.getByRole('region',{name:'Shop dashboard'});
+  await dashboard.getByRole('heading',{name:'Dashboard'}).waitFor();
+  await dashboard.getByText('BDT 5',{exact:true}).first().waitFor();
+  assert.equal(await workspace.getByRole('article',{name:'Theme and templates'}).count(),0,'appearance settings should not pollute the dashboard');
+  await workspace.getByRole('navigation',{name:'Shop navigation'}).getByRole('button',{name:'Go to Reports'}).click();
+  assert.equal(await dashboard.count(),0,'reports must replace the dashboard view');
   await workspace.getByRole('button',{name:'Open tenant reports',exact:true}).click();const manager=page.getByRole('dialog',{name:'Tenant reports',exact:true});await manager.locator('.tenant-report-metrics article').first().waitFor();const metrics=manager.locator('.tenant-report-metrics');await metrics.locator('article').filter({hasText:'Previous-day dues collected'}).getByText('BDT 15.00',{exact:true}).waitFor();await metrics.locator('article').filter({hasText:'Net sales collections'}).getByText('BDT 5.00',{exact:true}).waitFor();
   const pdfWait=page.waitForEvent('download');await manager.getByRole('button',{name:'Download PDF',exact:true}).click();let pdf;try{pdf=await pdfWait;}catch(cause){throw new Error(String(cause)+' Alerts: '+await manager.getByRole('alert').allTextContents()+' JS: '+errors.join(';'));}await pdf.saveAs(path.resolve('../outputs/tenant-summary-sample.pdf'));assert.ok(fs.statSync(path.resolve('../outputs/tenant-summary-sample.pdf')).size>1000);
   await manager.getByLabel('Report type',{exact:true}).selectOption('sales');await manager.getByRole('cell',{name:'INV-25',exact:true}).waitFor();await manager.getByRole('button',{name:'Next',exact:true}).click();await manager.getByRole('cell',{name:'INV-26',exact:true}).waitFor();

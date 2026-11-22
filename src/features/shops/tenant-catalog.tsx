@@ -23,8 +23,8 @@ import {PurchaseManager} from './purchase-manager';
 
 type Tab='medicines'|'stocks'|'history';type Client=ReturnType<typeof createWorkspaceClient>;
 const formatMoney=(value:number|string)=>`BDT ${Number(value).toFixed(2)}`;
-export function TenantCatalog({context,branch,writesEnabled=false}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled?:boolean}){
- const {t,language}=useLanguage();const defaultTab=context.permissions.includes('medicine:read')?'medicines':'stocks';
+export function TenantCatalog({context,branch,writesEnabled=false,initialTab}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled?:boolean;initialTab?:Tab}){
+ const {t,language}=useLanguage();const defaultTab=initialTab&&context.permissions.includes(initialTab==='medicines'?'medicine:read':'stock:read')?initialTab:context.permissions.includes('medicine:read')?'medicines':'stocks';
  const [tab,setTab]=useState<Tab>(defaultTab),[search,setSearch]=useState(''),[draft,setDraft]=useState<Record<string,string>>({});
  const [bulk,setBulk]=useState<'import'|'prices'|null>(null);
  const [mastersOpen,setMastersOpen]=useState(false);

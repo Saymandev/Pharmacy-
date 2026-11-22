@@ -1,0 +1,44 @@
+.tenant-dashboard{min-width:0}
+.tenant-dashboard-heading{align-items:center}
+.tenant-dashboard-refresh{flex-shrink:0}
+.tenant-dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:22px}
+.tenant-dashboard-metrics article{display:flex;flex-direction:column;align-items:start;gap:10px;min-width:0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--canvas)}
+.tenant-dashboard-metrics article>span{font-size:13px;color:var(--ink-soft)}
+.tenant-dashboard-metrics strong{font-size:clamp(18px,2vw,25px);line-height:1.2;letter-spacing:-.03em;overflow-wrap:anywhere}
+.tenant-dashboard-metrics small{font-size:12px;color:var(--ink-soft)}
+.tenant-dashboard-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:var(--brand-dark);background:var(--brand-wash)}
+.tenant-dashboard-icon-blue{color:#2867a2;background:color-mix(in srgb,#498ad5 15%,var(--surface))}
+.tenant-dashboard-icon-amber{color:#a46e18;background:color-mix(in srgb,#e8ac40 18%,var(--surface))}
+.tenant-dashboard-icon-rose{color:#bb4b66;background:color-mix(in srgb,#dd6684 15%,var(--surface))}
+.tenant-dashboard-loading{height:25px;width:85%;border-radius:6px;background:var(--line);animation:tenant-pulse 1s ease-in-out infinite alternate}
+@keyframes tenant-pulse{to{opacity:.45}}
+.tenant-dashboard-shortcuts{border:1px solid var(--line);border-radius:16px;padding:19px;margin-bottom:20px}
+.tenant-dashboard-shortcuts>div:first-child>span{font-size:11px;letter-spacing:.09em;font-weight:700;color:var(--brand-dark)}
+.tenant-dashboard-shortcuts h3{margin:5px 0 15px;font-size:19px}
+.tenant-dashboard-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tenant-dashboard .tenant-dashboard-action-grid button{display:flex;align-items:center;gap:12px;justify-content:start;text-align:start;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--canvas);min-width:0}
+.tenant-dashboard-action-grid button>svg:first-child{color:var(--brand-dark);flex-shrink:0}
+.tenant-dashboard-action-grid button>svg:last-child{margin-inline-start:auto;flex-shrink:0}
+.tenant-dashboard-action-grid button>span{display:grid;gap:4px;font-weight:650}
+.tenant-dashboard-action-grid small{color:var(--ink-soft);font-size:12px;font-weight:400}
+.tenant-dashboard-lower{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.tenant-dashboard-panel{border:1px solid var(--line);border-radius:16px;padding:21px;min-width:0}
+.tenant-dashboard-panel-heading{display:flex;gap:10px;align-items:start;justify-content:space-between;margin-bottom:21px}
+.tenant-dashboard-panel-heading h3{font-size:17px;margin:0}
+.tenant-dashboard-panel-heading p{font-size:12px;color:var(--ink-soft);margin:7px 0 0}
+.tenant-dashboard-panel-heading>span{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;padding:7px 9px;border-radius:20px;background:var(--brand-wash);color:var(--brand-dark)}
+.tenant-dashboard-chart{display:grid;gap:23px;margin-block:29px}
+.tenant-dashboard-chart-label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:9px}
+.tenant-dashboard-chart-label strong{font-size:14px}
+.tenant-dashboard-track{height:17px;border-radius:8px;background:var(--canvas);overflow:hidden}
+.tenant-dashboard-bar{height:100%;min-width:0;border-radius:8px;background:var(--brand)}
+.tenant-dashboard-bar-purchases{background:#6da7db}
+.tenant-dashboard-inventory-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid var(--line);font-size:13px}
+.tenant-dashboard-inventory-row strong{font-size:19px}
+.tenant-dashboard .tenant-dashboard-link{display:flex;margin-top:14px;color:var(--brand-dark);border:0;background:transparent;padding-inline:0}
+.tenant-dashboard-footnote,.tenant-dashboard-empty{font-size:12px;color:var(--ink-soft);line-height:1.65}
+.tenant-dashboard-notice{padding:13px 16px;border:1px solid var(--line);background:var(--brand-wash);border-radius:12px;margin:0 0 16px;font-size:13px}
+.tenant-dashboard-error{color:#b3343e!important}
+@media(max-width:1200px){.tenant-dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.tenant-dashboard-lower,.tenant-dashboard-action-grid{grid-template-columns:1fr}.tenant-dashboard-metrics article{padding:14px}.tenant-dashboard-metrics{gap:9px}.tenant-dashboard-panel{padding:15px}.tenant-dashboard-heading{align-items:start;flex-wrap:wrap}}
+@media(max-width:375px){.tenant-dashboard-metrics{grid-template-columns:1fr 1fr}.tenant-dashboard-metrics strong{font-size:16px}}
