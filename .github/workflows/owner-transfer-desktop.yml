@@ -1,0 +1,38 @@
+name: Owner transfer desktop smoke
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/owner-transfer-desktop.yml'
+      - 'tests/owner-transfer-flow.browser.cjs'
+      - 'src/app/api/backend/owner-change-consents/**'
+      - 'src/app/api/backend/owner-password-confirm/**'
+      - 'src/app/api/backend/platform/**'
+      - 'src/features/platform/**'
+      - 'src/lib/server/owner-change-consent-policy.ts'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  four-account-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install exact dependencies
+        run: npm ci
+      - name: Install isolated Chromium runtime
+        run: npx playwright install --with-deps chromium
+      - name: Check desktop test syntax
+        run: node --check tests/owner-transfer-flow.browser.cjs
+      - name: Test four-account owner handover through real Next UI and BFF
+        run: node tests/owner-transfer-flow.browser.cjs

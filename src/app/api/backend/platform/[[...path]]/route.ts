@@ -12,6 +12,7 @@ import { validIssueOwnerInvite } from "@/features/platform/owner-invitation-poli
 import { validCommercialBody } from "@/features/platform/commercial-policy";
 import { validBillingBody } from "@/features/platform/billing-policy";
 import { validActivationCommand } from "@/features/platform/activation-policy";
+import {validOwnerTransferExecutionCommand,validOwnerChangeProposal,validOwnerChangeDecisionCommand} from '@/features/platform/platform-policy';
 const validProvision = (value: unknown) =>
   !!value &&
   typeof value === "object" &&
@@ -132,7 +133,7 @@ async function proxy(request: Request, context: Context) {
       const value = JSON.parse(body);
       if (
         new TextEncoder().encode(body).byteLength > 8192 ||
-        !(path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
+        !(path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
           ? validBillingBody(path, value)
           : path[0] === "plans" || path[2] === "subscription"
             ? validCommercialBody(path, value)
