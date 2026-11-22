@@ -8,6 +8,12 @@ export type ShopContext = ShopMembership & {
 };
 export type ShopPage = {items:ShopMembership[];nextCursor:string|null};
 export function shopPreferenceKey(userId:string){return `pharmacy.selected-shop:user:${userId}`;}
+/** A remembered shop is a navigation hint, never an authorization decision. */
+export function preferredShopId(memberships:ShopMembership[],remembered:string,workspaceEnabled:boolean):string{
+  if(!workspaceEnabled||!memberships.length)return '';
+  if(memberships.length===1)return memberships[0].tenant.id;
+  return memberships.some(item=>item.tenant.id===remembered)?remembered:'';
+}
 function object(value:unknown):value is Record<string,unknown>{return !!value && typeof value==='object' && !Array.isArray(value);}
 function validMembership(value:unknown):value is ShopMembership {
   return object(value) && typeof value.membershipId==='string' && object(value.tenant) &&
