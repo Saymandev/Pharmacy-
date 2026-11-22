@@ -1,5 +1,12 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  "Dashboard": "ড্যাশবোর্ড",
+  "Shop dashboard": "শপ ড্যাশবোর্ড",
+  "Shop navigation": "শপ নেভিগেশন",
+  "Switch shop": "শপ পরিবর্তন করুন",
+  "WORKSPACE OVERVIEW": "ওয়ার্কস্পেস ওভারভিউ",
+  "Quick actions": "দ্রুত কাজ",
+  "Menu": "মেনু",
   "Prepares owner access and settings after owner acceptance. Verified migrated shops keep their existing branches, stock and financial history.": "ওনার ইনভাইট অ্যাকসেপ্ট করার পর অ্যাকসেস ও সেটিংস রেডি হবে। ভেরিফায়েড মাইগ্রেটেড শপের আগের ব্রাঞ্চ, স্টক ও হিসাব অক্ষত থাকবে।",
   "Shop subscription & billing": "শপ সাবস্ক্রিপশন ও বিলিং",
   "Review your agreement, invoices and renewal requests.": "আপনার প্ল্যান, ইনভয়েস ও রিনিউয়াল রিকোয়েস্ট দেখুন।",

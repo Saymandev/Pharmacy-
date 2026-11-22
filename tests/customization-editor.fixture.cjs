@@ -10,6 +10,13 @@ module.exports=()=>{let revision=0,writes=0;const initial={version:1,theme:{pale
   if(req.method!=='GET'){if(body.revision!==revision)return send(409,null);writes++;const source=req.method==='POST'?history.find(v=>v.version===Number(url.pathname.split('/').pop())):body;history=[current,...history];current={...source,version:current.version+1,publishedAt:new Date().toISOString()};revision++;}return send(200,url.pathname.endsWith('/active')?{configs:{current,history}}:{revision,configs:{current,history}});},
  async verify(page,workspace,upstream){
   const editor=workspace.getByRole('article',{name:'Theme and templates'});
+  const dashboard=workspace.getByRole('region',{name:'Shop dashboard'});
+  await dashboard.getByRole('heading',{name:'Dashboard'}).waitFor();
+  await dashboard.getByText('Main counter',{exact:true}).waitFor();
+  const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});
+  assert.equal(await sidebar.getByRole('link',{name:'Dashboard'}).count(),1,'tenant-scoped dashboard must have a working sidebar');
+  assert.equal(await sidebar.getByRole('link',{name:'Medicine catalog'}).getAttribute('href'),'#tenant-nav-catalog');
+  assert.equal(await page.locator('.app-frame .sidebar').count(),0,'legacy unscoped sidebar must not be mounted for SaaS shops');
   assert.equal(await page.locator('.shop-access > .shop-preview-notice').count(),0,'active shop tools must not show the obsolete preview warning');
   const publication=editor.locator('footer>span');
   await page.waitForFunction(()=>document.querySelector('.tenant-customization footer>span')?.textContent?.trim()==='Not published');
@@ -29,7 +36,11 @@ module.exports=()=>{let revision=0,writes=0;const initial={version:1,theme:{pale
   assert.ok(saves.every(v=>v.tenant==='a'&&v.path.startsWith('/api/v1/settings/customization')));
   assert.equal(saves[0].body.revision,0);assert.equal(saves[1].body.revision,1);
   await page.setViewportSize({width:390,height:844});
+  await workspace.getByRole('button',{name:'Menu',exact:true}).click();
+  assert.ok(await sidebar.isVisible(),'mobile shop navigation opens on demand');
+  await sidebar.getByRole('link',{name:'Dashboard'}).click();
+  assert.equal(await sidebar.isVisible(),false,'mobile navigation closes after a selection');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  console.log('PASS customization editor: dark contrast, uninitialized publish date, no stale preview warning, scoped publish, active refresh, restore and mobile overflow.');
+  console.log('PASS shop dashboard/sidebar and customization editor: scoped navigation, mobile layout, dark contrast, publish date, no stale warning, publish/restore.');
  }
 };};

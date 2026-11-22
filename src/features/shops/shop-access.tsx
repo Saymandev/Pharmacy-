@@ -8,7 +8,7 @@ import { useLanguage } from "@/lib/i18n/language-provider";
 import { DataSkeleton,SessionSkeleton } from "@/components/ui/skeleton";
 import { api,ApiClientError } from "@/lib/api/client";
 import { sessionBoundary } from "@/lib/api/session-boundary";
-import { type ShopPage,type ShopContext,type ShopMembership,shopPreferenceKey,validShopContext,validShopPage } from "./shop-contract";
+import { type ShopPage,type ShopContext,type ShopMembership,preferredShopId,shopPreferenceKey,validShopContext,validShopPage } from "./shop-contract";
 import { TenantWorkspace } from './tenant-workspace';
 
 export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspaceEnabled?:boolean;writesEnabled?:boolean}){
@@ -16,7 +16,7 @@ export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspa
   const [items,setItems]=useState<ShopMembership[]>([]),[cursor,setCursor]=useState<string|null>(null);
   const [loading,setLoading]=useState(true),[error,setError]=useState(""),[pending,setPending]=useState("");
   const [selected,setSelected]=useState<ShopContext|null>(null),[suggested,setSuggested]=useState("");
-  const request=useRef(0),listRequest=useRef(0),selectionTitle=useRef<HTMLHeadingElement>(null);
+  const request=useRef(0),listRequest=useRef(0),selectionTitle=useRef<HTMLHeadingElement>(null),autoSelected=useRef('');
   const invalidate=useCallback(()=>{listRequest.current++;request.current++;},[]);
   useEffect(()=>{if(status==='anonymous')router.replace('/login');},[router,status]);
   const load=useCallback(async(after?:string)=>{
@@ -33,7 +33,7 @@ export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspa
   useEffect(()=>{
     if(status!=='authenticated'||!user)return;
     let active=true;
-    queueMicrotask(()=>{if(!active)return;setPending('');setSelected(null);try{setSuggested(sessionStorage.getItem(shopPreferenceKey(user.id))??'');}catch{}void load();});
+    queueMicrotask(()=>{if(!active)return;autoSelected.current='';setPending('');setSelected(null);setItems([]);try{setSuggested(sessionStorage.getItem(shopPreferenceKey(user.id))??'');}catch{}void load();});
     return()=>{active=false;invalidate();};
   },[status,user,load,invalidate]);
   useEffect(()=>{if(selected)selectionTitle.current?.focus();},[selected]);
@@ -51,18 +51,28 @@ export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspa
     }catch(cause){if(revision===request.current){setSuggested('');setError(cause instanceof ApiClientError?cause.message:t('Shop access could not be verified. Please try again.'));}}
     finally{if(revision===request.current)setPending('');}
   }
+  useEffect(()=>{
+    if(!workspaceEnabled||status!=='authenticated'||loading||pending||error||selected||!items.length)return;
+    const target=preferredShopId(items,suggested,workspaceEnabled);
+    if(!target||autoSelected.current===target)return;
+    autoSelected.current=target;
+    void choose(target);
+  // Auto-select only a verified membership or an explicitly chosen shop from this tab.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[status,loading,pending,error,selected,items,suggested,workspaceEnabled]);
   if(status!=='authenticated')return <SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>;
-  return <main className="shop-access">
+  return <main className={`shop-access${selected&&workspaceEnabled?' shop-access-working':''}`}>
     <header className="shop-access-top"><span className="shop-access-brand"><Building2 size={21}/>{t('Pharmacy')}</span><div>
       <button onClick={()=>setLanguage(language==='en'?'bn':'en')} type="button">{language==='en'?'বাংলা':'English'}</button>
       <button type="button" onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={t(theme==='dark'?'Switch to light mode':'Switch to dark mode')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
       <button type="button" onClick={logout}><LogOut size={16}/>{t('Sign out')}</button>
     </div></header>
-    <div className="shop-access-heading"><h1>{t('Your shops')}</h1><p>{t('Choose a shop to review your access.')} <span>{user?.fullName}</span></p></div>
+    {!selected&&<div className="shop-access-heading"><h1>{t('Your shops')}</h1><p>{t('Choose a shop to review your access.')} <span>{user?.fullName}</span></p></div>}
     {!workspaceEnabled&&<div className="shop-preview-notice" role="note">{t('Shop access preview. Sales and other shop tools are not available here yet.')}</div>}
     {error&&<div className="shop-access-error" role="alert"><p>{t(error)}</p><button type="button" disabled={loading||!!pending} onClick={()=>void load()}>{t('Reload shops')}</button></div>}
     {selected&&<section className="shop-selected" aria-labelledby="selected-shop-title"><Check size={22}/><div><h2 id="selected-shop-title" tabIndex={-1} ref={selectionTitle}>{selected.tenant.name}</h2><p>{t(workspaceEnabled?'Selected shop':'Access verified')}{!workspaceEnabled&&` · ${selected.role.name}`}</p>{!workspaceEnabled&&<small>{selected.allBranches?t('All shop branches'):`${selected.branchIds.length} ${t('Assigned branches')}`}</small>}</div></section>}
     {selected&&workspaceEnabled&&<TenantWorkspace key={`${selected.tenant.id}:${selected.membershipId}`} selected={selected} writesEnabled={writesEnabled}/>}
+    {selected&&workspaceEnabled&&<h2 className="shop-switch-heading">{t('Switch shop')}</h2>}
     <section aria-label={t('Available shops')} aria-busy={loading||!!pending} className="shop-access-list">
       {items.map(item=><button type="button" key={item.membershipId} className="shop-choice" aria-pressed={selected?.tenant.id===item.tenant.id} disabled={!!pending||loading} onClick={()=>void choose(item.tenant.id)}>
         <span className="shop-choice-icon"><Building2 size={22}/></span><span className="shop-choice-copy"><strong>{item.tenant.name}</strong><small>{item.role.name}</small>{suggested===item.tenant.id&&!selected&&<small>{t('Last selected on this tab')}</small>}</span><span className="shop-choice-action">{pending===item.tenant.id?t('Checking…'):selected?.tenant.id===item.tenant.id?<Check size={18}/>:<ChevronRight size={18}/>}</span>
