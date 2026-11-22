@@ -5,7 +5,8 @@ import {validOwnerConsentAction} from '@/features/platform/owner-change-consent-
 type Context={params:Promise<{path?:string[]}>};const noStore={'Cache-Control':'no-store'};
 async function proxy(req:Request,context:Context){const {path=[]}=await context.params,target=ownerChangeConsentTarget(path,req.method);
  if(!target)return Response.json({success:false,message:'Owner consent unavailable'},{status:404,headers:noStore});
- if(!isSameOriginRequest(req))return Response.json({success:false,message:'Request origin could not be verified.'},{status:403,headers:noStore});
+ // Normal same-origin browser GETs do not send Origin. Keep the CSRF origin gate on writes.
+ if(req.method!=='GET'&&!isSameOriginRequest(req))return Response.json({success:false,message:'Request origin could not be verified.'},{status:403,headers:noStore});
  const token=(await cookies()).get('pharmacy_access')?.value;if(!token)return Response.json({success:false,message:'Sign in to review your consent.'},{status:401,headers:noStore});
  let body:string|undefined;if(req.method==='POST'){try{body=await req.text();if(new URL(req.url).search||req.headers.get('content-type')?.split(';')[0].trim()!=='application/json'||new TextEncoder().encode(body).byteLength>2048||!validOwnerConsentAction(JSON.parse(body)))throw new Error('Invalid consent');}catch{return Response.json({success:false,message:'Invalid owner consent request'},{status:422,headers:noStore});}}
  else if(new URL(req.url).search)return Response.json({success:false,message:'Invalid owner consent request'},{status:422,headers:noStore});
