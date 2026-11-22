@@ -96,7 +96,7 @@ function ShopSwitchDialog({items,loading,pending,error,hasMore,selectedId,sugges
 }){
  const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const node=dialog.current;node?.showModal();return()=>node?.close();},[]);
- return <dialog ref={dialog} className="shop-switch-dialog" aria-labelledby="shop-switch-title" onCancel={onClose} onClose={onClose}>
+ return <dialog ref={dialog} className="shop-switch-dialog" aria-labelledby="shop-switch-title" onCancel={onClose}>
   <header><div><h2 id="shop-switch-title">{t('Switch shop')}</h2><p>{t('Choose a shop to review your access.')}</p></div><button type="button" aria-label={t('Close')} onClick={onClose}><X size={19}/></button></header>
   {error&&<div role="alert" className="shop-access-error"><p>{t(error)}</p><button onClick={onRetry}>{t('Reload shops')}</button></div>}
   <section className="shop-access-list" aria-label={t('Available shops')} aria-busy={loading||!!pending}>
