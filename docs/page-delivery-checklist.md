@@ -1,0 +1,62 @@
+# Page-by-page delivery checklist
+
+Order agreed with the user: **finish Super Admin pages first; then Shop pages**.
+Each page includes its own UI, agreed missing backend/API functionality, dialogs,
+table/actions, filters, keyboard use, theme, responsive layout and language. Do
+not postpone these to an undefined final polish stage or mark all pages complete
+because shared CSS changed. Existing SaaS-018–029 requirements remain the feature
+source; this checklist tracks delivery, not a duplicate requirements project.
+
+Status meanings: Planned → In progress → Locally verified → Deployed/UAT verified.
+User deployment and hosted verification are separate from local fixture evidence.
+
+## Super Admin
+
+| Order | Page/workspace | Included workflows | Status |
+| --- | --- | --- | --- |
+| 1 | Overview | Real totals, date/number localization, trend, actionable filtered drilldowns, pending queues, renewal/security states, add-shop entry, loading/empty/error/denied states | Locally verified; hosted UAT pending — [evidence](overview-page-verification.md) |
+| 2 | Shops directory & detail | Search/status/pagination, focused detail sections, onboarding, contact/name, invitation/provision/activation, owner access/transfer, security controls and all related dialogs | Planned; existing functionality to audit |
+| 3 | Plans & dedicated agreements | Catalog, draft/edit/clone, eligible shops, module/limit controls, preview/publish/retire and all confirmations | Planned; existing functionality to audit |
+| 4 | Subscriptions | Directory, status/expiry filters, snapshot/history, assignment/change/renew/cancel/extend and guarded settlement links | Planned; existing functionality to audit |
+| 5 | Billing & reconciliation | Finish inbox; global invoice/payment/credit/refund/allocation queues, proof review, documents and authoritative reconciliation | Planned; global directories still missing |
+| 6 | Add-ons & usage | Dedicated catalog/version workflow, shop grant/usage/limit detail and safe actions | Planned; dedicated catalog UI incomplete |
+| 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Planned; existing functionality to audit |
+| 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Planned; existing functionality to audit |
+| 9 | Platform access & support | Operator/capability lifecycle; timed, revocable and audited support grants | Planned; product workflows missing |
+| 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Planned; platform operations incomplete |
+
+Provider-specific automatic payment work requires an identified provider and
+merchant configuration. Do not invent that configuration or represent the
+existing manual-payment flow as a live gateway integration.
+
+## Shop workspace — after Super Admin
+
+| Order | Page/workspace | Included workflows | Status |
+| --- | --- | --- | --- |
+| 1 | Dashboard & navigation | Same design standard, verified branch context, useful quick actions, accurate metrics/chart; branch changes only in Settings and valid initial-selection recovery | Planned; current styling is partial |
+| 2 | POS | Compact screen, list/card modes, search/keyboard, cart/batch/quantity, checkout/payment/discount/VAT, calculator, hold/resume and receipts | Planned; existing functionality to audit |
+| 3 | Medicine catalog & masters | Search/filter/actions, add/edit/import and catalog-setting forms | Planned |
+| 4 | Inventory & stock history | Branch stock, batch adjustments, transfer/history/filter and related forms | Planned |
+| 5 | Purchases & suppliers | Purchase/receive/pay, returns/refunds, supplier search/profile/forms and history | Planned |
+| 6 | Sales & customers | Invoice details, prior dues, payment collection, returns, customer/advance ledger and receipts | Planned |
+| 7 | Finance & register | Accounts, ledger in/out, income/expense, register open/review/close and scoped balances; record any agreed missing SaaS navigation/API coverage | Planned |
+| 8 | Reports | All agreed datasets, date/branch/search/filter, prior-dues accounting, CSV/PDF/print and empty/failure states | Planned |
+| 9 | Team & HR | Actions, user/role/permission/invitation forms, setup/duty/attendance/leave workflows and all dialogs | Planned |
+| 10 | Communication, media & settings | Notifications and socket behaviour, media empty/upload states, shop preferences, single branch-change location, theme/template publish/restore and remaining agreed settings | Planned |
+
+## Completion gate for every page
+
+1. Record current problems and expected user flow, including actual missing APIs.
+2. Implement the page and necessary backend dependencies together. Reuse working
+   shared controls; remove duplicate controls instead of creating parallel ones.
+3. Verify real interactions, scoped permissions and safe errors/retries. Do not
+   substitute local-only filtering for supported server filters.
+4. Inspect actual browser captures on laptop, tablet and mobile; light/dark;
+   English/Banglish. Check long labels/names and usable touch/focus targets.
+5. Run relevant contract, integration, browser and production-build checks. Keep
+   visual evidence as well as test results. Fix defects before moving on.
+6. Record exact commit, evidence and remaining deployment/UAT limitations. Push
+   tested code to main. Do not claim hosted acceptance from synthetic screenshots.
+
+Next page after Overview is Shops directory & detail. Shop dashboard work does
+not interrupt the Super Admin page sequence.

@@ -7,11 +7,12 @@ module.exports=()=>{
  const rows=Array.from({length:23},(_,i)=>({id:'request-'+i,kind:kinds[i%4],status:states[i%4],createdAt:'2026-11-22T01:00:00Z',updatedAt:'2026-11-22T01:00:00Z',shop:i===22?{id:'b',name:'Second Pharmacy',slug:'second'}:{id:'a',name:'Main Pharmacy',slug:'main'}}));
  return {handle(req,res,url){
   if(url.pathname!=='/api/v1/platform/billing-requests')return false;
-  const q=url.searchParams,page=Number(q.get('page')||1),filtered=rows.filter(row=>(!q.get('status')||row.status===q.get('status'))&&(!q.get('kind')||row.kind===q.get('kind'))&&(!q.get('search')||row.shop.name.toLowerCase().includes(q.get('search').toLowerCase()))),total=filtered.length;
+  const q=url.searchParams,page=Number(q.get('page')||1),filtered=rows.filter(row=>(!q.get('status')||q.get('status')==='PENDING'&&['OPEN','ACKNOWLEDGED'].includes(row.status)||row.status===q.get('status'))&&(!q.get('kind')||row.kind===q.get('kind'))&&(!q.get('search')||row.shop.name.toLowerCase().includes(q.get('search').toLowerCase()))),total=filtered.length;
   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{data:filtered.slice((page-1)*20,page*20).map(row=>foreign?{...row,payload:{note:'private'}}:row),pagination:{page,pageSize:20,totalItems:total,totalPages:Math.ceil(total/20),hasNextPage:page<Math.ceil(total/20),hasPreviousPage:page>1}}}));return true;
  },async verify(page,requests,errors,revoke){
   const nav=page.getByRole('navigation',{name:'Platform navigation'});await nav.getByRole('button',{name:'Billing',exact:true}).click();
   const inbox=page.getByRole('region',{name:'All shop billing requests'});await inbox.locator('tbody tr').first().waitFor();assert.equal(await inbox.locator('tbody tr').count(),6);assert(requests.some(r=>r.path.endsWith('/platform/billing-requests')&&r.query.status==='OPEN'));
+  await inbox.getByRole('button',{name:'Needs review',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.billing-directory-table tbody tr').length===12);assert(requests.some(r=>r.query.status==='PENDING'));assert.equal(await inbox.getByText('Under review',{exact:true}).count()>0,true);
   await inbox.getByRole('button',{name:'All requests',exact:true}).click();await inbox.locator('tbody tr').nth(19).waitFor();assert.equal(await inbox.locator('tbody tr').count(),20);
   await inbox.getByRole('navigation').first().getByRole('button',{name:'Next',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.billing-directory-results nav span')?.textContent==='2 / 2');assert.equal(await inbox.locator('tbody tr').count(),3);
   await inbox.getByRole('button',{name:'Clear filters',exact:true}).click();await inbox.locator('tbody tr').nth(19).waitFor();
@@ -29,5 +30,3 @@ module.exports=()=>{
   console.log('PASS global billing inbox actual Next BFF: complete pagination, server search/type/status filters, outside dismiss, shop routing, private-payload rejection, revoked operator, Bangla/dark/mobile.');
  }};
 };
-
-

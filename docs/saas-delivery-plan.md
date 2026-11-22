@@ -25,8 +25,9 @@ redesign, hosted acceptance and several platform features remain open.
 - Keep compact page headings and toolbars. Preserve room for actual working data
   on laptop screens. One primary action per workflow, explicit secondary/danger
   actions, predictable close/back behaviour, and no redundant confirmation step.
-- Keep the pharmacy brand and tenant palette support. Use the first two real
-  dashboard implementations as the visual reference for the remaining pages.
+- Keep the pharmacy brand and tenant palette support. Use Super Admin Overview
+  as the visual reference for the Super Admin pages. Adapt the Shop Dashboard
+  reference after the Super Admin sequence.
   Deliver browser screenshots with the reference, rather than treating a list of
   CSS changes as proof of an attractive design.
 - Keep business calculations, tenant isolation, permissions and safe retries.
@@ -34,14 +35,15 @@ redesign, hosted acceptance and several platform features remain open.
 
 ## Execution order
 
-| Order | Work package | Concrete scope | Completion evidence | Status |
-| --- | --- | --- | --- | --- |
-| 1 | Navigation and design foundation | Settings-only branch change; compact shell; actual reusable button variants, field/label/error layouts, custom select/action menu, filter popover, modal/drawer and table patterns. Inventory existing equivalents before adding another component. | Branch selection/recovery and Settings change work; no repeated selectors; representative form/filter/modal/table demonstrated in desktop/mobile and both themes. | Planned; existing styling is partial |
-| 2 | Super Admin redesign | Finish Overview first, then Shops/detail, Plans/editor, Subscriptions, Billing inbox/existing billing controls, Add-ons, Themes/templates and Audit, one section at a time. Include all dialogs, actions, filters, empty/error/loading states and Banglish copy. | Each section has an explicit before/after browser capture and functional/permission checks; no raw implementation names or giant stacked forms. | Partial; full visual acceptance open |
-| 3 | Shop dashboard and modules | Finish Dashboard with the same design standard, then POS/cart/checkout/receipt, catalog/inventory/purchases/suppliers, sales/customers/register/reports, team/HR/settings/media. Record missing navigation/API coverage as feature work. | Branch-correct real workflows, keyboard use and small laptop/mobile layouts. Clearly identify unavailable data rather than inserting fake totals. | Partial; page-by-page audit open |
-| 4 | Global billing and reconciliation | Cross-shop invoices, verified/pending/rejected/reversed payments, allocations, unapplied funds, credits/refunds and reconciliation queues. Reuse authoritative ledger calculations and existing guarded commands. | Partial payment, overpayment, prior balances, rejection/reversal/refund and duplicate retry reconcile across directory, detail and ledger. | Request inbox delivered; other directories open |
-| 5 | Remaining platform features | Operator/capability management, timed audited support access, lifecycle archive/export/retention, platform notification delivery and operations; remaining theme/receipt compatibility. Configure gateway integration only against a selected provider and stated requirements. | Track API, UI, authorization, audit, tests and deployment acceptance separately against existing requirement IDs. | Mixed foundation; listed product gaps open |
-| 6 | Release verification | Combined platform and shop workflows on the deployed versions, responsive/theme/language/keyboard checks, print/PDF and accounting/isolation regression. | Local checks plus recorded hosted UAT; resolve failures before marking affected requirements complete. | Open |
+The user's latest decision is to finish **Super Admin page by page**, then
+**Shop workspace page by page**. On each page, complete design, agreed missing
+functionality/API integration, theme, responsiveness and language together.
+
+The authoritative ordered roster and per-page completion gate are maintained in
+[the page delivery checklist](page-delivery-checklist.md). Shared component work
+is part of the page being delivered, not a reason to jump between applications.
+Global invoice/payment reconciliation belongs to the Super Admin Billing page;
+it does not replace the current Overview or Shops redesign work.
 
 ## How work will be tracked
 
@@ -57,6 +59,5 @@ feature. Publish tested code to main and provide the actual commit; deployment i
 performed by the user. No repeated confirmation is required for routine work
 already authorized in this conversation.
 
-The immediate next implementation is **package 1**, followed by the actual
-Super Admin Overview and Shop Dashboard design reference. Global invoice/payment
-reconciliation is not the immediate next task.
+Current implementation: **Super Admin Overview**. Next: **Shops directory & detail**.
+Continue through the Super Admin roster before beginning Shop Dashboard.

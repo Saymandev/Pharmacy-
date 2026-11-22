@@ -22,7 +22,9 @@ import {BillingRequestDirectory} from './billing-request-directory';
 import {ActivateShop} from './activate-shop';
 import {PlanCatalog,ShopSubscription} from './commercial-workspace';
 import {OwnerInvitations} from './owner-invitations';
-import {PlatformOverview} from './platform-overview';
+import {PlatformOverview} from './overview-page';
+import type {OverviewDestination} from './overview-policy';
+import type {SubscriptionDirectoryQuery} from './subscription-directory-contract';
 import {PlatformSubscriptionDirectory} from './subscription-directory';
 import {CustomizationCatalog} from './customization-catalog';
 import {PlatformAuditDirectory} from './platform-audit-directory';
@@ -57,6 +59,15 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  const locked=!!command||onboarding||inviting||editingName;
  const [view,setView]=useState<PlatformView>('overview');
  const [billingBrowse,setBillingBrowse]=useState(false);
+ const [subscriptionEntry,setSubscriptionEntry]=useState<Partial<SubscriptionDirectoryQuery>>({});
+ const [billingInitialStatus,setBillingInitialStatus]=useState<'OPEN'|'PENDING'>('OPEN');
+ function overviewNavigate(target:OverviewDestination){
+  if(operation.current)return;revision.current++;setDetailBusy(false);setSelected(null);
+  if(target.view==='shops'){setSearch('');setFilter(target.status??'');setQuery({page:1,search:'',status:target.status??''});}
+  if(target.view==='subscriptions')setSubscriptionEntry({state:target.state??'',endingIn:target.endingIn??''});
+  if(target.view==='billing'){setBillingBrowse(false);setBillingInitialStatus(target.status);}
+  setView(target.view);window.scrollTo({top:0,behavior:'instant'});
+ }
  const [detailSection,setDetailSection]=useState<ShopDetailSection>('overview');
  const activeDetailSection:ShopDetailSection=view==='billing'?'billing':view==='addons'?'usage':view==='audit'?'activity':detailSection;
  const navigation=[{id:'overview',label:'Overview',icon:LayoutDashboard,cap:'platform:shops:read'},{id:'shops',label:'Shops',icon:Building2,cap:'platform:shops:read'},{id:'plans',label:'Plans and versions',icon:Layers3,cap:'platform:plans:read'},{id:'subscriptions',label:'Subscriptions',icon:CalendarClock,cap:'platform:subscriptions:read'},{id:'billing',label:'Billing',icon:CreditCard,cap:'platform:billing:read'},{id:'addons',label:'Add-ons',icon:Boxes,cap:'platform:entitlements:read'},{id:'customization',label:'Themes & templates',icon:Palette,cap:'platform:customization:read'},{id:'audit',label:'Security activity',icon:ShieldCheck,cap:'platform:audit:read'}];
@@ -79,7 +90,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  <aside id="platform-navigation-sidebar" className="platform-sidebar">
   <div className="platform-sidebar-heading"><a className="platform-brand" href="/platform" aria-label={t('Platform console')}><span><Pill size={23}/></span><div><strong>Pharmacy</strong><small>{t('Platform console')}</small></div></a><button type="button" className="platform-sidebar-close" aria-label={t('Close navigation')} onClick={()=>setMobileSidebarOpen(false)}><X size={18}/></button></div>
   <p className="platform-nav-label">{t('MANAGEMENT')}</p>
-  <nav aria-label={t('Platform navigation')}>{navigation.filter(item=>can(item.cap)).map(item=><button type="button" key={item.id} title={t(item.label)} aria-label={t(item.label)} disabled={locked} aria-current={view===item.id?'page':undefined} onClick={()=>{setView(item.id as PlatformView);if(item.id==='billing'){setSelected(null);setBillingBrowse(false);}setMobileSidebarOpen(false);window.scrollTo({top:0,behavior:'instant'});}}><item.icon size={18}/><span>{t(item.label)}</span></button>)}</nav>
+  <nav aria-label={t('Platform navigation')}>{navigation.filter(item=>can(item.cap)).map(item=><button type="button" key={item.id} title={t(item.label)} aria-label={t(item.label)} disabled={locked} aria-current={view===item.id?'page':undefined} onClick={()=>{setView(item.id as PlatformView);if(item.id==='billing'){setSelected(null);setBillingBrowse(false);setBillingInitialStatus('OPEN');}if(item.id==='subscriptions')setSubscriptionEntry({});setMobileSidebarOpen(false);window.scrollTo({top:0,behavior:'instant'});}}><item.icon size={18}/><span>{t(item.label)}</span></button>)}</nav>
   <div className="platform-sidebar-footer"><ShieldCheck size={18}/><div><strong>{t('Platform access')}</strong><small>{t('Actions follow your operator permissions')}</small></div></div>
  </aside>
  <main className="platform-panel"><header className="platform-top">
@@ -94,13 +105,13 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  </header>
  {session&&can('platform:shops:owner-change:read')&&<OwnerTransferNotices operator onOpenShop={id=>{setView('shops');void open(id);}}/>}
  {checking?<DataSkeleton rows={4}>{t('Verifying platform access…')}</DataSkeleton>:!session?<section role="alert"><h2>{t('Platform access required')}</h2><p>{t(sessionError)}</p><button onClick={()=>setSessionReload(r=>r+1)}>{t('Retry access')}</button><a href="/shops">{t('Your shops')}</a></section>:<>
- {view==='overview'&&canRead&&<PlatformOverview onShop={id=>{setView('shops');void open(id);}} onSection={next=>{if(next==='billing'){setSelected(null);setBillingBrowse(false);}setView(next);}}/>}
+ {view==='overview'&&canRead&&<PlatformOverview blocked={locked} onShop={id=>{setView('shops');void open(id);}} onSection={overviewNavigate} onAddShop={writesEnabled&&can('platform:shops:create')?()=>{operation.current=true;setNotice('');setOnboarding(true);}:undefined}/>}
  {view==='overview'&&!canRead&&<p>{t('Shop directory permission is required.')}</p>}
  {view==='billing'&&!canRead&&<p>{t('Shop directory permission is required.')}</p>}
  {view==='billing'&&canRead&&<div className="billing-directory-entry"><button type="button" disabled={locked||detailBusy} onClick={()=>{setSelected(null);setBillingBrowse(value=>selected?false:!value);}}>{t(billingBrowse||selected?'Back to billing inbox':'Choose a shop for invoices & payments')}</button></div>}
- {view==='billing'&&canRead&&can('platform:billing:read')&&!selected&&!detailBusy&&!billingBrowse&&<BillingRequestDirectory revision={reload+auditRevision} blocked={locked} onOpenShop={id=>{void open(id).then(()=>requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})));}}/>}
+ {view==='billing'&&canRead&&can('platform:billing:read')&&!selected&&!detailBusy&&!billingBrowse&&<BillingRequestDirectory initialStatus={billingInitialStatus} revision={reload+auditRevision} blocked={locked} onOpenShop={id=>{void open(id).then(()=>requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})));}}/>}
  {view==='plans'&&can('platform:plans:read')&&<PlanCatalog blocked={locked} canManage={writesEnabled&&can('platform:plans:manage')} canReadShops={canRead} target={selected?.id} onLock={invitationLock}/>}
- {view==='subscriptions'&&(canRead&&can('platform:subscriptions:read')?<PlatformSubscriptionDirectory canManage={writesEnabled&&can('platform:subscriptions:manage')} canReadPlans={can('platform:plans:read')} blocked={locked} onLock={invitationLock}/>:<p>{t('Shop and subscription read permissions are required.')}</p>)}
+ {view==='subscriptions'&&(canRead&&can('platform:subscriptions:read')?<PlatformSubscriptionDirectory key={JSON.stringify(subscriptionEntry)} initialQuery={subscriptionEntry} canManage={writesEnabled&&can('platform:subscriptions:manage')} canReadPlans={can('platform:plans:read')} blocked={locked} onLock={invitationLock}/>:<p>{t('Shop and subscription read permissions are required.')}</p>)}
  {view==='customization'&&can('platform:customization:read')&&<CustomizationCatalog canManage={writesEnabled&&can('platform:customization:manage')} canReadShops={canRead} blocked={locked} onLock={invitationLock}/>}
  {view==='audit'&&(canAudit?<PlatformAuditDirectory canOpenShop={canRead} onOpenShop={id=>{setView('shops');void open(id);}}/>:<p>{t('Audit permission is required.')}</p>)}
  {view!=='overview'&&view!=='plans'&&view!=='subscriptions'&&view!=='audit'&&view!=='customization'&&(view!=='billing'||billingBrowse||selected||detailBusy)&&<><div className="platform-section-heading"><div><h2>{t(navigation.find(item=>item.id===view)?.label??'Shops')}</h2><p>{t(view==='shops'?'Manage shop security status. Billing status is separate.':'Choose a shop to manage this section.')}</p></div><button disabled={locked} onClick={()=>setSessionReload(r=>r+1)}>{t('Recheck access')}</button></div>{!canRead?<p>{t('Shop directory permission is required.')}</p>:<>
@@ -136,8 +147,9 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  </>:<p>{t('Select a shop to review its status and security activity.')}</p>}</section></div>
  {command&&selected&&<ShopStatusForm key={`${selected.id}:${command}`} before={selected} status={command} onClose={()=>{operation.current=false;setCommand(null);void open(selected.id);}} onSaved={()=>{operation.current=false;setCommand(null);setReload(r=>r+1);void open(selected.id);}}/>}
  {editingName&&selected&&<ShopNameEdit key={`rename:${selected.id}`} before={selected} onClose={()=>{operation.current=false;setEditingName(false);void open(selected.id);}} onSaved={()=>{operation.current=false;setEditingName(false);setReload(r=>r+1);void open(selected.id);}}/>}
- {onboarding&&<ShopOnboardingForm onClose={()=>{operation.current=false;setOnboarding(false);}} onSaved={shop=>{operation.current=false;setOnboarding(false);setNotice('Shop saved as pending setup.');setSearch(shop.slug);setFilter('PROVISIONING');setQuery({page:1,search:shop.slug,status:'PROVISIONING'});setReload(r=>r+1);void open(shop.id);}}/>}
- </>}</>}</>}
+ </>}</>}
+ {onboarding&&<ShopOnboardingForm onClose={()=>{operation.current=false;setOnboarding(false);}} onSaved={shop=>{operation.current=false;setOnboarding(false);setView('shops');setNotice('Shop saved as pending setup.');setSearch(shop.slug);setFilter('PROVISIONING');setQuery({page:1,search:shop.slug,status:'PROVISIONING'});setReload(r=>r+1);void open(shop.id);}}/>}
+ </>}
  </main></div>;
 }
 function ShopStatusForm({before,status,onClose,onSaved}:{before:PlatformShop;status:PlatformCommand['status'];onClose:()=>void;onSaved:()=>void}){
