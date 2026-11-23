@@ -630,7 +630,7 @@ const messages: Record<Language, Record<string, string>> = {
     "Built for everyday pharmacy work": "ফার্মেসির দৈনন্দিন কাজের জন্য তৈরি",
     "CARE · CONTROL · CLARITY": "যত্ন · নিয়ন্ত্রণ · স্বচ্ছতা",
     "WELCOME BACK": "আবার স্বাগতম",
-    "Sign in to your workspace": "ওয়ার্কস্পেসে সাইন ইন করুন",
+    "Sign in to your workspace": "আপনার কর্মক্ষেত্রে সাইন ইন করুন",
     "Use the username or email provided by your administrator.": "অ্যাডমিনের দেওয়া ইউজারনেম বা ইমেইল দিন।",
     "Username or email": "ইউজারনেম বা ইমেইল",
     "e.g. pharmacy.admin": "যেমন: pharmacy.admin",
