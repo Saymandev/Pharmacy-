@@ -71,3 +71,11 @@ export function validOperatorStatusCommand(v: unknown): boolean {
  return obj(v) && Object.keys(v).length === 3 && (v.status === 'ACTIVE' || v.status === 'DISABLED') &&
   date(v.expectedUpdatedAt) && typeof v.reason === 'string' && v.reason.trim().length >= 5 && v.reason.length <= 1000;
 }
+
+export function validOperatorCapabilitiesCommand(v: unknown): boolean {
+ return obj(v) && Object.keys(v).length === 3 && date(v.expectedUpdatedAt) &&
+  typeof v.reason === 'string' && v.reason.trim().length >= 5 && v.reason.length <= 1000 &&
+  Array.isArray(v.capabilities) && v.capabilities.length <= platformCaps.length &&
+  new Set(v.capabilities).size === v.capabilities.length &&
+  v.capabilities.every(value => platformCaps.includes(value));
+}

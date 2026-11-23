@@ -6,12 +6,17 @@ module.exports=function createFixture(){
  const record=(id,name,status,stage)=>({id,targetTenantId:id,targetTenant:{name},stage,status,attempts:status==='FAILED'?5:status==='SENT'?1:0,scheduledAt:now,nextAttemptAt:now,lastFailure:status==='FAILED'?'DELIVERY_UNCONFIRMED':null,sentAt:status==='SENT'?now:null,createdAt:now});
  const items=[record('99999999-9999-4999-8999-999999999999','Main Pharmacy','FAILED','RENEWAL_1D'),record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Pharmacy','SENT','TRIAL_7D'),record('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Third Pharmacy','RETRY','GRACE_1D')];
  const caps=['platform:operations:read','platform:operators:read'],writeCaps=['platform:operations:manage','platform:operators:manage'];
- let operatorStatus='ACTIVE';
+ let operatorStatus='ACTIVE',operatorCapabilities=[];
  function handle(req,res,url,body){
   const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));return true;};
   if(url.pathname.endsWith('/operators')&&req.method==='GET'){
    const first=url.searchParams.get('page')==='1';
-   return send(200,{items:[{id:first?'operator':'second-operator',status:first?'ACTIVE':operatorStatus,identityActive:true,capabilities:first?caps:[],updatedAt:now}],hasNext:first});
+   return send(200,{items:[{id:first?'operator':'second-operator',status:first?'ACTIVE':operatorStatus,identityActive:true,capabilities:first?caps:operatorCapabilities,updatedAt:now}],hasNext:first});
+  }
+  if(url.pathname.endsWith('/operators/second-operator/capabilities')&&req.method==='PATCH'){
+   if(!body?.capabilities?.includes('platform:operations:read')||!body.reason||body.expectedUpdatedAt!==now)return send(422,null,'Invalid operator permissions');
+   operatorCapabilities=body.capabilities;
+   return send(200,{id:'second-operator',capabilities:operatorCapabilities});
   }
   if(url.pathname.endsWith('/operators/second-operator/status')&&req.method==='PATCH'){
    if(body?.status!=='DISABLED'||body?.expectedUpdatedAt!==now||!body?.reason)return send(422,null,'Invalid operator change');
@@ -41,6 +46,12 @@ module.exports=function createFixture(){
   await page.getByRole('button',{name:'Platform access',exact:true}).first().click();
   const managed=page.getByRole('region',{name:'Platform operators',exact:true});
   await managed.getByRole('button',{name:'Next',exact:true}).click();
+  await managed.getByRole('button',{name:'Edit operator permissions',exact:true}).click();
+  const permissionDialog=page.getByRole('dialog',{name:'Edit operator permissions',exact:true});
+  await permissionDialog.getByRole('checkbox',{name:'platform:operations:read',exact:true}).check();
+  await permissionDialog.getByLabel('Reason').fill('Review operator permissions');
+  await permissionDialog.getByRole('button',{name:'Confirm',exact:true}).click();
+  await permissionDialog.waitFor({state:'hidden'});
   await managed.getByRole('button',{name:'Disable operator',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Disable operator',exact:true});
   await dialog.getByLabel('Reason').fill('Operator access reviewed');

@@ -87,6 +87,8 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
   const dialog = useRef<HTMLDialogElement>(null);
   const saveGuard = useRef(false);
   const [selected, setSelected] = useState<OperatorPage["items"][number]>();
+  const [mode, setMode] = useState<"status" | "capabilities">("status");
+  const [capabilities, setCapabilities] = useState<string[]>([]);
   const [reason, setReason] = useState("");
   const [saveKey, setSaveKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,7 +116,17 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
     };
   }, [page, attempt]);
 
-  async function changeStatus(event: FormEvent) {
+  function openEditor(operator: OperatorPage["items"][number], editor: "status" | "capabilities") {
+    setSelected(operator);
+    setMode(editor);
+    setCapabilities(operator.capabilities);
+    setReason("");
+    setMessage("");
+    setSaveKey(crypto.randomUUID());
+    dialog.current?.showModal();
+  }
+
+  async function saveOperator(event: FormEvent) {
     event.preventDefault();
     if (!canManage || !selected?.updatedAt || reason.trim().length < 5 || saveGuard.current) return;
     saveGuard.current = true;
@@ -123,14 +135,17 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
     const client = createCommercialClient(sessionBoundary.capture().signal);
     const status = selected.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
     try {
-      await client.request(`operators/${encodeURIComponent(selected.id)}/status`, "PATCH",
-        { status, reason: reason.trim(), expectedUpdatedAt: selected.updatedAt }, saveKey);
+      await client.request(`operators/${encodeURIComponent(selected.id)}/${mode}`, "PATCH", {
+        ...(mode === "status" ? { status } : { capabilities }),
+        reason: reason.trim(),
+        expectedUpdatedAt: selected.updatedAt,
+      }, saveKey);
       dialog.current?.close();
       setAttempt(value => value + 1);
     } catch (error) {
       if (error instanceof PlatformError && error.status === 409) {
         dialog.current?.close();
-        setMessage("Operator status changed or action is unavailable.");
+        setMessage("Operator record changed or action is unavailable.");
         setAttempt(value => value + 1);
       } else {
         setMessage("Could not confirm the operator change. Retry with the same reason.");
@@ -147,9 +162,25 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
       <h3>{t("Platform operators")}</h3>
       {message && <p role="alert">{t(message)}</p>}
       <dialog ref={dialog} aria-labelledby="operator-status-title" onCancel={event => { if (busy) event.preventDefault(); }}>
-        <form onSubmit={event => void changeStatus(event)}>
-          <h3 id="operator-status-title">{t(selected?.status === "ACTIVE" ? "Disable operator" : "Enable operator")}</h3>
+        <form onSubmit={event => void saveOperator(event)}>
+          <h3 id="operator-status-title">{t(mode === "capabilities" ? "Edit operator permissions" : selected?.status === "ACTIVE" ? "Disable operator" : "Enable operator")}</h3>
           <p><code>{selected?.id}</code></p>
+          {mode === "capabilities" && (
+            <fieldset className="platform-operator-capabilities" disabled={busy}>
+              <legend>{t("Permissions")}</legend>
+              {session.capabilities.filter(capability => capability !== "platform:operators:manage").map(capability => (
+                <label key={capability}>
+                  <input type="checkbox" checked={capabilities.includes(capability)} onChange={event => {
+                    setCapabilities(event.target.checked
+                      ? [...capabilities, capability]
+                      : capabilities.filter(value => value !== capability));
+                    setSaveKey(crypto.randomUUID());
+                  }} />
+                  <code>{capability}</code>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <label>{t("Reason")}
             <textarea required minLength={5} maxLength={1000} disabled={busy}
               value={reason} onChange={event => { setReason(event.target.value); setSaveKey(crypto.randomUUID()); }} />
@@ -186,13 +217,12 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
               (operator.status === "ACTIVE" || operator.identityActive) &&
               !operator.capabilities.includes("platform:operators:manage") &&
               operator.capabilities.every(capability => session.capabilities.includes(capability)) && (
-              <button type="button" onClick={() => {
-                setSelected(operator);
-                setReason("");
-                setMessage("");
-                setSaveKey(crypto.randomUUID());
-                dialog.current?.showModal();
-              }}>{t(operator.status === "ACTIVE" ? "Disable operator" : "Enable operator")}</button>
+              <div className="platform-operator-actions">
+                <button type="button" onClick={() => openEditor(operator, "capabilities")}>{t("Edit operator permissions")}</button>
+                <button type="button" onClick={() => openEditor(operator, "status")}>
+                  {t(operator.status === "ACTIVE" ? "Disable operator" : "Enable operator")}
+                </button>
+              </div>
             )}
           </li>
         ))}</ul>
