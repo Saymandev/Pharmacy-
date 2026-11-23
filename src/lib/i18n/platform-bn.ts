@@ -1,4 +1,12 @@
 export const platformBangla:Record<string,string>={
+"View your operator permissions":"আপনার অপারেটর পারমিশন দেখুন",
+"Viewing the catalog requires read access. Creating or publishing versions also requires manage access and enabled platform writes.":"ক্যাটালগ দেখতে রিড পারমিশন লাগবে। ভার্সন তৈরি বা পাবলিশ করতে ম্যানেজ পারমিশন ও প্ল্যাটফর্ম রাইট চালু থাকতে হবে।",
+"Granted":"অনুমতি আছে",
+"Platform writes enabled":"প্ল্যাটফর্ম রাইট চালু",
+"Platform writes disabled":"প্ল্যাটফর্ম রাইট বন্ধ",
+"Your operator permissions":"আপনার অপারেটর পারমিশন",
+"Include permissions you do not have":"অনুমতি নেই এমন পারমিশনও দেখুন",
+"No operator permissions assigned.":"কোনো অপারেটর পারমিশন দেওয়া হয়নি।",
 'Loading platform workspace…':'প্ল্যাটফর্ম ওয়ার্কস্পেস লোড হচ্ছে…',
 'Recent security activity':'সাম্প্রতিক সিকিউরিটি অ্যাক্টিভিটি','View security activity':'সিকিউরিটি অ্যাক্টিভিটি দেখুন',
 "Finalize owner transfer":"ওনার ট্রান্সফার ফাইনাল করুন",

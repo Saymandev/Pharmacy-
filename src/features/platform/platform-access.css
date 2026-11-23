@@ -1,0 +1,25 @@
+.platform-sidebar .platform-access-link {
+  width: 100%;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.platform-sidebar .platform-access-link:hover,
+.platform-sidebar .platform-access-link[aria-current="page"] {
+  background: var(--brand-wash);
+}
+.platform-access { display: grid; gap: 12px; }
+.platform-access > header { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.platform-access > header h2 { margin: 0; }
+.platform-access-card { padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.platform-access-card h3 { margin: 0 0 8px; }
+.platform-access-card p { color: var(--ink-soft); margin: 8px 0; }
+.platform-access-card ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.platform-access-card li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.platform-access-card code { overflow-wrap: anywhere; }
+.platform-access-card label { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 600px) {
+  .platform-access > header button { min-height: 44px; }
+}
