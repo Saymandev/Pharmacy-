@@ -6,6 +6,8 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { Plus } from "lucide-react";
+import { ActionMenu } from "@/components/ui/action-menu";
 import { Select } from "@/components/ui/select";
 import { DataSkeleton } from "@/components/ui/skeleton";
 import { sessionBoundary } from "@/lib/api/session-boundary";
@@ -143,16 +145,43 @@ function useCommercial(onLock: Lock) {
     disabled: busy || uncertain,
   };
 }
+function PlanTerms({ config }: { config: PlanConfig }) {
+  const { t } = useLanguage();
+  return (
+    <div className="plan-terms">
+      <dl>
+        <dt>{t("Price (BDT)")}</dt><dd>{config.price}</dd>
+        <dt>{t("Term")}</dt>
+        <dd>{t(config.term.kind)}{config.term.days !== null && ` · ${t("Term days")}: ${config.term.days}`}</dd>
+        <dt>{t("Trial days")}</dt><dd>{config.trialDays}</dd>
+        <dt>{t("Grace days")}</dt><dd>{config.graceDays}</dd>
+        <dt>{t("Enabled modules")}</dt>
+        <dd>{commercialFeatures.filter(key => config.features[key]).map(key => t(featureLabels[key])).join(" · ") || t("No modules enabled")}</dd>
+        {Object.entries(config.limits).map(([key, value]) => (
+          <div className="plan-term-pair" key={key}>
+            <dt>{t(limitLabels[key as keyof typeof limitLabels])}</dt>
+            <dd>{value === null ? t("Unlimited") : key === "storageBytes" ? Number((value / 1048576).toFixed(2)) : value}</dd>
+          </div>
+        ))}
+        <dt>{t("Audience")}</dt><dd>{t(config.audience.kind)}</dd>
+        {config.audience.kind === "DEDICATED" && (
+          <div className="plan-term-pair">
+            <dt>{t("Eligible shops")}</dt><dd>{config.audience.tenantIds.length}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
+}
+
 export function PlanCatalog({
   canManage,
   onLock,
-  target,
   blocked = false,
   canReadShops = false,
 }: {
   canManage: boolean;
   onLock: Lock;
-  target?: string;
   blocked?: boolean;
   canReadShops?: boolean;
 }) {
@@ -161,6 +190,8 @@ export function PlanCatalog({
     [rows, setRows] = useState<PlanVersion[]>([]),
     [loading, setLoading] = useState(true),
     [page, setPage] = useState(1),
+    [status, setStatus] = useState(""),
+    [listError, setListError] = useState(""),
     [hasMore, setHasMore] = useState(false),
     [reload, setReload] = useState(0),
     [editing, setEditing] = useState<PlanVersion | null>(null),
@@ -181,22 +212,27 @@ export function PlanCatalog({
     queueMicrotask(() => {
       if (!active) return;
       setLoading(true);
-      reportError("");
+      setListError("");
       void transportRef
         .current!.request<{ items: PlanVersion[]; hasMore: boolean }>(
-          "plans?page=" + page,
+          "plans?" + new URLSearchParams({ page: String(page), ...(status ? { status } : {}) }),
         )
         .then((value) => {
           if (!active) return;
-          if (!Array.isArray(value.items) || !value.items.every(validPlan))
+          if (!Array.isArray(value.items) || !value.items.every(validPlan) || typeof value.hasMore !== "boolean")
             throw new Error("Plan catalog could not be verified.");
+          if (!value.items.length && page > 1) {
+            setPage(page - 1);
+            return;
+          }
           setRows(value.items);
           setHasMore(value.hasMore);
         })
         .catch((e) => {
           if (active) {
             setRows([]);
-            reportError(e.message);
+            setHasMore(false);
+            setListError(e.message);
           }
         })
         .finally(() => {
@@ -206,7 +242,7 @@ export function PlanCatalog({
     return () => {
       active = false;
     };
-  }, [page, reload, transportRef, reportError]);
+  }, [page, status, reload, transportRef]);
   const saved = () => {
     setEditorOpen(false);setStatusPlan(null);
     setNotice(
@@ -245,30 +281,45 @@ export function PlanCatalog({
     setCloneId(edit ? undefined : p.id);
     setReason("");
     setNotice("");
+    reportError("");
     setEditorOpen(true);onLock(true);
   }
   return (
-    <section className="commercial-panel" aria-label={t("Plans and versions")}>
+    <section className="commercial-panel plan-catalog" aria-label={t("Plans and versions")}>
       <fieldset disabled={blocked && !c.disabled && !editorOpen && !statusPlan}>
-        <header>
-          <div>
-            <h2>{t("Plans and versions")}</h2>
-            <p>
-              {t(
-                "Publish public plans or a dedicated agreement for selected shops. Published terms stay unchanged.",
-              )}
-            </p>
-          </div>
-          {canManage&&<button type="button" disabled={c.disabled} onClick={()=>{setEditing(null);setCloneId(undefined);setDraft(structuredClone(initial));setPlanKey('pharmacy-standard');setReason('');setEditorOpen(true);onLock(true);}}>{t('Create plan draft')}</button>}
-          <button
-            disabled={c.disabled || loading}
-            onClick={() => setReload((v) => v + 1)}
-          >
-            {t("Reload plans")}
-          </button>
+        <header className="plan-catalog-header">
+          <h2>{t("Plans and versions")}</h2>
+          {canManage && (
+            <button type="button" className="shops-primary-action" disabled={c.disabled} onClick={() => {
+              setEditing(null);
+              setCloneId(undefined);
+              setDraft(structuredClone(initial));
+              setPlanKey("pharmacy-standard");
+              setReason("");
+              setNotice("");
+              reportError("");
+              setEditorOpen(true);
+              onLock(true);
+            }}><Plus size={17} />{t("Create plan draft")}</button>
+          )}
         </header>
+        <div className="plan-catalog-toolbar">
+          <label>
+            {t("Status")}
+            <select aria-label={t("Status")} value={status} disabled={c.disabled} onChange={event => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}>
+              <option value="">{t("All statuses")}</option>
+              {["DRAFT", "PUBLISHED", "RETIRED"].map(value => <option key={value} value={value}>{t(value)}</option>)}
+            </select>
+          </label>
+          <ActionMenu label={t("Directory actions")} disabled={c.disabled} items={[
+            { label: t("Reload plans"), disabled: loading, onSelect: () => setReload(value => value + 1) },
+          ]} />
+        </div>
         {notice && <p role="status">{t(notice)}</p>}
-        {c.error && <p role="alert">{t(c.error)}</p>}
+        {listError && <p role="alert">{t(listError)}</p>}
         {loading ? (
           <DataSkeleton rows={3}>{t("Loading plans…")}</DataSkeleton>
         ) : (
@@ -288,65 +339,30 @@ export function PlanCatalog({
                     </p>
                     <details>
                       <summary>{t("Preview agreed terms")}</summary>
-                      <p>
-                        {t("Trial days")}: {p.config.trialDays} ·{" "}
-                        {t("Grace days")}: {p.config.graceDays}
-                      </p>
-                      <p>
-                        {commercialFeatures
-                          .filter((k) => p.config.features[k])
-                          .map((k) => t(featureLabels[k]))
-                          .join(" · ") || t("No modules enabled")}
-                      </p>
-                      <ul>
-                        {Object.entries(p.config.limits).map(([k, v]) => (
-                          <li key={k}>
-                            {t(limitLabels[k as keyof typeof limitLabels])}: {v === null ? t("Unlimited") : k==='storageBytes'?Number((Number(v)/1048576).toFixed(2)):v}
-                          </li>
-                        ))}
-                      </ul>
-                      {p.config.audience.kind === "DEDICATED" && (
-                        <p>
-                          {t("Eligible shops")}:{" "}
-                          {p.config.audience.tenantIds.length}
-                        </p>
-                      )}
+                      <PlanTerms config={p.config} />
                     </details>
                   </div>
                   {canManage && (
-                    <div>
-                      <button disabled={c.disabled} onClick={() => choose(p)}>
-                        {t("Clone as new version")}
-                      </button>
-                      {p.status === "DRAFT" && (
-                        <button
-                          disabled={c.disabled}
-                          onClick={() => choose(p, true)}
-                        >
-                          {t("Edit draft")}
-                        </button>
-                      )}
-                      {p.status !== "RETIRED" && (
-                        <button
-                          disabled={c.disabled}
-                          onClick={() => {setStatusPlan(p);setStatusReason('');onLock(true);}}
-                        >
-                          {t(
-                            c.uncertain
-                              ? "Retry same request"
-                              : p.status === "DRAFT"
-                                ? "Publish version"
-                                : "Retire version",
-                          )}
-                        </button>
-                      )}
-                    </div>
+                    <ActionMenu label={`${t("Actions")}: ${p.config.name} · v${p.version}`} disabled={c.disabled} items={[
+                      { label: t("Clone as new version"), onSelect: () => choose(p) },
+                      ...(p.status === "DRAFT" ? [{ label: t("Edit draft"), onSelect: () => choose(p, true) }] : []),
+                      ...(p.status === "RETIRED" ? [] : [{
+                        label: t(p.status === "DRAFT" ? "Publish version" : "Retire version"),
+                        danger: p.status === "PUBLISHED",
+                        onSelect: () => {
+                          setStatusPlan(p);
+                          setStatusReason("");
+                          reportError("");
+                          onLock(true);
+                        },
+                      }]),
+                    ]} />
                   )}
                 </li>
               ))}
             </ul>
-            {!rows.length && <p>{t("No plan versions yet.")}</p>}
-            <nav>
+            {!listError && !rows.length && <p>{t("No plan versions yet.")}</p>}
+            {(page > 1 || hasMore) && <nav>
               <button
                 disabled={c.disabled || page === 1}
                 onClick={() => setPage((p) => p - 1)}
@@ -360,13 +376,12 @@ export function PlanCatalog({
               >
                 {t("Next")}
               </button>
-            </nav>
+            </nav>}
           </>
         )}
         {canManage && editorOpen && (<dialog ref={editorDialog} className="platform-confirm commercial-editor-dialog" aria-label={t(editing?'Edit draft':'Create plan draft')} onCancel={e=>{e.preventDefault();closeEditor();}}>
           <form onSubmit={save} className="commercial-editor">
-            <header><span>{t('Plan configuration')}</span><button type="button" disabled={c.disabled} onClick={closeEditor}>{t('Close')}</button></header>
-            {c.error&&<p role="alert">{t(c.error)}</p>}
+            <header>
             <h3>
               {t(
                 editing
@@ -376,6 +391,9 @@ export function PlanCatalog({
                     : "Create plan draft",
               )}
             </h3>
+            <button type="button" disabled={c.disabled} onClick={closeEditor}>{t("Close")}</button>
+            </header>
+            {c.error && <p role="alert">{t(c.error)}</p>}
             <fieldset disabled={c.disabled}>
               <div className="commercial-grid">
                 <label>
@@ -383,7 +401,7 @@ export function PlanCatalog({
                   <input
                     required
                     maxLength={80}
-                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    pattern="[a-z0-9]+(\x2d[a-z0-9]+)*"
                     disabled={!!editing}
                     value={planKey}
                     onChange={(e) => setPlanKey(e.target.value)}
@@ -424,7 +442,7 @@ export function PlanCatalog({
                             ? { kind: "PUBLIC", tenantIds: [] }
                             : {
                                 kind: "DEDICATED",
-                                tenantIds: target ? [target] : [],
+                                tenantIds: [],
                               },
                       }))
                     }
@@ -593,7 +611,7 @@ export function PlanCatalog({
             </button>
           </form></dialog>
         )}
-        {statusPlan&&<dialog ref={statusDialog} className="platform-confirm" aria-label={t(statusPlan.status==='DRAFT'?'Publish version':'Retire version')} onCancel={e=>{e.preventDefault();closeStatus();}}><form onSubmit={e=>{e.preventDefault();void c.write(`plans/${statusPlan.id}/status`,'POST',{revision:statusPlan.revision,status:statusPlan.status==='DRAFT'?'PUBLISHED':'RETIRED',reason:statusReason},v=>validPlan(v as PlanVersion),saved);}}><h2>{t(statusPlan.status==='DRAFT'?'Publish version':'Retire version')}</h2><p>{statusPlan.config.name} · v{statusPlan.version}</p><p>{t('Existing subscribers keep their agreed version.')}</p>{c.error&&<p role="alert">{t(c.error)}</p>}<fieldset disabled={c.disabled}><label>{t('Commercial change reason')}<textarea autoFocus required minLength={5} maxLength={1000} value={statusReason} onChange={e=>setStatusReason(e.target.value)}/></label></fieldset><footer><button type="button" disabled={c.disabled} onClick={closeStatus}>{t('Cancel')}</button><button type="submit" disabled={c.busy||statusReason.trim().length<5}>{t(c.uncertain?'Retry same request':'Confirm')}</button></footer></form></dialog>}
+        {statusPlan&&<dialog ref={statusDialog} className="platform-confirm" aria-label={t(statusPlan.status==='DRAFT'?'Publish version':'Retire version')} onCancel={e=>{e.preventDefault();closeStatus();}}><form onSubmit={e=>{e.preventDefault();void c.write(`plans/${statusPlan.id}/status`,'POST',{revision:statusPlan.revision,status:statusPlan.status==='DRAFT'?'PUBLISHED':'RETIRED',reason:statusReason},v=>validPlan(v as PlanVersion),saved);}}><h2>{t(statusPlan.status==='DRAFT'?'Publish version':'Retire version')}</h2><p>{statusPlan.config.name} · v{statusPlan.version}</p><PlanTerms config={statusPlan.config} /><p>{t('Existing subscribers keep their agreed version.')}</p>{c.error&&<p role="alert">{t(c.error)}</p>}<fieldset disabled={c.disabled}><label>{t('Commercial change reason')}<textarea autoFocus required minLength={5} maxLength={1000} value={statusReason} onChange={e=>setStatusReason(e.target.value)}/></label></fieldset><footer><button type="button" disabled={c.disabled} onClick={closeStatus}>{t('Cancel')}</button><button type="submit" disabled={c.busy||statusReason.trim().length<5}>{t(c.uncertain?'Retry same request':'Confirm')}</button></footer></form></dialog>}
       </fieldset>
     </section>
   );
