@@ -1,4 +1,8 @@
 export const platformBangla:Record<string,string>={
+"Enter the recipient’s email address.":"প্রাপকের ইমেইল অ্যাড্রেস দিন।",
+"Invited email":"ইনভাইট করা ইমেইল",
+"Account created. Sign in to accept the transfer.":"অ্যাকাউন্ট তৈরি হয়েছে। ট্রান্সফার অ্যাকসেপ্ট করতে সাইন ইন করুন।",
+"Share the link so the recipient can verify their email and create an account.":"লিংকটি শেয়ার করুন, যাতে প্রাপক ইমেইল ভেরিফাই করে অ্যাকাউন্ট খুলতে পারেন।",
 "Shop ownership transfer":"শপ ওনার ট্রান্সফার",
 "Transfer complete":"ওনার ট্রান্সফার হয়েছে",
 "Transfer cancelled":"ট্রান্সফার ক্যানসেল হয়েছে",

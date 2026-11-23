@@ -75,9 +75,9 @@ verified rows refer to the behavior tested at the time.
 
 | Where to deliver | Verified baseline and remaining work |
 | --- | --- |
-| Shops, Platform access & support, Shop Team/Settings | Shop Settings opens an owner-to-owner transfer for an existing verified recipient. The holder of the exact invited account signs in and accepts, then the current owner reauthenticates to commit. The tenant-bound transaction writes a separate handover record, changes authority and memberships, and revokes previous sessions. Verified signup for a recipient without an account, automatic delivery and hosted UAT remain open. Existing operator-mediated review records remain compatible. |
+| Shops, Platform access & support, Shop Team/Settings | Shop Settings opens an owner-to-owner transfer for an existing verified recipient. The holder of the exact invited account signs in and accepts, then the current owner reauthenticates to commit. The tenant-bound transaction writes a separate handover record, changes authority and memberships, and revokes previous sessions. A recipient without an account can register with an email code when the verification sender is configured. The account must then sign in and accept separately. Automatic delivery of the invitation link and hosted UAT remain open. Existing operator-mediated review records remain compatible. |
 | Subscriptions, Notifications & operations, Shop Dashboard/Billing | Subscription state derives from contracted UTC dates. Existing entitlement and billing recovery gates have disposable PostgreSQL coverage. Expired/canceled historical Reports and the Shop renewal entry are implemented. Workspace renders the authoritative expiry/grace cutoff and revalidates automatically at the next boundary. Disposable PostgreSQL exercises active-socket invalidation and queued-job denial after expiry. Open workspaces refresh on content-free entitlement revision hints, including from expired billing-recovery sessions. Disposable DB/socket and Chromium transport fixtures verify state refresh and session revocation. Hosted expiry and settlement-refresh verification remain open. |
-| Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Initial owner explicit revoke and staff link replacement are locally verified with pending manual delivery. Staff verified signup has opt-in runtime wiring and local verification. Owner transfer uses a separate, account-bound invitation with manual sharing and a 48-hour window. Initial owner verified signup, transfer recipient signup, automated link delivery and hosted acceptance remain open. |
+| Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Initial owner explicit revoke and staff link replacement are locally verified with pending manual delivery. Staff verified signup has opt-in runtime wiring and local verification. Owner transfer uses a separate, account-bound invitation with manual sharing and a 48-hour window. Transfer recipient verified signup uses the existing opt-in verification email sender. Initial owner verified signup, automated link delivery and hosted acceptance remain open. |
 
 1. Audit existing authority and data contracts before changing the UI. Record
    compatibility for in-flight operator-mediated transfer requests and whether
@@ -103,6 +103,16 @@ verified rows refer to the behavior tested at the time.
    authority and identity rollouts. Reuses backend
    `SAAS_OWNER_PASSWORD_TRANSFER_ENABLED` and frontend
    `OWNER_PASSWORD_TRANSFER_ENABLED`. Hosted UAT is pending.
+   For recipient signup, apply ordered expansion
+   `20261123_zzzzzzz_owner_transfer_registration_expand`, then apply or rerun
+   `prisma/rollout/owner-self-service-transfer.sql`. After the existing
+   `prisma/rollout/member-registration.sql`, apply
+   `prisma/rollout/owner-transfer-registration.sql`. Recipient signup reuses
+   the existing member registration DB login, signing secret, sender address
+   and Resend API key. It creates a verified login and binds it to the invite.
+   Consent and authority stay unchanged until the recipient signs in and the
+   current owner confirms. Local API verification uses a captured sender and
+   browser verification uses a Next BFF fixture. Hosted email delivery is pending.
 3. Apply the agreed end time and zero or configured grace to the server's
    authoritative entitlement state. After the cutoff, block new POS, purchase,
    stock and finance writes across API, socket and jobs. Keep authorized

@@ -40,6 +40,13 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ success: status < 400, data, message }));
     };
+    if (url.pathname.startsWith('/api/v1/owner-self-service/registration/')) {
+      if (!body || body.tenantId !== shop.id || body.requestId !== selfService?.requestId ||
+        body.email !== 'recipient@example.test') return send(403, null, 'Registration unavailable.');
+      if (url.pathname.endsWith('/start')) return send(200, {status:'CODE_SENT',expiresAt});
+      if (body.code === '123456') return send(200, {requiresSignIn:true});
+      return send(403, null, 'Verification code is invalid or expired');
+    }
     if (url.pathname.startsWith('/api/v1/auth/owner-self-service/')) {
       if (!['owner-current', 'owner-proposed'].includes(actor)) return send(404, null, 'Transfer not found.');
       const [, , , , , tenantId, id] = url.pathname.split('/');
@@ -210,6 +217,24 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await issuer.getByText('Awaiting recipient consent', {exact:true}).waitFor();
     const invitation = issuer.url();
     assert.ok(invitation.includes('request='));
+    const guest = await browser.newContext({viewport:{width:390,height:844}});
+    await guest.route('**/api/backend/auth/me', route => route.fulfill({status:401,json:{success:false}}));
+    const registration = await guest.newPage(); capture(registration);
+    await registration.goto(invitation);
+    await registration.getByRole('button',{name:'Create your account'}).click();
+    await registration.getByLabel('Invited email').fill('recipient@example.test');
+    await registration.getByRole('button',{name:'Send verification code'}).click();
+    await registration.getByText('Verification code sent to your email.',{exact:true}).waitFor();
+    await registration.getByLabel('Verification code').fill('123456');
+    await registration.getByLabel('Full name').fill('New Pharmacy Owner');
+    await registration.getByLabel('Username',{exact:true}).fill('new-owner');
+    await registration.getByLabel('Password',{exact:true}).fill('test-registration-password');
+    await registration.screenshot({path:'/workspace/outputs/owner-transfer-registration-mobile.png'});
+    await registration.getByRole('button',{name:'Create account',exact:true}).click();
+    await registration.getByText('Account created. Sign in to accept the transfer.',{exact:true}).waitFor();
+    await registration.getByRole('button',{name:'Back to sign in'}).click();
+    await registration.getByLabel('Username or email').waitFor();
+    assert.equal(registration.url(),invitation);
     const outsider = await creator.newPage(); capture(outsider);
     await outsider.goto(invitation);
     await outsider.getByRole('alert').filter({hasText:'Transfer not found.'}).waitFor();

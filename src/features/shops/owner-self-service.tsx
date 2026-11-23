@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import Link from 'next/link';
+import {OwnerTransferRegistration} from './owner-transfer-registration';
 import {useAuth} from '@/components/providers/auth-provider';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
@@ -13,6 +14,7 @@ type Receipt = {
   requestId: string;
   tenantId: string;
   shopName: string;
+  registrationPending?: boolean;
   recipientEmail: string;
   expiresAt: string;
   acceptedAt: string | null;
@@ -42,6 +44,7 @@ async function transfer(tenantId: string, requestId: string, body: object): Prom
 export function OwnerSelfService({tenantId, initialRequest}: {tenantId: string; initialRequest: string | null}) {
   const {status, user, login} = useAuth();
   const {t} = useLanguage();
+  const [registering,setRegistering]=useState(false);
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
   const [email, setEmail] = useState('');
@@ -111,15 +114,17 @@ export function OwnerSelfService({tenantId, initialRequest}: {tenantId: string; 
     <section className="owner-consent">
       {error && <p role="alert">{t(error)}</p>}
       {status === 'checking' ? <p role="status">{t('Checking your session…')}</p>
+        : !user && registering && initialRequest ? <OwnerTransferRegistration tenantId={tenantId} requestId={initialRequest} onSignIn={()=>setRegistering(false)}/>
         : !user ? <form onSubmit={signIn}>
           <h2>{t('Sign in to review owner change')}</h2>
           <fieldset disabled={busy}>
             <label>{t('Username or email')}<input autoComplete="username" required value={identity} onChange={e => setIdentity(e.target.value)}/></label>
             <label>{t('Password')}<input autoComplete="current-password" type="password" required value={password} onChange={e => setPassword(e.target.value)}/></label>
             <button type="submit">{t('Sign in')}</button>
+            {initialRequest&&<button type="button" onClick={()=>{setError('');setPassword('');setRegistering(true);}}>{t('Create your account')}</button>}
           </fieldset>
         </form> : !value && !initialRequest ? <form onSubmit={e => {e.preventDefault(); void send('issue');}}>
-          <p>{t('Invite an existing account with a verified email address.')}</p>
+          <p>{t('Enter the recipient’s email address.')}</p>
           <fieldset disabled={busy}>
             <label>{t('Recipient email')}<input type="email" maxLength={254} required value={email} onChange={e => setEmail(e.target.value)}/></label>
             <button type="submit">{t('Create transfer invitation')}</button>
@@ -131,7 +136,7 @@ export function OwnerSelfService({tenantId, initialRequest}: {tenantId: string; 
           <p>{t('Recipient email')} <strong>{value.recipientEmail}</strong></p>
           <p>{t('Expires')} <time dateTime={value.expiresAt}>{new Date(value.expiresAt).toLocaleString()}</time></p>
           {state === 'Awaiting recipient consent' && value.viewer === 'ISSUER' && <>
-            <p>{t('Share the invitation link with the recipient. They must sign in to accept.')}</p>
+            <p>{t(value.registrationPending?'Share the link so the recipient can verify their email and create an account.':'Share the invitation link with the recipient. They must sign in to accept.')}</p>
             <button type="button" onClick={() => void navigator.clipboard.writeText(new URL(href(value.requestId), location.origin).href)
               .then(() => setCopied(true)).catch(() => setError('Could not copy invitation link.'))}>
               {t(copied ? 'Link copied' : 'Copy invitation link')}
