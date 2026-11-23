@@ -4,7 +4,7 @@ const {setPlatformLanguage,togglePlatformTheme,directoryAction}=require('./platf
 module.exports=function createFixture(){
  const now='2026-11-23T12:00:00.000Z';
  const record=(id,name,status,stage)=>({id,targetTenantId:id,targetTenant:{name},stage,status,attempts:status==='FAILED'?5:status==='SENT'?1:0,scheduledAt:now,nextAttemptAt:now,lastFailure:status==='FAILED'?'DELIVERY_UNCONFIRMED':null,sentAt:status==='SENT'?now:null,createdAt:now});
- const items=[record('99999999-9999-4999-8999-999999999999','Main Pharmacy','FAILED','RENEWAL_1D'),record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Pharmacy','SENT','TRIAL_7D'),record('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Third Pharmacy','RETRY','GRACE_1D')];
+ const items=[record('99999999-9999-4999-8999-999999999999','Main Pharmacy','FAILED','RENEWAL_1D'),record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Pharmacy','SENT','INVOICE_ISSUED'),record('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Third Pharmacy','RETRY','GRACE_1D')];
  const caps=['platform:operations:read','platform:operators:read','platform:support:read'],writeCaps=['platform:operations:manage','platform:operators:manage','platform:support:manage'];
  let operatorStatus='ACTIVE',operatorCapabilities=[];
  let supportGrant=null;
@@ -69,7 +69,7 @@ module.exports=function createFixture(){
   assert.equal(await support.getByText('Active branches',{exact:true}).count(),0);
   await nav.getByRole('button',{name:'Notifications & operations',exact:true}).click();
   const panel=page.getByRole('region',{name:'Notifications & operations'});await panel.getByRole('heading',{name:'Notifications & operations'}).waitFor();
-  await panel.getByText('Third Pharmacy').waitFor();await panel.getByText('Automatic email delivery is off.',{exact:false}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),3);
+  await panel.getByText('Third Pharmacy').waitFor();await panel.getByText('Invoice issued',{exact:true}).waitFor();await panel.getByText('Automatic email delivery is off.',{exact:false}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),3);
   await panel.getByLabel('Filter notification status').selectOption('FAILED');await panel.getByText('Main Pharmacy',{exact:true}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),1);
   await panel.getByRole('button',{name:'Retry failed delivery'}).click();await panel.getByLabel('Retry reason').fill('Provider outage has been reviewed');await panel.getByRole('button',{name:'Confirm retry'}).click();await panel.getByRole('status').filter({hasText:'queued for retry'}).waitFor();assert(requests.some(r=>r.path.endsWith('/retry')&&r.body?.reason==='Provider outage has been reviewed'));
   await panel.getByLabel('Filter notification status').selectOption('');await panel.getByRole('button',{name:'Generate reminders'}).click();await panel.getByLabel('Reason for generating reminders').fill('Daily renewal reminder schedule');await panel.getByRole('button',{name:'Run reminder scan'}).click();await panel.getByText('New Pharmacy',{exact:true}).waitFor();assert(requests.some(r=>r.path.endsWith('/scan')&&r.body?.reason==='Daily renewal reminder schedule'));
