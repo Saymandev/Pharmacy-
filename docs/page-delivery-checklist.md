@@ -41,8 +41,8 @@ Complete the existing Platform access work package with these acceptance checks:
   explicitly accepts. Signup grants no platform access. Acceptance rechecks
   current issuer permissions, records one audit event and excludes
   `platform:operators:manage` from invite grants. The link is manually shared
-  and delivery stays pending. Reusable role assignment and Global Super Admin
-  appointment are separate open requirements.
+  and delivery stays pending. Role assignment is verified below. Global Super
+  Admin appointment remains open.
   Hosted rollout requires ordered expansion
   `20261123_zzzzzzzzz_platform_operator_invitation_expand`, then
   `prisma/rollout/platform-operator-invitation.sql` after operator creation and
@@ -53,6 +53,20 @@ Complete the existing Platform access work package with these acceptance checks:
   access. Show effective permissions. Recheck delegation on the server and
   propagate changes or revocation to existing access and in-flight invitations.
   Preserve scoped operator grants during rollout and prevent cross-tenant access.
+  **Locally verified implementation:** Authorized managers can create, edit,
+  assign, remove and retire named scoped roles in Platform access. Assigning a
+  role replaces that operator's permissions. Permission edits update attached
+  operators atomically and invalidate pending invitations bound to the changed
+  permission set. Recipients must review a new invitation before accepting new
+  permissions. Retiring a role clears its assigned permissions and revokes
+  pending invitations. Unassigned operators retain their direct grants during
+  rollout. The permission view shows the current effective grants.
+  PostgreSQL/API checks cover role assignment, direct edit rejection, scoped
+  invitation acceptance, revision propagation, invalidation and retirement.
+  The Chromium fixture exercises role creation, assignment and invitation
+  review through the Next BFF. For hosted rollout apply
+  `20261124_platform_roles_expand` then `prisma/rollout/platform-roles.sql`
+  after operator capabilities and invitation rollouts. Hosted UAT is pending.
 - **Global Super Admin** is an explicit platform role with a separate, audited
   appointment flow. Protect the last active administrator. Reconcile verified
   existing administrators safely and do not infer global authority from a shop

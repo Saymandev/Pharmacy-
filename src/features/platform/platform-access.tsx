@@ -6,6 +6,7 @@ import { platformCaps, type PlatformSession } from "./platform-policy";
 import { sessionBoundary } from "@/lib/api/session-boundary";
 import { createCommercialClient } from "./commercial-client";
 import { PlatformError } from "./platform-client";
+import {PlatformRoles,type RoleTarget} from "./platform-roles";
 import {OperatorInvitations} from "./operator-invitations";
 import "./platform-access.css";
 
@@ -20,6 +21,8 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
 }) {
   const { t } = useLanguage();
   const [showAll, setShowAll] = useState(false);
+  const [roleTarget,setRoleTarget]=useState<RoleTarget|null>(null);
+  const [roleRevision,setRoleRevision]=useState(0);
   const granted = new Set(session.capabilities);
   const visible = showAll ? platformCaps : session.capabilities;
 
@@ -50,11 +53,13 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
           </li>
         ))}</ul>
       </section>
-      {granted.has("platform:operators:read") && granted.has("platform:operators:manage") && (
-        <OperatorInvitations key={`invites:${session.operatorId}`} capabilities={session.capabilities} writesEnabled={writesEnabled}/>
-      )}
+      {granted.has("platform:operators:read") && granted.has("platform:operators:manage") && <>
+        <PlatformRoles capabilities={session.capabilities} writesEnabled={writesEnabled} target={roleTarget}
+          onCloseTarget={()=>setRoleTarget(null)} onChange={()=>setRoleRevision(value=>value+1)}/>
+        <OperatorInvitations key={`invites:${session.operatorId}:${roleRevision}`} capabilities={session.capabilities} writesEnabled={writesEnabled}/>
+      </>}
       {granted.has("platform:operators:read") && (
-        <OperatorDirectory key={session.operatorId} session={session} canManage={writesEnabled && granted.has("platform:operators:manage")} />
+        <OperatorDirectory key={`${session.operatorId}:${roleRevision}`} session={session} onAssignRole={setRoleTarget} canManage={writesEnabled && granted.has("platform:operators:manage")} />
       )}
       <section className="platform-access-card">
         <h3>{t("Your operator permissions")}</h3>
@@ -71,7 +76,7 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
 }
 
 type OperatorPage = {
-  items: { id: string; status: "ACTIVE" | "DISABLED"; identityActive: boolean; capabilities: string[]; updatedAt?: string }[];
+  items: { id: string; status: "ACTIVE" | "DISABLED"; identityActive: boolean; capabilities: string[]; updatedAt?: string; platformRoleId?: string }[];
   hasNext: boolean;
 };
 
@@ -85,7 +90,7 @@ function validOperatorPage(value: unknown): value is OperatorPage {
       Array.isArray(item.capabilities) && item.capabilities.every((capability: unknown) => typeof capability === "string"));
 }
 
-function OperatorDirectory({ session, canManage }: { session: PlatformSession; canManage: boolean }) {
+function OperatorDirectory({ session, canManage,onAssignRole }: { session: PlatformSession; canManage: boolean;onAssignRole:(target:RoleTarget)=>void }) {
   const operatorId = session.operatorId;
   const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -248,7 +253,8 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
               !operator.capabilities.includes("platform:operators:manage") &&
               operator.capabilities.every(capability => session.capabilities.includes(capability)) && (
               <div className="platform-operator-actions">
-                <button type="button" onClick={() => openEditor(operator, "capabilities")}>{t("Edit operator permissions")}</button>
+                {!operator.platformRoleId&&<button type="button" onClick={() => openEditor(operator, "capabilities")}>{t("Edit operator permissions")}</button>}
+                <button type="button" onClick={()=>onAssignRole(operator)}>{t(operator.platformRoleId?'Change platform role':'Assign platform role')}</button>
                 <button type="button" onClick={() => openEditor(operator, "status")}>
                   {t(operator.status === "ACTIVE" ? "Disable operator" : "Enable operator")}
                 </button>

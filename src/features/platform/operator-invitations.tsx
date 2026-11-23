@@ -1,12 +1,13 @@
 'use client';
 
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {listPlatformRoles,type PlatformRole} from './platform-roles';
 import {ActionMenu} from '@/components/ui/action-menu';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 
 type Entry={id:string;recipientEmail:string;expiresAt:string;revokedAt:string|null;acceptedAt:string|null};
-type Issue={id:string;email:string;reason:string;capabilities:string[]};
+type Issue={id:string;email:string;reason:string}&({capabilities:string[]}|{roleId:string;roleRevision:number});
 
 async function command<T>(path='',body?:object,id?:string):Promise<T>{
  const response=await fetch('/api/backend/platform/operator-invitations'+path,{
@@ -30,6 +31,8 @@ export function OperatorInvitations({capabilities,writesEnabled}:{capabilities:s
  const [email,setEmail]=useState('');
  const [reason,setReason]=useState('');
  const [grants,setGrants]=useState<string[]>([]);
+ const [roles,setRoles]=useState<PlatformRole[]>([]);
+ const [roleId,setRoleId]=useState('');
  const [link,setLink]=useState('');
  const [revision,setRevision]=useState(0);
  const dialog=useRef<HTMLDialogElement>(null);
@@ -43,8 +46,11 @@ export function OperatorInvitations({capabilities,writesEnabled}:{capabilities:s
  },[revision]);
  useEffect(()=>{if(open)dialog.current?.showModal();else dialog.current?.close();},[open]);
  const href=(id:string)=>new URL('/platform-invitation?id='+id,window.location.origin).href;
+ const selectedRole=roles.find(role=>role.id===roleId);
  function create(){
-  setEmail('');setReason('');setGrants([]);setRevoking(null);setError('');setOpen(true);
+  void listPlatformRoles().then(list=>setRoles(list.filter(role=>!role.retiredAt&&role.capabilities.every(capability=>capabilities.includes(capability)))))
+   .catch(()=>setRoles([]));
+  setRoleId('');setEmail('');setReason('');setGrants([]);setRevoking(null);setError('');setOpen(true);
  }
  async function submit(event:FormEvent){
   event.preventDefault();
@@ -53,7 +59,7 @@ export function OperatorInvitations({capabilities,writesEnabled}:{capabilities:s
   try{
    if(revoking)await command('/'+revoking.id+'/revoke',{},revoking.id);
    else{
-    attempt.current??={id:crypto.randomUUID(),email:email.trim(),capabilities:grants,reason:reason.trim()};
+    attempt.current??={id:crypto.randomUUID(),email:email.trim(),reason:reason.trim(),...(selectedRole?{roleId:selectedRole.id,roleRevision:selectedRole.revision}:{capabilities:grants})};
     const entry=await command<Entry>('',attempt.current,attempt.current.id);
     if(entry.id!==attempt.current.id)throw new Error('Invitation response could not be verified.');
     attempt.current=null;setReplaying(false);
@@ -86,12 +92,16 @@ export function OperatorInvitations({capabilities,writesEnabled}:{capabilities:s
     {revoking?<p>{revoking.recipientEmail}</p>:<fieldset disabled={busy||replaying}>
      <label>{t('Recipient email')}<input required type="email" maxLength={254} value={email} onChange={event=>setEmail(event.target.value)}/></label>
      <label>{t('Reason')}<input required minLength={5} maxLength={1000} value={reason} onChange={event=>setReason(event.target.value)}/></label>
-     <fieldset><legend>{t('Platform permissions')}</legend>{capabilities.filter(capability=>capability!=='platform:operators:manage').map(capability=>
+     {roles.length>0&&<label>{t('Platform role')}<select aria-label={t('Platform role')} value={roleId} onChange={event=>setRoleId(event.target.value)}>
+      <option value="">{t('Choose individual permissions')}</option>
+      {roles.map(role=><option value={role.id} key={role.id}>{role.name}</option>)}
+     </select></label>}
+     {selectedRole?<ul>{selectedRole.capabilities.map(capability=><li key={capability}><code>{capability}</code></li>)}</ul>:<fieldset><legend>{t('Platform permissions')}</legend>{capabilities.filter(capability=>capability!=='platform:operators:manage').map(capability=>
       <label className="platform-checkbox" key={capability}><input type="checkbox" checked={grants.includes(capability)}
-       onChange={event=>setGrants(values=>event.target.checked?[...values,capability]:values.filter(value=>value!==capability))}/><code>{capability}</code></label>)}</fieldset>
+       onChange={event=>setGrants(values=>event.target.checked?[...values,capability]:values.filter(value=>value!==capability))}/><code>{capability}</code></label>)}</fieldset>}
     </fieldset>}
     <footer><button type="button" disabled={busy} onClick={()=>{attempt.current=null;setReplaying(false);setOpen(false);}}>{t('Cancel')}</button>
-     <button type="submit" disabled={busy||!writesEnabled||(!revoking&&!grants.length)}>
+     <button type="submit" disabled={busy||!writesEnabled||(!revoking&&!selectedRole&&!grants.length)}>
       {t(revoking?'Confirm':replaying?'Retry same request':'Create invitation link')}
      </button></footer>
    </form>

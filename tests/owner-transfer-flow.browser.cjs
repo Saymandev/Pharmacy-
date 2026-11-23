@@ -25,7 +25,8 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
 (async () => {
   let app, browser, logs = '', state = null, proof = false, executionCount = 0;
   const consents = new Map(), traffic = [], errors = [];
-  let selfService = null, platformInvite = null;
+  let selfService = null, platformInvite = null, platformRole = null;
+  const scopedOperator={id:'scoped-operator',status:'ACTIVE',identityActive:true,capabilities:['platform:shops:read'],updatedAt:createdAt};
   const upstream = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://upstream');
     const actor = tokens[(req.headers.authorization || '').replace(/^Bearer /, '')];
@@ -44,10 +45,21 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
       if (body?.email !== platformInvite?.recipientEmail || body?.requestId !== platformInvite?.id) return send(403,null,'Registration unavailable.');
       return send(200,url.pathname.endsWith('/start')?{status:'CODE_SENT',expiresAt}:{requiresSignIn:true});
     }
+    if (url.pathname==='/api/v1/platform/roles') {
+      if (actor!=='operator-a')return send(403,null,'Operator management required');
+      if(req.method==='GET')return send(200,platformRole?[platformRole]:[]);
+      if(body.action==='create')platformRole={id:body.roleId,name:body.name,capabilities:body.capabilities,revision:1,retiredAt:null};
+      if(body.action==='assign') {
+        scopedOperator.platformRoleId=platformRole.id;
+        scopedOperator.capabilities=platformRole.capabilities;
+        return send(200,{operatorId:scopedOperator.id,platformRoleId:platformRole.id});
+      }
+      return send(200,platformRole);
+    }
     if (url.pathname==='/api/v1/platform/operator-invitations') {
       if (actor!=='operator-a') return send(403,null,'Operator management required');
       if (req.method==='GET')return send(200,platformInvite?[platformInvite]:[]);
-      platformInvite={id:body.id,recipientEmail:body.email,expiresAt,revokedAt:null,acceptedAt:null,capabilities:body.capabilities};
+      platformInvite={id:body.id,recipientEmail:body.email,expiresAt,revokedAt:null,acceptedAt:null,capabilities:body.capabilities??platformRole.capabilities};
       return send(200,platformInvite);
     }
     if (url.pathname.startsWith('/api/v1/auth/operator-invitations/')) {
@@ -78,7 +90,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     if (!actor) return send(401, null, 'Sign in');
     if (platform && !actor.startsWith('operator-')) return send(403, null, 'Platform operator required');
     if (url.pathname === '/api/v1/platform/session') return send(200, { operatorId: actor, userId: actor, capabilities:actor==='operator-a'?[...capabilities,'platform:operators:read','platform:operators:manage']:capabilities });
-    if (url.pathname === '/api/v1/platform/operators') return send(200,{items:[],pagination:{page:1,pageSize:20,totalItems:0,totalPages:0,hasNextPage:false,hasPreviousPage:false}});
+    if (url.pathname === '/api/v1/platform/operators') return send(200,{items:[scopedOperator],hasNext:false});
     if (url.pathname === '/api/v1/platform/shops') return send(200, { data: [shop], pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false } });
     if (url.pathname === '/api/v1/platform/shops/' + shop.id && req.method === 'GET') return send(200, shop);
     if (url.pathname === '/api/v1/platform/audit') return send(200, { data: [], pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false } });
@@ -281,11 +293,25 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await receiver.screenshot({path:'/workspace/outputs/owner-self-service-bn-dark.png'});
     assert.equal(traffic.filter(entry=>entry.path.includes('/owner-self-service/') && entry.body?.action==='confirm').length,1);
     await adminA.getByRole('button',{name:'Platform access',exact:true}).click();
+    await adminA.getByRole('button',{name:'Create platform role',exact:true}).click();
+    const roleEditor=adminA.getByRole('dialog',{name:'Create platform role'});
+    await roleEditor.getByLabel('Role name').fill('Shop reviewer');
+    await roleEditor.getByRole('checkbox',{name:'platform:shops:read',exact:true}).check();
+    await roleEditor.getByLabel('Reason',{exact:true}).fill('Create the support reader role');
+    await roleEditor.getByRole('button',{name:'Confirm',exact:true}).click();
+    await adminA.getByRole('region',{name:'Platform roles',exact:true}).getByText('Shop reviewer',{exact:true}).waitFor();
+    await adminA.getByRole('button',{name:'Assign platform role',exact:true}).click();
+    const assignment=adminA.getByRole('dialog',{name:'Assign platform role'});
+    await assignment.getByLabel('Platform role',{exact:true}).selectOption({label:'Shop reviewer'});
+    await assignment.getByLabel('Reason',{exact:true}).fill('Assign scoped operator role');
+    await assignment.screenshot({path:'/workspace/outputs/platform-role-assignment.png'});
+    await assignment.getByRole('button',{name:'Confirm',exact:true}).click();
+    await adminA.getByRole('button',{name:'Change platform role',exact:true}).waitFor();
     await adminA.getByRole('button',{name:'Invite platform user',exact:true}).click();
     const platformInviteDialog=adminA.getByRole('dialog',{name:'Invite platform user'});
     await platformInviteDialog.getByLabel('Recipient email').fill('platform-recipient@example.test');
     await platformInviteDialog.getByLabel('Reason',{exact:true}).fill('Invite platform account');
-    await platformInviteDialog.getByRole('checkbox',{name:'platform:shops:read',exact:true}).check();
+    await platformInviteDialog.getByLabel('Platform role',{exact:true}).selectOption({label:'Shop reviewer'});
     await platformInviteDialog.getByRole('button',{name:'Create invitation link'}).click();
     const platformLink=adminA.getByLabel('Platform invitation link');
     await platformLink.waitFor();

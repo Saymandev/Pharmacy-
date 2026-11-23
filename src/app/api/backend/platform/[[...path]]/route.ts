@@ -25,9 +25,29 @@ function validOperatorInvitation(path:string[],value:unknown){
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  if(path.length===3)return Object.keys(value).length===0;
  const entry=value as Record<string,unknown>;
+ const envelope=typeof entry.id==='string'&&/^[0-9a-f-]{36}$/i.test(entry.id)&&typeof entry.email==='string'&&entry.email.length<=254&&
+  entry.email.includes('@')&&typeof entry.reason==='string'&&entry.reason.trim().length>=5&&entry.reason.length<=1000;
+ if(Object.keys(entry).length===5)return envelope&&typeof entry.roleId==='string'&&/^[0-9a-f-]{36}$/i.test(entry.roleId)&&
+  Number.isInteger(entry.roleRevision)&&Number(entry.roleRevision)>0;
  return Object.keys(entry).length===4&&typeof entry.id==='string'&&/^[0-9a-f-]{36}$/i.test(entry.id)&&
   typeof entry.email==='string'&&entry.email.length<=254&&entry.email.includes('@')&&
   validOperatorCreateCommand({username:'invited-user',capabilities:entry.capabilities,reason:entry.reason});
+}
+function validPlatformRole(value:unknown){
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ const body=value as Record<string,unknown>;
+ const role=typeof body.roleId==='string'&&/^[0-9a-f-]{36}$/i.test(body.roleId);
+ const validRevision=Number.isInteger(body.revision)&&Number(body.revision)>0;
+ const reason=typeof body.reason==='string'&&body.reason.trim().length>=5&&body.reason.length<=1000;
+ const target=typeof body.operatorId==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(body.operatorId)&&
+  typeof body.expectedUpdatedAt==='string'&&Number.isFinite(Date.parse(body.expectedUpdatedAt));
+ if(!reason)return false;
+ const size=Object.keys(body).length;
+ if(body.action==='remove')return size===4&&target;
+ if(body.action==='assign')return size===6&&target&&role&&validRevision;
+ if(body.action==='retire')return size===4&&role&&validRevision;
+ return role&&(body.action==='create'&&size===5||body.action==='edit'&&size===6&&validRevision)&&typeof body.name==='string'&&
+  body.name.trim().length>=1&&body.name.length<=100&&validOperatorCreateCommand({username:'role',capabilities:body.capabilities,reason:body.reason});
 }
 const validProvision = (value: unknown) =>
   !!value &&
@@ -149,7 +169,7 @@ async function proxy(request: Request, context: Context) {
       const value = JSON.parse(body);
       if (
         new TextEncoder().encode(body).byteLength > 8192 ||
-        !(path[0]==='operator-invitations'?validOperatorInvitation(path,value):path[2]==='support-access'?validSupportCommand(path[3],value):path[0]==='operators'?(path.length===1?validOperatorCreateCommand(value):path[2]==='capabilities'?validOperatorCapabilitiesCommand(value):validOperatorStatusCommand(value)):path[0]==='operations'?validNotificationCommand(value):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
+        !(path[0]==='roles'?validPlatformRole(value):path[0]==='operator-invitations'?validOperatorInvitation(path,value):path[2]==='support-access'?validSupportCommand(path[3],value):path[0]==='operators'?(path.length===1?validOperatorCreateCommand(value):path[2]==='capabilities'?validOperatorCapabilitiesCommand(value):validOperatorStatusCommand(value)):path[0]==='operations'?validNotificationCommand(value):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
           ? validBillingBody(path, value)
           : path[0] === "plans" || path[2] === "subscription"
             ? validCommercialBody(path, value)
