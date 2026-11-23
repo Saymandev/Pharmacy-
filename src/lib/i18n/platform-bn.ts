@@ -1,5 +1,6 @@
 export const platformBangla:Record<string,string>={
 "View your operator permissions":"আপনার অপারেটর পারমিশন দেখুন",
+"Read access opens the notification queue. Scanning and retrying also require manage access and enabled platform writes.":"নোটিফিকেশন কিউ খুলতে রিড পারমিশন লাগবে। স্ক্যান বা রিট্রাই করতে ম্যানেজ পারমিশন ও প্ল্যাটফর্ম রাইট চালু থাকতে হবে।",
 "Viewing the catalog requires read access. Creating or publishing versions also requires manage access and enabled platform writes.":"ক্যাটালগ দেখতে রিড পারমিশন লাগবে। ভার্সন তৈরি বা পাবলিশ করতে ম্যানেজ পারমিশন ও প্ল্যাটফর্ম রাইট চালু থাকতে হবে।",
 "Granted":"অনুমতি আছে",
 "Platform writes enabled":"প্ল্যাটফর্ম রাইট চালু",

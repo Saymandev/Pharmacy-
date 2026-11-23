@@ -28,6 +28,10 @@ module.exports=function createFixture(){
   for(const width of [320,390,768,1024]){await page.setViewportSize({width,height:800});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Notification page overflow at ${width}px`);}
   await setPlatformLanguage(page,'bn');await page.getByRole('region',{name:'নোটিফিকেশন ও অপারেশনস'}).getByRole('heading',{name:'নোটিফিকেশন ও অপারেশনস'}).waitFor();await togglePlatformTheme(page);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await setPlatformLanguage(page,'en');recheckReadOnly();await nav.getByRole('button',{name:'Shops'}).click();await directoryAction(page,'Recheck access');await nav.getByRole('button',{name:'Notifications & operations'}).click();await panel.getByRole('heading',{name:'Notifications & operations'}).waitFor();assert.equal(await panel.getByRole('button',{name:'Generate reminders'}).count(),0);
+  await page.getByRole('button',{name:'Platform access',exact:true}).first().click();
+  const access=page.getByRole('region',{name:'Platform access',exact:true});
+  await access.getByRole('heading',{name:'Notifications & operations',exact:true}).waitFor();
+  await access.getByRole('listitem').filter({hasText:'platform:operations:manage'}).getByText('Access required',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);console.log('PASS notifications directory, failed retry, reminder scan, mobile 320px-1024px, Bengali dark mode and read-only access.');
  }
  return {caps,writeCaps,handle,verify};

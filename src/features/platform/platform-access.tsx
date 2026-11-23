@@ -7,6 +7,8 @@ import "./platform-access.css";
 
 const themes = ["platform:customization:read", "platform:customization:manage"] as const;
 
+const notifications = ["platform:operations:read", "platform:operations:manage"] as const;
+
 export function PlatformAccess({ session, writesEnabled, onRefresh }: {
   session: PlatformSession;
   writesEnabled: boolean;
@@ -33,6 +35,16 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
           </li>
         ))}</ul>
         <p>{t(writesEnabled ? "Platform writes enabled" : "Platform writes disabled")}</p>
+      </section>
+      <section className="platform-access-card">
+        <h3>{t("Notifications & operations")}</h3>
+        <p>{t("Read access opens the notification queue. Scanning and retrying also require manage access and enabled platform writes.")}</p>
+        <ul>{notifications.map(capability => (
+          <li key={capability}>
+            <code>{capability}</code>
+            <span>{t(granted.has(capability) ? "Granted" : "Access required")}</span>
+          </li>
+        ))}</ul>
       </section>
       <section className="platform-access-card">
         <h3>{t("Your operator permissions")}</h3>
