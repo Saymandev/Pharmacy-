@@ -28,7 +28,7 @@ export const interfaceBangla: Record<string, string> = {
   "Report": "রিপোর্ট",
   "Finance": "ফিন্যান্স",
   "Settings": "সেটিংস",
-  "Language": "ল্যাঙ্গুয়েজ",
+  "Language": "ভাষা",
   "Profile and preferences": "প্রোফাইল ও পছন্দের সেটিংস",
   "Toggle navigation": "সাইডবার খুলুন বা বন্ধ করুন",
   "Dismiss navigation": "সাইডবার বন্ধ করুন",

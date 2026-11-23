@@ -44,7 +44,7 @@ for(const file of walk("src").filter(f=>f.endsWith(".tsx"))){const ast=ts.create
  await page.getByRole("heading",{name:"আপনার ফার্মেসি ওয়ার্কস্পেস তৈরি করুন"}).waitFor();
  await page.getByRole("button",{name:"কন্টিনিউ",exact:true}).click();
  await page.getByRole("alert").filter({hasText:"ফার্মেসির নাম কমপক্ষে ৩ অক্ষরের হতে হবে।"}).waitFor();
- await page.getByRole("combobox",{name:"ল্যাঙ্গুয়েজ",exact:true}).selectOption("en");
+ await page.getByRole("combobox",{name:"ভাষা",exact:true}).selectOption("en");
  await page.getByRole("heading",{name:"Create your pharmacy workspace"}).waitFor();
  await page.reload();
  await page.getByRole("heading",{name:"Create your pharmacy workspace"}).waitFor();
