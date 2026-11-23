@@ -74,3 +74,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+.platform-shell .addon-catalog {
+  margin-top: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.addon-catalog > header, .addon-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.platform-shell .addon-catalog > header h3 { margin: 0; }
+.addon-status-filter { width: max-content; margin: 12px 0; font-size: 13px; }
+.addon-status-filter select {
+  padding: 0 10px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.platform-shell .addon-catalog .action-menu-trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.addon-catalog .billing-records details { padding: 6px 8px; margin: 6px 0; }
+.addon-catalog .billing-records details p { margin: 4px 0; }
+.addon-catalog dialog input:not([type=checkbox]) { min-height: 40px; }
+@media (max-width: 600px) {
+  .platform-shell .addon-catalog .action-menu-trigger, .addon-status-filter select,
+  .addon-catalog dialog input:not([type=checkbox]) { min-height: 44px; }
+}
+.platform-shell .addon-catalog .billing-records > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 10px 12px;
+}
+.addon-catalog .billing-records > li > :is(strong, p, details) { grid-column: 1; }
+.addon-catalog .billing-records > li > p { margin: 0; font-size: 12px; }
+.addon-catalog .billing-records > li > .action-menu { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+.addon-catalog .addon-editor-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.addon-editor-fields > :is(.addon-feature-list, .platform-shop-picker) { grid-column: 1 / -1; }
+@media (max-width: 650px) {
+  .addon-catalog .addon-editor-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .addon-catalog .addon-editor-fields { grid-template-columns: 1fr; }
+  .addon-catalog > header .shops-primary-action { min-height: 44px; }
+}

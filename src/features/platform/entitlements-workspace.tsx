@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/i18n/language-provider";
 import { sessionBoundary } from "@/lib/api/session-boundary";
 import { createCommercialClient } from "./commercial-client";
 import { PlatformError } from "./platform-client";
+import { validPlatformPage } from "./platform-policy";
 import {
   commercialFeatures,
   validPlanConfig,
@@ -20,6 +21,9 @@ type Version = {
   status: string;
   config: PlanConfig;
 };
+import { ActionMenu } from "@/components/ui/action-menu";
+import { ShopAudiencePicker } from "./shop-audience-picker";
+
 type Grant = {
   id: string;
   targetTenantId: string;
@@ -69,11 +73,13 @@ export function validEffective(v: unknown, target: string): v is Effective {
 }
 export function EntitlementsWorkspace({
   target,
+  canReadShops = false,
   canManage,
   blocked,
   onLock,
 }: {
-  target: string;
+  target?: string;
+  canReadShops?: boolean;
   canManage: boolean;
   blocked: boolean;
   onLock: (v: boolean) => void;
@@ -92,7 +98,7 @@ export function EntitlementsWorkspace({
     name: "",
     currency: "BDT",
     price: "0.00",
-    audience: { kind: "DEDICATED", tenantIds: [target] },
+    audience: { kind: "PUBLIC", tenantIds: [] },
     term: { kind: "MONTHLY", days: null },
     trialDays: 0,
     graceDays: 0,
@@ -115,6 +121,24 @@ export function EntitlementsWorkspace({
     [uncertain, setUncertain] = useState(false),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [catalogStatus, setCatalogStatus] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [statusVersion, setStatusVersion] = useState<Version | null>(null);
+  const editorDialog = useRef<HTMLDialogElement>(null);
+  const statusDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = editorDialog.current;
+    if (editorOpen) dialog?.showModal();
+    return () => dialog?.close();
+  }, [editorOpen]);
+  useEffect(() => {
+    const dialog = statusDialog.current;
+    if (statusVersion) dialog?.showModal();
+    return () => dialog?.close();
+  }, [statusVersion]);
   const locked = busy || uncertain,
     ready =
       canManage && !blocked && !locked && confirm && reason.trim().length >= 5;
@@ -131,50 +155,66 @@ export function EntitlementsWorkspace({
     const c = client.current;
     if (!c) return;
     let current = true;
+    const query = new URLSearchParams({
+      page: String(page),
+      ...(target ? { targetTenantId: target, status: "PUBLISHED" } : catalogStatus ? { status: catalogStatus } : {}),
+    });
     Promise.all([
-      c.request<Version[]>("addons"),
-      c.request<{
+      c.request<unknown>("addons?" + query),
+      target ? c.request<{
         targetTenantId: string;
         effective: unknown;
         grants: Grant[];
-      }>("shops/" + target + "/entitlements"),
+      }>("shops/" + target + "/entitlements") : Promise.resolve(null),
     ])
       .then(([list, shop]) => {
         if (!current) return;
         if (
-          !Array.isArray(list) ||
-          list.length > 100 ||
-          list.some(
-            (v) =>
-              !v ||
-              typeof v.id !== "string" ||
-              !["DRAFT", "PUBLISHED", "RETIRED"].includes(v.status) ||
-              !validPlanConfig(v.config),
-          ) ||
-          shop.targetTenantId !== target ||
-          !validEffective(shop.effective, target) ||
-          !Array.isArray(shop.grants) ||
-          shop.grants.some(
-            (g) => g.targetTenantId !== target || !validPlanConfig(g.snapshot),
-          )
+          !validPlatformPage(list, page, (value): value is Version => {
+            if (!value || typeof value !== "object") return false;
+            const version = value as Version;
+            return typeof version.id === "string" &&
+              typeof version.addonKey === "string" &&
+              Number.isSafeInteger(version.version) && Number.isSafeInteger(version.revision) &&
+              ["DRAFT", "PUBLISHED", "RETIRED"].includes(version.status) &&
+              validPlanConfig(version.config);
+          }) ||
+          (target && (!shop || shop.targetTenantId !== target ||
+            !validEffective(shop.effective, target) ||
+            !Array.isArray(shop.grants) ||
+            shop.grants.some(g => g.targetTenantId !== target || !validPlanConfig(g.snapshot))))
+
         )
           throw Error("Entitlement data could not be verified.");
-        setVersions(list);
-        setGrants(shop.grants);
-        setCheckedAt(Date.now());
-        setEffective(shop.effective);
+        const last = Math.max(1, list.pagination.totalPages);
+        if (page > last) {
+          setPage(last);
+          return;
+        }
+        setTotalPages(last);
+        setVersions(list.data);
+        if (target && shop && validEffective(shop.effective, target)) {
+          setGrants(shop.grants);
+          setCheckedAt(Date.now());
+          setEffective(shop.effective);
+        }
+        setLoaded(true);
         setError("");
       })
       .catch((e) => {
         if (current) {
+          setVersions([]);
+          setSelected("");
+          setGrants([]);
           setEffective(null);
+          setLoaded(true);
           setError(e.message);
         }
       });
     return () => {
       current = false;
     };
-  }, [target, revision]);
+  }, [target, revision, page, catalogStatus]);
   async function perform(path: string, method: string, body: unknown) {
     if (
       guard.current ||
@@ -207,6 +247,8 @@ export function EntitlementsWorkspace({
       setUncertain(false);
       onLock(false);
       setEditing(null);
+      setEditorOpen(false);
+      setStatusVersion(null);
       setConfirm(false);
       setRevision((v) => v + 1);
     } catch (e) {
@@ -223,8 +265,10 @@ export function EntitlementsWorkspace({
   }
   function save(e: FormEvent) {
     e.preventDefault();
-    if (!validPlanConfig(config) || config.trialDays || config.graceDays)
+    if (!validPlanConfig(config) || config.trialDays || config.graceDays) {
+      setError("Check the audience, term, features and limits.");
       return;
+    }
     void perform(
       editing ? "addons/" + editing.id : "addons",
       editing ? "PATCH" : "POST",
@@ -239,18 +283,69 @@ export function EntitlementsWorkspace({
     (v) =>
       v.status === "PUBLISHED" &&
       (v.config.audience.kind === "PUBLIC" ||
-        v.config.audience.tenantIds.includes(target)),
+        !!target && v.config.audience.tenantIds.includes(target)),
   );
+  function editVersion(version?: Version, clone = false) {
+    setEditing(clone ? null : version ?? null);
+    setConfig(version ? structuredClone(version.config) : initial);
+    setAddonKey(version?.addonKey ?? "");
+    setError("");
+    setReason("");
+    setConfirm(false);
+    setEditorOpen(true);
+  }
+
+  function goToPage(next: number) {
+    setLoaded(false);
+    setSelected("");
+    setVersions([]);
+    setPage(next);
+  }
+  const pageControls = totalPages > 1 && <nav className="addon-pages" aria-label={t("Add-on pages")}>
+    <button type="button" disabled={locked || blocked || !loaded || page === 1} onClick={() => goToPage(page - 1)}>{t("Previous")}</button>
+    <span>{page} / {totalPages}</span>
+    <button type="button" disabled={locked || blocked || !loaded || page === totalPages} onClick={() => goToPage(page + 1)}>{t("Next")}</button>
+  </nav>;
+
+  const retry = uncertain && (
+    <button type="button" disabled={busy} onClick={() => {
+      const pending = attempt.current;
+      if (pending) void perform(pending.path, pending.method, pending.body);
+    }}>{t("Retry same request")}</button>
+  );
+  const reasonFields = (
+    <fieldset disabled={locked || blocked}>
+      <label>{t("Add-on change reason")}
+        <textarea minLength={5} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />
+      </label>
+      <label className="platform-checkbox">
+        <input type="checkbox" checked={confirm} onChange={event => setConfirm(event.target.checked)} />
+        <span>{t(target ? "I confirm this add-on agreement and selected shop." : "I confirm this add-on agreement.")}</span>
+      </label>
+    </fieldset>
+  );
+
   return (
     <section
-      className="platform-entitlements"
-      aria-label={t("Features and capacity")}
+      className={target ? "platform-entitlements" : "platform-entitlements addon-catalog"}
+      aria-label={t(target ? "Features and capacity" : "Add-on catalog")}
     >
-      <h3>{t("Features and capacity")}</h3>
-      {error && <p role="alert">{t(error)}</p>}
-      {!effective ? (
-        <DataSkeleton rows={3} />
-      ) : (
+      <header className="plan-catalog-header">
+        <h3>{t(target ? "Features and capacity" : "Add-on catalog")}</h3>
+        {!target && canManage && <button type="button" className="shops-primary-action" disabled={blocked || locked} onClick={() => editVersion()}>{t("Create add-on draft")}</button>}
+      </header>
+      {!target && <label className="addon-status-filter">{t("Status")}
+        <select aria-label={t("Status")} value={catalogStatus} disabled={blocked || locked} onChange={event => {
+          setCatalogStatus(event.target.value);
+          goToPage(1);
+        }}>
+          <option value="">{t("All statuses")}</option>
+          {["DRAFT", "PUBLISHED", "RETIRED"].map(status => <option value={status} key={status}>{t(status)}</option>)}
+        </select>
+      </label>}
+      {error && !editorOpen && !statusVersion && <p role="alert">{t(error)} <button type="button" disabled={locked} onClick={() => setRevision(value => value + 1)}>{t("Retry access")}</button></p>}
+      {!loaded && <DataSkeleton rows={3} />}
+      {effective && (
         <>
           <p>{t(effective.state)}</p>
           <dl className="entitlement-usage">
@@ -287,40 +382,23 @@ export function EntitlementsWorkspace({
           </p>
         </>
       )}
-      {canManage && (
-        <>
-          <fieldset disabled={locked || blocked}>
-            <label>
-              {t("Add-on change reason")}
-              <textarea
-                minLength={5}
-                maxLength={1000}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            <label className="platform-checkbox">
-              <input
-                type="checkbox"
-                checked={confirm}
-                onChange={(e) => setConfirm(e.target.checked)}
-              />
-              <span>
-                {t("I confirm this add-on agreement and selected shop.")}
-              </span>
-            </label>
-          </fieldset>
-          <details>
-            <summary>{t("Build an add-on version")}</summary>
+      {target && canManage && reasonFields}
+      {canManage && !target && editorOpen && (
+        <dialog ref={editorDialog} className="platform-confirm commercial-editor-dialog" aria-label={t(editing ? "Edit draft" : "Create add-on draft")} onCancel={event => {
+          event.preventDefault();
+          if (!locked) setEditorOpen(false);
+        }}>
+          <h3>{t(editing ? "Edit draft" : "Create add-on draft")}</h3>
+          {error && <p role="alert">{t(error)}</p>}
             <form onSubmit={save}>
-              <fieldset disabled={locked || blocked}>
+              <fieldset className="addon-editor-fields" disabled={locked || blocked}>
                 <label>
                   {t("Add-on key")}
                   <input
                     required
                     disabled={!!editing}
                     value={addonKey}
-                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    pattern="[a-z0-9]+(\x2d[a-z0-9]+)*"
                     maxLength={80}
                     onChange={(e) => setAddonKey(e.target.value)}
                   />
@@ -350,6 +428,7 @@ export function EntitlementsWorkspace({
                 <label>
                   {t("Audience")}
                   <Select
+                    aria-label={t("Audience")}
                     value={config.audience.kind}
                     onChange={(e) =>
                       setConfig((c) => ({
@@ -357,16 +436,21 @@ export function EntitlementsWorkspace({
                         audience:
                           e.target.value === "PUBLIC"
                             ? { kind: "PUBLIC", tenantIds: [] }
-                            : { kind: "DEDICATED", tenantIds: [target] },
+                            : { kind: "DEDICATED", tenantIds: [] },
                       }))
                     }
                   >
                     <option value="DEDICATED">
-                      {t("Dedicated to this shop")}
+                      {t("DEDICATED")}
                     </option>
                     <option value="PUBLIC">{t("Public")}</option>
                   </Select>
                 </label>
+                {config.audience.kind === "DEDICATED" && (
+                  <ShopAudiencePicker allowed={canReadShops} value={config.audience.tenantIds} onChange={ids => {
+                    setConfig(previous => ({ ...previous, audience: { kind: "DEDICATED", tenantIds: ids } }));
+                  }} />
+                )}
                 <label>
                   {t("Term")}
                   <Select
@@ -471,80 +555,61 @@ export function EntitlementsWorkspace({
                   </div>
                 ))}
               </fieldset>
-              <button type="submit" disabled={!ready}>
-                {t(editing ? "Save add-on draft" : "Create add-on draft")}
-              </button>
+              {reasonFields}
+              <footer>
+                <button type="button" disabled={locked} onClick={() => setEditorOpen(false)}>{t("Close")}</button>
+                {uncertain ? retry : <button type="submit" disabled={!ready}>{t("Save add-on draft")}</button>}
+              </footer>
             </form>
-          </details>
-        </>
+        </dialog>
       )}
-      <ul className="billing-records">
-        {versions.map((v) => (
-          <li key={v.id}>
-            <strong>
-              {v.config.name} · {v.version}
-            </strong>
-            <p>
-              {t(v.status)} · BDT {v.config.price} · {t(v.config.audience.kind)}
-            </p>
-            {canManage && (
-              <div className="billing-toolbar">
-                <button
-                  disabled={locked || blocked}
-                  onClick={() => {
-                    setEditing(null);
-                    setConfig(v.config);
-                    setAddonKey(v.addonKey);
-                  }}
-                >
-                  {t("Clone as new version")}
-                </button>
-                {v.status === "DRAFT" && (
-                  <>
-                    <button
-                      disabled={locked || blocked}
-                      onClick={() => {
-                        setEditing(v);
-                        setConfig(v.config);
-                        setAddonKey(v.addonKey);
-                      }}
-                    >
-                      {t("Edit draft")}
-                    </button>
-                    <button
-                      disabled={!ready}
-                      onClick={() =>
-                        void perform("addons/" + v.id + "/status", "POST", {
-                          revision: v.revision,
-                          status: "PUBLISHED",
-                          reason: reason.trim(),
-                        })
-                      }
-                    >
-                      {t("Publish version")}
-                    </button>
-                  </>
-                )}
-                {v.status === "PUBLISHED" && (
-                  <button
-                    disabled={!ready}
-                    onClick={() =>
-                      void perform("addons/" + v.id + "/status", "POST", {
-                        revision: v.revision,
-                        status: "RETIRED",
-                        reason: reason.trim(),
-                      })
-                    }
-                  >
-                    {t("Retire version")}
-                  </button>
-                )}
-              </div>
-            )}
+      {!target && loaded && !error && !versions.length && <p>{t("No add-on versions yet.")}</p>}
+      {!target && <ul className="billing-records">
+        {versions.map(version => (
+          <li key={version.id}>
+            <strong>{version.config.name} · v{version.version}</strong>
+            <p>{t(version.status)} · BDT {version.config.price} · {t(version.config.audience.kind)}</p>
+            <details><summary>{t("Preview agreed terms")}</summary>
+              <p>{t("Term")}: {t(version.config.term.kind)}{version.config.term.days !== null && ` · ${version.config.term.days} ${t("Term days")}`}</p>
+              <p>{t("Enabled modules")}: {commercialFeatures.filter(key => version.config.features[key]).map(key => t(key)).join(", ") || t("None")}</p>
+              <p>{t("Extra branches")}: {version.config.limits.branches ?? t("Unlimited")} · {t("Extra team seats")}: {version.config.limits.seats ?? t("Unlimited")} · {t("Extra storage bytes")}: {version.config.limits.storageBytes ?? t("Unlimited")}</p>
+              {version.config.audience.kind === "DEDICATED" && <p>{t("Eligible shops")}: {version.config.audience.tenantIds.length}</p>}
+            </details>
+            {canManage && <ActionMenu label={`${t("Actions")}: ${version.config.name} · v${version.version}`} disabled={blocked || locked} items={[
+              { label: t("Clone as new version"), onSelect: () => editVersion(version, true) },
+              ...(version.status === "DRAFT" ? [{ label: t("Edit draft"), onSelect: () => editVersion(version) }] : []),
+              ...(version.status === "RETIRED" ? [] : [{
+                label: t(version.status === "DRAFT" ? "Publish version" : "Retire version"),
+                onSelect: () => {
+                  setError("");
+                  setReason("");
+                  setConfirm(false);
+                  setStatusVersion(version);
+                },
+              }]),
+            ]} />}
           </li>
         ))}
-      </ul>
-      {canManage && (
+      </ul>}
+      {!target && pageControls}
+      {statusVersion && <dialog ref={statusDialog} className="platform-confirm" aria-label={t(statusVersion.status === "DRAFT" ? "Publish version" : "Retire version")} onCancel={event => {
+        event.preventDefault();
+        if (!locked) setStatusVersion(null);
+      }}>
+        <h3>{t(statusVersion.status === "DRAFT" ? "Publish version" : "Retire version")}</h3>
+        <p>{statusVersion.config.name} · v{statusVersion.version} · BDT {statusVersion.config.price}</p>
+        {error && <p role="alert">{t(error)}</p>}
+        {reasonFields}
+        <footer>
+          <button type="button" disabled={locked} onClick={() => setStatusVersion(null)}>{t("Cancel")}</button>
+          {uncertain ? retry : <button type="button" disabled={!ready} onClick={() => void perform("addons/" + statusVersion.id + "/status", "POST", {
+            revision: statusVersion.revision,
+            status: statusVersion.status === "DRAFT" ? "PUBLISHED" : "RETIRED",
+            reason: reason.trim(),
+          })}>{t("Confirm")}</button>}
+        </footer>
+      </dialog>}
+      {target && canManage && (
         <fieldset disabled={locked || blocked}>
           <label>
             {t("Eligible add-on")}
@@ -560,6 +625,7 @@ export function EntitlementsWorkspace({
               ))}
             </Select>
           </label>
+          {pageControls}
           <button
             disabled={!ready || !selected}
             onClick={() =>
@@ -613,17 +679,7 @@ export function EntitlementsWorkspace({
           </li>
         ))}
       </ul>
-      {uncertain && (
-        <button
-          disabled={busy}
-          onClick={() => {
-            const a = attempt.current;
-            if (a) void perform(a.path, a.method, a.body);
-          }}
-        >
-          {t("Retry same request")}
-        </button>
-      )}
+      {target && retry}
     </section>
   );
 }
