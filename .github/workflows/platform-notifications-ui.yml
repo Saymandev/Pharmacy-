@@ -1,0 +1,40 @@
+name: Platform notifications UI smoke
+
+on:
+  pull_request:
+    paths:
+      - 'src/features/platform/platform-notifications.*'
+      - 'src/features/platform/platform-panel.tsx'
+      - 'src/features/platform/platform-policy.ts'
+      - 'src/lib/server/platform-policy.ts'
+      - 'src/app/api/backend/platform/**'
+      - 'tests/platform-admin.browser.cjs'
+      - 'tests/platform-admin.test.mjs'
+      - 'tests/platform-notifications.fixture.cjs'
+      - 'tests/run-platform-notifications-browser.cjs'
+      - '.github/workflows/platform-notifications-ui.yml'
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notifications-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Check platform access and notification contracts
+        run: node --test tests/platform-admin.test.mjs
+      - name: Build production frontend
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify notification operations on actual Next BFF
+        run: NEXT_BROWSER_MODE=start node tests/run-platform-notifications-browser.cjs
