@@ -54,6 +54,7 @@ export const platformBangla:Record<string,string>={
 "Request filters":"রিকোয়েস্ট ফিল্টার",
 "Request status":"রিকোয়েস্ট স্ট্যাটাস",
 "Request type":"রিকোয়েস্ট টাইপ",
+"Review shop billing":"শপের বিলিং দেখুন",
 "All statuses":"সব স্ট্যাটাস",
 "All request types":"সব রিকোয়েস্ট টাইপ",
 "Request status shortcuts":"রিকোয়েস্ট স্ট্যাটাস শর্টকাট",

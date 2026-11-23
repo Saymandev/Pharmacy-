@@ -620,12 +620,14 @@ export function ShopSubscription({
   target,
   canManage,
   canReadPlans,
+  onOpenBilling,
   onLock,
   blocked = false,
 }: {
   target: string;
   canManage: boolean;
   canReadPlans: boolean;
+  onOpenBilling?: () => void;
   blocked?: boolean;
   onLock: Lock;
 }) {
@@ -778,6 +780,15 @@ export function ShopSubscription({
                   BDT {subscription.snapshot.price} /{" "}
                   {t(subscription.snapshot.term.kind)}
                 </p>
+                <details>
+                  <summary>{t("Preview agreed terms")}</summary>
+                  <PlanTerms config={subscription.snapshot} />
+                </details>
+                {onOpenBilling && (
+                  <button type="button" disabled={c.disabled} onClick={onOpenBilling}>
+                    {t("Review shop billing")}
+                  </button>
+                )}
                 <dl>
                   <dt>{t("Period start")}</dt>
                   <dd>
