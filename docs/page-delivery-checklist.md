@@ -22,8 +22,31 @@ User deployment and hosted verification are separate from local fixture evidence
 | 6 | Add-ons & usage | Dedicated catalog/version workflow, shop grant/usage/limit detail and safe actions | Locally verified; hosted UAT pending — [evidence](addons-page-verification.md) |
 | 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Locally verified; hosted UAT pending — [evidence](themes-page-verification.md) |
 | 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Locally verified; hosted UAT pending — [evidence](security-page-verification.md) |
-| 9 | Platform access & support | Operator/capability lifecycle; timed, revocable and audited support grants | In progress. Operators can inspect and recheck their permissions, including explicit Notifications read/manage status. The Chromium/Next BFF Notifications fixture verifies read-only queue access and missing manage status. The read-only operator directory lists operator IDs, access status and capabilities behind `platform:operators:read`. Scoped operator disable/re-enable uses a reason, fresh directory version, exact retry and atomic audit. Scoped permission editing shares the version and replay guards and records before/after permissions. Operators can delegate only capabilities they hold, excluding operator management. Authorized managers can add a scoped operator using an existing verified SaaS username and an audited permission selection. Shop detail includes timed and revocable read-only setup diagnostics with shop/operator binding and grant/view/revoke audits. Hosted operator management and support access UAT are pending. |
+| 9 | Platform access & support | Operator/capability lifecycle; platform user invitations and named roles; Global Super Admin lifecycle; timed, revocable and audited support grants | In progress. Operators can inspect and recheck their permissions, including explicit Notifications read/manage status. The Chromium/Next BFF Notifications fixture verifies read-only queue access and missing manage status. The read-only operator directory lists operator IDs, access status and capabilities behind `platform:operators:read`. Scoped operator disable/re-enable uses a reason, fresh directory version, exact retry and atomic audit. Scoped permission editing shares the version and replay guards and records before/after permissions. Operators can delegate only capabilities they hold, excluding operator management. Authorized managers can add a scoped operator using an existing verified SaaS username and an audited permission selection. Shop detail includes timed and revocable read-only setup diagnostics with shop/operator binding and grant/view/revoke audits. Platform user invitations, reusable roles and Global Super Admin appointment remain open. Hosted operator management and support access UAT are pending. |
 | 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Reminder outbox and operations UI integrated and locally tested. Hosted queue read access has been observed. The UI reports whether automatic email delivery is enabled. Hosted email delivery, billing notice expansion and full expiry lifecycle verification remain open. |
+
+### Platform user and role management
+
+Complete the existing Platform access work package with these acceptance checks:
+
+- **Invite platform user** from Super Admin using name, email and role. Support
+  existing verified identities and verified signup with user-set credentials.
+  Track pending delivery, resend, expiry, revoke and acceptance. Bind acceptance
+  to the intended email, apply the current authorized role exactly once, and
+  audit the invitation and resulting access.
+- **Create reusable platform roles**, assign, edit and retire them from Platform
+  access. Show effective permissions. Recheck delegation on the server and
+  propagate changes or revocation to existing access and in-flight invitations.
+  Preserve scoped operator grants during rollout and prevent cross-tenant access.
+- **Global Super Admin** is an explicit platform role with a separate, audited
+  appointment flow. Protect the last active administrator. Reconcile verified
+  existing administrators safely and do not infer global authority from a shop
+  role label or automatically upgrade scoped operators. New platform features
+  must not require per-user SQL grants for this role.
+- Complete local API, database and browser checks before reporting code done.
+  Track hosted UAT separately. Deliver alongside billing notices, expiry
+  enforcement, owner self-service transfer and invitation work before moving to
+  the Shop Dashboard page sequence.
 
 Provider-specific automatic payment work requires an identified provider and
 merchant configuration. Do not invent that configuration or represent the
