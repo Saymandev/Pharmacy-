@@ -5,10 +5,14 @@ module.exports=function createFixture(){
  const now='2026-11-23T12:00:00.000Z';
  const record=(id,name,status,stage)=>({id,targetTenantId:id,targetTenant:{name},stage,status,attempts:status==='FAILED'?5:status==='SENT'?1:0,scheduledAt:now,nextAttemptAt:now,lastFailure:status==='FAILED'?'DELIVERY_UNCONFIRMED':null,sentAt:status==='SENT'?now:null,createdAt:now});
  const items=[record('99999999-9999-4999-8999-999999999999','Main Pharmacy','FAILED','RENEWAL_1D'),record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Pharmacy','SENT','TRIAL_7D'),record('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Third Pharmacy','RETRY','GRACE_1D')];
- const caps=['platform:operations:read'],writeCaps=['platform:operations:manage'];
+ const caps=['platform:operations:read','platform:operators:read'],writeCaps=['platform:operations:manage'];
  function handle(req,res,url,body){
-  if(!url.pathname.includes('/operations/notifications'))return false;
   const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));return true;};
+  if(url.pathname.endsWith('/operators')&&req.method==='GET'){
+   const first=url.searchParams.get('page')==='1';
+   return send(200,{items:[{id:first?'operator':'second-operator',status:first?'ACTIVE':'DISABLED',identityActive:first,capabilities:first?caps:[]}],hasNext:first});
+  }
+  if(!url.pathname.includes('/operations/notifications'))return false;
   const path=url.pathname,method=req.method;
   if(path.endsWith('/scan')&&method==='POST'){if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');items.unshift(record('cccccccc-cccc-4ccc-8ccc-cccccccccccc','New Pharmacy','PENDING','RENEWAL_7D'));return send(200,{created:1,eligible:1,missingContact:0});}
   if(path.endsWith('/retry')&&method==='POST'){const row=items.find(r=>path.includes('/'+r.id+'/'));if(!row||row.status!=='FAILED')return send(409,null,'Only failed deliveries can be retried');if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');row.status='RETRY';row.attempts=0;row.lastFailure=null;return send(200,{id:row.id,status:'RETRY'});}
@@ -32,6 +36,12 @@ module.exports=function createFixture(){
   const access=page.getByRole('region',{name:'Platform access',exact:true});
   await access.getByRole('heading',{name:'Notifications & operations',exact:true}).waitFor();
   await access.getByRole('listitem').filter({hasText:'platform:operations:manage'}).getByText('Access required',{exact:true}).waitFor();
+  const operators=access.getByRole('region',{name:'Platform operators',exact:true});
+  await operators.getByText('Your account',{exact:true}).waitFor();
+  await operators.getByRole('button',{name:'Next',exact:true}).click();
+  await operators.getByText('second-operator',{exact:true}).waitFor();
+  await operators.getByRole('button',{name:'Previous',exact:true}).click();
+  await operators.getByText('Your account',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);console.log('PASS notifications directory, failed retry, reminder scan, mobile 320px-1024px, Bengali dark mode and read-only access.');
  }
  return {caps,writeCaps,handle,verify};

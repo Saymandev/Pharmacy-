@@ -23,3 +23,10 @@
 @media (max-width: 600px) {
   .platform-access > header button { min-height: 44px; }
 }
+
+.platform-operator-pagination { display: flex; gap: 8px; margin-top: 12px; }
+.platform-operator-pagination button { min-height: 40px; }
+.platform-access-card details summary { cursor: pointer; }
+@media (max-width: 600px) {
+  .platform-operator-pagination button { min-height: 44px; }
+}
