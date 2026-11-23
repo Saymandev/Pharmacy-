@@ -1,0 +1,37 @@
+.platform-panel.owner-transfer-page {
+  max-width: 620px;
+  margin: 0 auto;
+  padding-top: 24px;
+}
+.owner-transfer-page .platform-top {
+  align-items: center;
+  flex-direction: row;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+.owner-transfer-page .platform-top h1 {
+  font-size: clamp(21px, 4vw, 27px);
+}
+.owner-transfer-page .platform-top a {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.owner-transfer-page .owner-consent :is(p, strong) {
+  overflow-wrap: anywhere;
+}
+.owner-transfer-page .owner-consent .platform-checkbox {
+  align-items: center;
+  margin-block: 12px;
+}
+.owner-transfer-page button {
+  margin: 8px 8px 0 0;
+}
+.owner-transfer-page button[type="submit"], .owner-transfer-page .transfer-primary {
+  background: var(--brand);
+  color: var(--canvas);
+}
+@media (max-width: 760px) {
+  .platform-panel.owner-transfer-page { padding-top: 14px; }
+  .owner-transfer-page button, .owner-transfer-page input:not([type="checkbox"]) { min-height: 44px; }
+}

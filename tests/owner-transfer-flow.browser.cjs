@@ -25,6 +25,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
 (async () => {
   let app, browser, logs = '', state = null, proof = false, executionCount = 0;
   const consents = new Map(), traffic = [], errors = [];
+  let selfService = null;
   const upstream = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://upstream');
     const actor = tokens[(req.headers.authorization || '').replace(/^Bearer /, '')];
@@ -39,6 +40,18 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ success: status < 400, data, message }));
     };
+    if (url.pathname.startsWith('/api/v1/auth/owner-self-service/')) {
+      if (!['owner-current', 'owner-proposed'].includes(actor)) return send(404, null, 'Transfer not found.');
+      const [, , , , , tenantId, id] = url.pathname.split('/');
+      if (tenantId !== shop.id) return send(404, null, 'Transfer not found.');
+      if (body.action === 'issue' && actor === 'owner-current') {
+        selfService ??= {requestId:id, tenantId, shopName:shop.name, recipientEmail:body.email, expiresAt, acceptedAt:null, cancelledAt:null, executedAt:null};
+      }
+      if (selfService?.requestId !== id) return send(404, null, 'Transfer not found.');
+      if (body.action === 'accept' && actor === 'owner-proposed' && body.consent === true) selfService.acceptedAt ??= new Date().toISOString();
+      if (body.action === 'confirm' && actor === 'owner-current' && selfService.acceptedAt && body.currentPassword === 'owner-test-password') selfService.executedAt ??= new Date().toISOString();
+      return send(200, {...selfService, viewer:actor === 'owner-current' ? 'ISSUER' : 'RECIPIENT'});
+    }
     const platform = url.pathname.startsWith('/api/v1/platform/');
     if (!actor) return send(401, null, 'Sign in');
     if (platform && !actor.startsWith('operator-')) return send(403, null, 'Platform operator required');
@@ -190,6 +203,42 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     assert.equal(state.status, 'EXECUTED');
     assert.equal(traffic.filter(entry => entry.path.endsWith('/password-confirm')).every(entry => entry.actor !== 'operator-a' && entry.actor !== 'operator-b'), true);
     assert.ok(traffic.filter(entry => entry.path.endsWith('/execute')).every(entry => JSON.stringify(entry.body) === '{"confirm":true}'));
+    const issuer = await current.newPage(); capture(issuer);
+    await issuer.goto(base + '/owner-self-service?shop=' + shop.id);
+    await issuer.getByLabel('Recipient email').fill('recipient@example.test');
+    await issuer.getByRole('button', {name:'Create transfer invitation'}).click();
+    await issuer.getByText('Awaiting recipient consent', {exact:true}).waitFor();
+    const invitation = issuer.url();
+    assert.ok(invitation.includes('request='));
+    const outsider = await creator.newPage(); capture(outsider);
+    await outsider.goto(invitation);
+    await outsider.getByRole('alert').filter({hasText:'Transfer not found.'}).waitFor();
+    const receiver = await proposed.newPage(); capture(receiver);
+    await receiver.setViewportSize({width:390,height:844});
+    await receiver.goto(invitation);
+    await receiver.getByText('Awaiting recipient consent', {exact:true}).waitFor();
+    await receiver.getByRole('checkbox').check();
+    await receiver.getByRole('button', {name:'Accept ownership invitation'}).click();
+    await receiver.getByText('Recipient accepted', {exact:true}).waitFor();
+    await issuer.getByRole('button', {name:'Check transfer status'}).click();
+    await issuer.getByLabel('Current password').fill('owner-test-password');
+    await issuer.getByRole('button', {name:'Confirm ownership transfer'}).click();
+    await issuer.getByText('Transfer complete', {exact:true}).waitFor();
+    await receiver.getByRole('button', {name:'Check transfer status'}).click();
+    await receiver.getByText('Transfer complete', {exact:true}).waitFor();
+    await receiver.screenshot({path:'/workspace/outputs/owner-self-service-mobile.png'});
+    await receiver.addInitScript(() => {
+      localStorage.setItem('pharmacy.language', 'bn');
+      localStorage.setItem('pharmacy.theme', 'dark');
+    });
+    await receiver.setViewportSize({width:320,height:720});
+    await receiver.reload();
+    await receiver.getByRole('heading', {name:'শপ ওনার ট্রান্সফার'}).waitFor();
+    await receiver.getByText('ওনার ট্রান্সফার হয়েছে', {exact:true}).waitFor();
+    assert.equal(await receiver.locator('html').getAttribute('data-theme'),'dark');
+    assert.equal(await receiver.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+    await receiver.screenshot({path:'/workspace/outputs/owner-self-service-bn-dark.png'});
+    assert.equal(traffic.filter(entry=>entry.path.includes('/owner-self-service/') && entry.body?.action==='confirm').length,1);
     assert.deepEqual(errors, []);
     console.log('PASS four-account desktop flow: creator proposes, both owners consent, current owner confirms password, creator blocked, independent operator finalizes through real Next UI/BFF.');
   } catch (err) { console.error(logs); throw err; }

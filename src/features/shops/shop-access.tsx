@@ -11,7 +11,7 @@ import { sessionBoundary } from "@/lib/api/session-boundary";
 import { type ShopPage,type ShopContext,type ShopMembership,preferredShopId,shopPreferenceKey,validShopContext,validShopPage } from "./shop-contract";
 import { TenantWorkspace } from './tenant-workspace';
 
-export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspaceEnabled?:boolean;writesEnabled?:boolean}){
+export function ShopAccess({workspaceEnabled=false,writesEnabled=false,ownerTransferEnabled=false}:{workspaceEnabled?:boolean;writesEnabled?:boolean;ownerTransferEnabled?:boolean}){
   const {status,user,logout}=useAuth(),{theme,setTheme}=useTheme(),{language,setLanguage,t}=useLanguage(),router=useRouter();
   const [items,setItems]=useState<ShopMembership[]>([]),[cursor,setCursor]=useState<string|null>(null);
   const [loading,setLoading]=useState(true),[error,setError]=useState(""),[pending,setPending]=useState("");
@@ -62,7 +62,7 @@ export function ShopAccess({workspaceEnabled=false,writesEnabled=false}:{workspa
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[status,loading,pending,error,selected,items,suggested,workspaceEnabled]);
   if(status!=='authenticated')return <SessionSkeleton>{t('Checking your session…')}</SessionSkeleton>;
-  if(selected&&workspaceEnabled)return <><TenantWorkspace key={`${selected.tenant.id}:${selected.membershipId}`} selected={selected} writesEnabled={writesEnabled} onSwitchShop={()=>setSwitching(true)}/>
+  if(selected&&workspaceEnabled)return <><TenantWorkspace ownerTransferEnabled={ownerTransferEnabled} key={`${selected.tenant.id}:${selected.membershipId}`} selected={selected} writesEnabled={writesEnabled} onSwitchShop={()=>setSwitching(true)}/>
     {switching&&<ShopSwitchDialog items={items} loading={loading} pending={pending} error={error} hasMore={!!cursor} selectedId={selected.tenant.id} suggested={suggested} onChoose={choose} onMore={()=>void load(cursor??undefined)} onRetry={()=>void load()} onClose={()=>setSwitching(false)}/>}
   </>;
   // A remembered, currently listed shop is verified before the full workspace
