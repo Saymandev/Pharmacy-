@@ -3,9 +3,10 @@ import { SessionSkeleton } from "@/components/ui/skeleton";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LockKeyhole, Pill, ShieldCheck, Sparkles } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Pill, ShieldCheck, Sparkles, Moon, Sun } from "lucide-react";
 import { api, ApiClientError } from "@/lib/api/client";
 import { useAuth } from "@/components/providers/auth-provider";
+import { useTheme } from "@/components/providers/theme-provider";
 import { useLanguage } from "@/lib/i18n/language-provider";
 import { workspaceEntry } from "@/lib/auth/workspace-entry";
 
@@ -13,6 +14,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { status, login, saasMode } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const { resolvedTheme, setTheme } = useTheme();
+  const themeLabel = t(resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -50,7 +53,7 @@ export default function LoginPage() {
       await login(usernameOrEmail.trim(), password);
       router.replace(workspaceEntry(saasMode?'true':'false'));
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : t("We couldn’t sign you in. Please try again."));
+      setError(caught instanceof ApiClientError ? caught.message : "We couldn’t sign you in. Please try again.");
       setSubmitting(false);
     }
   }
@@ -62,7 +65,7 @@ export default function LoginPage() {
       <section className="login-brand-panel">
         <a className="brand brand-on-dark" href="/login">
           <span className="brand-mark"><Pill size={21} strokeWidth={2.1} /></span>
-          <span className="brand-copy"><strong>Pharmacy</strong><small>CARE · CONTROL · CLARITY</small></span>
+          <span className="brand-copy"><strong>Pharmacy</strong><small>{t("CARE · CONTROL · CLARITY")}</small></span>
         </a>
         <div className="brand-story">
           <span className="story-kicker"><Sparkles size={14} /> {t("PHARMACY OPERATIONS, SIMPLIFIED")}</span>
@@ -70,12 +73,12 @@ export default function LoginPage() {
           <p>{t("A calm, clear workspace for the people who keep your pharmacy moving.")}</p>
           <div className="story-pills"><span><ShieldCheck size={15} /> {t("Role-based access")}</span><span><LockKeyhole size={15} /> {t("Secure sign-in")}</span></div>
         </div>
-        <div className="brand-panel-footer"><span>{t("Built for everyday pharmacy work")}</span><span>01 / 01</span></div>
+        <div className="brand-panel-footer"><span>{t("Built for everyday pharmacy work")}</span></div>
         <div className="brand-decoration brand-decoration-one" /><div className="brand-decoration brand-decoration-two" />
       </section>
 
       <section className="login-form-panel">
-        <div className="language-switcher login-language-switcher"><select aria-label={t("Language")} value={language} onChange={(event) => setLanguage(event.target.value as "en" | "bn")}><option value="en">English</option><option value="bn">বাংলা</option></select></div>
+        <div className="language-switcher login-language-switcher"><select aria-label={t("Language")} value={language} onChange={(event) => setLanguage(event.target.value as "en" | "bn")}><option value="en">English</option><option value="bn">বাংলা</option></select><button type="button" className="login-theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>{resolvedTheme === "dark" ? <Sun size={17} /> : <Moon size={17} />}</button></div>
         <div className="login-form-wrap">
           <span className="mobile-brand-mark"><Pill size={20} /></span>
           <p className="eyebrow">{t("WELCOME BACK")}</p>
@@ -93,7 +96,7 @@ export default function LoginPage() {
               required
               value={usernameOrEmail}
             />
-            <div className="password-label-row"><label htmlFor="password">{t("Password")}</label><span>{t("Contact your administrator if you need help")}</span></div>
+            <div className="password-label-row"><label htmlFor="password">{t("Password")}</label></div>
             <div className="password-field">
               <input
                 autoComplete="current-password"

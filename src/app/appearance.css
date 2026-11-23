@@ -85,3 +85,30 @@ html[data-theme="dark"] .login-form :is(input,.password-field) { background:var(
 .workspace-access-links { display:grid; gap:8px; margin-top:28px; border-top:1px solid var(--line); padding-top:20px; }
 .workspace-access-links h2 { font-size:13px; margin:0 0 7px; }
 .workspace-access-links a { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px; border:1px solid var(--line); border-radius:9px; font-size:13px; }
+
+.login-page, .login-form-panel { background: var(--surface); color: var(--ink); }
+.login-form-wrap h2, .login-form label { color: var(--ink); }
+.login-form-wrap .eyebrow, .login-security svg { color: var(--brand); }
+.login-page :is(.login-intro, .login-security, .login-footer, .password-toggle) { color: var(--ink-soft); }
+.login-form input, .login-page .login-language-switcher select, .login-theme-toggle {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.login-form input::placeholder { color: var(--ink-soft); }
+.login-page .login-language-switcher { display: flex; gap: 8px; align-items: center; }
+.login-theme-toggle { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; }
+.login-page .login-language-switcher select { min-height: 40px; }
+.login-page :is(button, select, input, a):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+html[lang="bn"] .login-page :is(h1, h2, .story-kicker, .brand-copy small) { letter-spacing: normal; line-height: 1.25; }
+html[data-theme="dark"] .login-page .login-footer { color: var(--ink-soft); }
+html[data-theme="dark"] .login-form input:autofill { color: var(--ink); }
+html[data-theme="dark"] .login-form input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--canvas) inset;
+}
+@media (max-width: 900px) {
+  .login-page .login-form-panel { padding-top: 78px; }
+  .login-page .login-language-switcher select, .login-theme-toggle { min-height: 44px; }
+  .login-theme-toggle { width: 44px; }
+}
