@@ -5,12 +5,18 @@ module.exports=function createFixture(){
  const now='2026-11-23T12:00:00.000Z';
  const record=(id,name,status,stage)=>({id,targetTenantId:id,targetTenant:{name},stage,status,attempts:status==='FAILED'?5:status==='SENT'?1:0,scheduledAt:now,nextAttemptAt:now,lastFailure:status==='FAILED'?'DELIVERY_UNCONFIRMED':null,sentAt:status==='SENT'?now:null,createdAt:now});
  const items=[record('99999999-9999-4999-8999-999999999999','Main Pharmacy','FAILED','RENEWAL_1D'),record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Pharmacy','SENT','TRIAL_7D'),record('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Third Pharmacy','RETRY','GRACE_1D')];
- const caps=['platform:operations:read','platform:operators:read'],writeCaps=['platform:operations:manage'];
+ const caps=['platform:operations:read','platform:operators:read'],writeCaps=['platform:operations:manage','platform:operators:manage'];
+ let operatorStatus='ACTIVE';
  function handle(req,res,url,body){
   const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));return true;};
   if(url.pathname.endsWith('/operators')&&req.method==='GET'){
    const first=url.searchParams.get('page')==='1';
-   return send(200,{items:[{id:first?'operator':'second-operator',status:first?'ACTIVE':'DISABLED',identityActive:first,capabilities:first?caps:[]}],hasNext:first});
+   return send(200,{items:[{id:first?'operator':'second-operator',status:first?'ACTIVE':operatorStatus,identityActive:true,capabilities:first?caps:[],updatedAt:now}],hasNext:first});
+  }
+  if(url.pathname.endsWith('/operators/second-operator/status')&&req.method==='PATCH'){
+   if(body?.status!=='DISABLED'||body?.expectedUpdatedAt!==now||!body?.reason)return send(422,null,'Invalid operator change');
+   operatorStatus=body.status;
+   return send(200,{id:'second-operator',status:operatorStatus});
   }
   if(!url.pathname.includes('/operations/notifications'))return false;
   const path=url.pathname,method=req.method;
@@ -31,7 +37,16 @@ module.exports=function createFixture(){
   await panel.getByLabel('Filter notification status').selectOption('');await panel.getByRole('button',{name:'Generate reminders'}).click();await panel.getByLabel('Reason for generating reminders').fill('Daily renewal reminder schedule');await panel.getByRole('button',{name:'Run reminder scan'}).click();await panel.getByText('New Pharmacy',{exact:true}).waitFor();assert(requests.some(r=>r.path.endsWith('/scan')&&r.body?.reason==='Daily renewal reminder schedule'));
   for(const width of [320,390,768,1024]){await page.setViewportSize({width,height:800});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Notification page overflow at ${width}px`);}
   await setPlatformLanguage(page,'bn');await page.getByRole('region',{name:'নোটিফিকেশন ও অপারেশনস'}).getByRole('heading',{name:'নোটিফিকেশন ও অপারেশনস'}).waitFor();await togglePlatformTheme(page);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await setPlatformLanguage(page,'en');recheckReadOnly();await nav.getByRole('button',{name:'Shops'}).click();await directoryAction(page,'Recheck access');await nav.getByRole('button',{name:'Notifications & operations'}).click();await panel.getByRole('heading',{name:'Notifications & operations'}).waitFor();assert.equal(await panel.getByRole('button',{name:'Generate reminders'}).count(),0);
+  await setPlatformLanguage(page,'en');
+  await page.getByRole('button',{name:'Platform access',exact:true}).first().click();
+  const managed=page.getByRole('region',{name:'Platform operators',exact:true});
+  await managed.getByRole('button',{name:'Next',exact:true}).click();
+  await managed.getByRole('button',{name:'Disable operator',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Disable operator',exact:true});
+  await dialog.getByLabel('Reason').fill('Operator access reviewed');
+  await dialog.getByRole('button',{name:'Confirm',exact:true}).click();
+  await managed.getByRole('button',{name:'Enable operator',exact:true}).waitFor();
+  recheckReadOnly();await nav.getByRole('button',{name:'Shops'}).click();await directoryAction(page,'Recheck access');await nav.getByRole('button',{name:'Notifications & operations'}).click();await panel.getByRole('heading',{name:'Notifications & operations'}).waitFor();assert.equal(await panel.getByRole('button',{name:'Generate reminders'}).count(),0);
   await page.getByRole('button',{name:'Platform access',exact:true}).first().click();
   const access=page.getByRole('region',{name:'Platform access',exact:true});
   await access.getByRole('heading',{name:'Notifications & operations',exact:true}).waitFor();

@@ -1,5 +1,9 @@
 export const platformBangla:Record<string,string>={
 "View your operator permissions":"আপনার অপারেটর পারমিশন দেখুন",
+"Disable operator":"অপারেটর বন্ধ করুন",
+"Enable operator":"অপারেটর চালু করুন",
+"Operator status changed or action is unavailable.":"অপারেটরের স্ট্যাটাস বদলেছে অথবা অ্যাকশনটি এখন করা যাচ্ছে না।",
+"Could not confirm the operator change. Retry with the same reason.":"অপারেটরের পরিবর্তন নিশ্চিত করা যায়নি। একই কারণ দিয়ে আবার চেষ্টা করুন।",
 "Platform operators":"প্ল্যাটফর্ম অপারেটর",
 "Loading platform operators…":"অপারেটর লোড হচ্ছে…",
 "Could not load platform operators.":"অপারেটর লোড করা যায়নি।",

@@ -30,3 +30,15 @@
 @media (max-width: 600px) {
   .platform-operator-pagination button { min-height: 44px; }
 }
+
+.platform-access-card dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.platform-access-card dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.platform-access-card dialog label { display: grid; width: 100%; gap: 6px; }
+.platform-access-card dialog textarea { min-height: 80px; }

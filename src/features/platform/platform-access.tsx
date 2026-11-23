@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n/language-provider";
 import { platformCaps, type PlatformSession } from "./platform-policy";
 import { sessionBoundary } from "@/lib/api/session-boundary";
@@ -50,7 +50,7 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
         ))}</ul>
       </section>
       {granted.has("platform:operators:read") && (
-        <OperatorDirectory key={session.operatorId} operatorId={session.operatorId} />
+        <OperatorDirectory key={session.operatorId} session={session} canManage={writesEnabled && granted.has("platform:operators:manage")} />
       )}
       <section className="platform-access-card">
         <h3>{t("Your operator permissions")}</h3>
@@ -67,7 +67,7 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
 }
 
 type OperatorPage = {
-  items: { id: string; status: "ACTIVE" | "DISABLED"; identityActive: boolean; capabilities: string[] }[];
+  items: { id: string; status: "ACTIVE" | "DISABLED"; identityActive: boolean; capabilities: string[]; updatedAt?: string }[];
   hasNext: boolean;
 };
 
@@ -81,8 +81,16 @@ function validOperatorPage(value: unknown): value is OperatorPage {
       Array.isArray(item.capabilities) && item.capabilities.every((capability: unknown) => typeof capability === "string"));
 }
 
-function OperatorDirectory({ operatorId }: { operatorId: string }) {
+function OperatorDirectory({ session, canManage }: { session: PlatformSession; canManage: boolean }) {
+  const operatorId = session.operatorId;
   const { t } = useLanguage();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const saveGuard = useRef(false);
+  const [selected, setSelected] = useState<OperatorPage["items"][number]>();
+  const [reason, setReason] = useState("");
+  const [saveKey, setSaveKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
@@ -106,9 +114,53 @@ function OperatorDirectory({ operatorId }: { operatorId: string }) {
     };
   }, [page, attempt]);
 
+  async function changeStatus(event: FormEvent) {
+    event.preventDefault();
+    if (!canManage || !selected?.updatedAt || reason.trim().length < 5 || saveGuard.current) return;
+    saveGuard.current = true;
+    setBusy(true);
+    setMessage("");
+    const client = createCommercialClient(sessionBoundary.capture().signal);
+    const status = selected.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+    try {
+      await client.request(`operators/${encodeURIComponent(selected.id)}/status`, "PATCH",
+        { status, reason: reason.trim(), expectedUpdatedAt: selected.updatedAt }, saveKey);
+      dialog.current?.close();
+      setAttempt(value => value + 1);
+    } catch (error) {
+      if (error instanceof PlatformError && error.status === 409) {
+        dialog.current?.close();
+        setMessage("Operator status changed or action is unavailable.");
+        setAttempt(value => value + 1);
+      } else {
+        setMessage("Could not confirm the operator change. Retry with the same reason.");
+      }
+    } finally {
+      client.dispose();
+      saveGuard.current = false;
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="platform-access-card" aria-label={t("Platform operators")}>
       <h3>{t("Platform operators")}</h3>
+      {message && <p role="alert">{t(message)}</p>}
+      <dialog ref={dialog} aria-labelledby="operator-status-title" onCancel={event => { if (busy) event.preventDefault(); }}>
+        <form onSubmit={event => void changeStatus(event)}>
+          <h3 id="operator-status-title">{t(selected?.status === "ACTIVE" ? "Disable operator" : "Enable operator")}</h3>
+          <p><code>{selected?.id}</code></p>
+          <label>{t("Reason")}
+            <textarea required minLength={5} maxLength={1000} disabled={busy}
+              value={reason} onChange={event => { setReason(event.target.value); setSaveKey(crypto.randomUUID()); }} />
+          </label>
+          {message && <p role="alert">{t(message)}</p>}
+          <div className="platform-operator-pagination">
+            <button type="button" disabled={busy} onClick={() => dialog.current?.close()}>{t("Cancel")}</button>
+            <button type="submit" disabled={busy || !canManage || reason.trim().length < 5}>{t("Confirm")}</button>
+          </div>
+        </form>
+      </dialog>
       {!current && <p role="status">{t("Loading platform operators…")}</p>}
       {current?.denied && <p role="alert">{t("Access required")}</p>}
       {current && !data && !current.denied && (
@@ -130,6 +182,18 @@ function OperatorDirectory({ operatorId }: { operatorId: string }) {
               <summary>{t("Permissions")} ({operator.capabilities.length})</summary>
               <ul>{operator.capabilities.map(capability => <li key={capability}><code>{capability}</code></li>)}</ul>
             </details>
+            {canManage && operator.id !== operatorId && operator.updatedAt &&
+              (operator.status === "ACTIVE" || operator.identityActive) &&
+              !operator.capabilities.includes("platform:operators:manage") &&
+              operator.capabilities.every(capability => session.capabilities.includes(capability)) && (
+              <button type="button" onClick={() => {
+                setSelected(operator);
+                setReason("");
+                setMessage("");
+                setSaveKey(crypto.randomUUID());
+                dialog.current?.showModal();
+              }}>{t(operator.status === "ACTIVE" ? "Disable operator" : "Enable operator")}</button>
+            )}
           </li>
         ))}</ul>
       )}
