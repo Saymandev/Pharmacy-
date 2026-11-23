@@ -7,6 +7,8 @@ import { isSameOriginRequest } from "@/lib/server/request-security";
 import {
   validPlatformCommand,
   validShopIntake,
+  validShopNameCommand,
+  validShopContactCommand,
 } from "@/features/platform/platform-policy";
 import { validIssueOwnerInvite } from "@/features/platform/owner-invitation-policy";
 import { validCommercialBody } from "@/features/platform/commercial-policy";
@@ -144,7 +146,11 @@ async function proxy(request: Request, context: Context) {
                 ? validProvision(value)
                 : path[2] === "owner-invitations"
                   ? validIssueOwnerInvite(value)
-                  : request.method === "POST"
+                  : path[2] === "profile-name"
+                    ? validShopNameCommand(value)
+                    : path[2] === "contact"
+                    ? validShopContactCommand(value)
+                    : request.method === "POST"
                     ? validShopIntake(value)
                     : validPlatformCommand(value))
       )

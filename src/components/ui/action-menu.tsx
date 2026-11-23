@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ElementType } from "react";
 import { ChevronDown, MoreHorizontal } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-provider";
+import {floatingPosition} from './floating-position';
 
 type Item = { label: string; icon?: ElementType; onSelect: () => void; danger?: boolean; disabled?: boolean };
 
@@ -24,9 +25,10 @@ export function ActionMenu({ label, items, disabled }: { label: string; items: I
     if (!button || !menu) return;
     if (menu.matches(":popover-open")) { menu.hidePopover(); return; }
     const rect = button.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(rect.right - 224, window.innerWidth - 232))}px`;
-    menu.style.top = `${Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 240))}px`;
+    menu.style.width = `${Math.min(224,window.innerWidth-24)}px`;
     menu.showPopover();
+    const position=floatingPosition(rect,{width:window.innerWidth,height:window.innerHeight},{width:224,height:menu.scrollHeight,align:'end'});
+    Object.assign(menu.style,{left:`${position.left}px`,top:`${position.top}px`,maxHeight:`${position.maxHeight}px`,overflowY:'auto'});
     menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }
   return <div className="action-menu">

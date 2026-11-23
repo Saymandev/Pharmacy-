@@ -20,4 +20,7 @@ async function togglePlatformTheme(page){
  await page.locator('.platform-account-trigger').click();
 }
 
-module.exports={openPreferences,setPlatformLanguage,togglePlatformTheme};
+async function directoryAction(page,label){await page.getByRole('button',{name:'Directory actions',exact:true}).click();await page.getByRole('menu',{name:'Directory actions',exact:true}).getByRole('menuitem',{name:label,exact:true}).click();}
+async function shopAction(page,label){const detail=page.getByRole('region',{name:'Shop details',exact:true});await detail.getByRole('button',{name:'Shop actions',exact:true}).click();await detail.getByRole('menu',{name:'Shop actions',exact:true}).getByRole('menuitem',{name:label,exact:true}).click();}
+async function expectShopAction(page,label){const detail=page.getByRole('region',{name:'Shop details',exact:true});await detail.getByRole('button',{name:'Shop actions',exact:true}).click();await detail.getByRole('menuitem',{name:label,exact:true}).waitFor();await page.keyboard.press('Escape');}
+module.exports={directoryAction,shopAction,expectShopAction,openPreferences,setPlatformLanguage,togglePlatformTheme};

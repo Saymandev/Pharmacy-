@@ -1,0 +1,25 @@
+/* All modules share a top-aligned frame. Auto margins vertically centered short pages. */
+.platform-shell>main.platform-panel{width:100%;max-width:none;margin:0;align-self:stretch;min-width:0;padding:14px clamp(16px,2.6vw,38px) 28px}
+.platform-shell>main.platform-panel>.platform-top{margin:0 0 18px;padding:0 0 12px;min-height:62px;align-items:center;top:0;background:var(--canvas)}
+.platform-shell-loading{--skeleton-fill:color-mix(in srgb,var(--ink-soft) 16%,var(--surface))}
+.platform-shell-loading .platform-brand{padding-top:3px}
+.platform-skeleton-nav{display:grid;gap:7px;margin-top:15px;padding:0 10px}
+.platform-skeleton-nav>div{display:flex;align-items:center;gap:12px;min-height:43px;padding:9px 0}
+.platform-skeleton-nav>div>.skeleton-bar:last-child{max-width:125px;height:13px}
+.platform-skeleton-nav-icon{width:18px;height:18px;flex:0 0 18px;border-radius:5px}
+.platform-skeleton-leading{display:flex;align-items:center;gap:14px;width:260px;max-width:65%}
+.platform-skeleton-toggle{width:42px;height:42px;flex:0 0 42px;border-radius:10px}
+.platform-skeleton-leading>div{display:grid;gap:10px;flex:1;min-width:0}
+.platform-skeleton-leading>div>.skeleton-bar:first-child{height:10px;width:100%}
+.platform-skeleton-leading>div>.skeleton-bar:last-child{height:20px;width:70%}
+.platform-skeleton-account{width:175px;height:42px;border-radius:11px}
+.platform-shell-loading .platform-panel>.loading-skeleton{padding:0;margin-top:20px}
+.platform-shell-loading .skeleton-cards .skeleton-layout{grid-template-columns:repeat(4,minmax(0,1fr))}
+.platform-shell-loading .skeleton-cards .skeleton-item{min-height:163px;background:var(--surface);border-color:var(--line)}
+.platform-shell-loading .skeleton-table{padding:18px!important;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+@media(max-width:1050px){.platform-shell-loading .skeleton-cards .skeleton-layout{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.platform-shell>main.platform-panel{padding:10px 12px 22px}.platform-shell>main.platform-panel>.platform-top{margin:0 0 16px;padding:0 0 10px;min-height:60px}.platform-shell-loading .platform-sidebar{display:none}.platform-skeleton-account{width:42px;flex:0 0 42px}.platform-skeleton-leading{max-width:75%;gap:9px}.platform-shell-loading .platform-panel>.loading-skeleton{margin-top:16px}.platform-shell-loading .skeleton-cards .skeleton-item{min-height:160px}}
+
+.platform-shell>main.platform-panel>.platform-top{height:68px;min-height:68px;flex-wrap:nowrap}
+.platform-top-leading{min-width:0;flex:1}.platform-top-leading>div{min-width:0}.platform-top-leading>div>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.platform-top>nav{flex-shrink:0}
+@media(max-width:720px){.platform-shell>main.platform-panel>.platform-top{height:64px;min-height:64px}}

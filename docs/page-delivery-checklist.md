@@ -15,7 +15,7 @@ User deployment and hosted verification are separate from local fixture evidence
 | Order | Page/workspace | Included workflows | Status |
 | --- | --- | --- | --- |
 | 1 | Overview | Real totals, date/number localization, trend, actionable filtered drilldowns, pending queues, renewal/security states, add-shop entry, loading/empty/error/denied states | Locally verified; hosted UAT pending — [evidence](overview-page-verification.md) |
-| 2 | Shops directory & detail | Search/status/pagination, focused detail sections, onboarding, contact/name, invitation/provision/activation, owner access/transfer, security controls and all related dialogs | Planned; existing functionality to audit |
+| 2 | Shops directory & detail | Search/status/pagination, focused detail sections, onboarding, contact/name, invitation/provision/activation, owner access/transfer, security controls and all related dialogs | Locally verified; hosted UAT pending — [evidence](shops-page-verification.md) |
 | 3 | Plans & dedicated agreements | Catalog, draft/edit/clone, eligible shops, module/limit controls, preview/publish/retire and all confirmations | Planned; existing functionality to audit |
 | 4 | Subscriptions | Directory, status/expiry filters, snapshot/history, assignment/change/renew/cancel/extend and guarded settlement links | Planned; existing functionality to audit |
 | 5 | Billing & reconciliation | Finish inbox; global invoice/payment/credit/refund/allocation queues, proof review, documents and authoritative reconciliation | Planned; global directories still missing |
@@ -58,5 +58,5 @@ existing manual-payment flow as a live gateway integration.
 6. Record exact commit, evidence and remaining deployment/UAT limitations. Push
    tested code to main. Do not claim hosted acceptance from synthetic screenshots.
 
-Next page after Overview is Shops directory & detail. Shop dashboard work does
+Next page after Shops is Plans & dedicated agreements. Shop dashboard work does
 not interrupt the Super Admin page sequence.
