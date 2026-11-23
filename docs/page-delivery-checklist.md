@@ -21,7 +21,7 @@ User deployment and hosted verification are separate from local fixture evidence
 | 5 | Billing & reconciliation | Finish inbox; global invoice/payment/credit/refund/allocation queues, proof review, documents and authoritative reconciliation | Locally verified; hosted UAT pending — [evidence](billing-page-verification.md) |
 | 6 | Add-ons & usage | Dedicated catalog/version workflow, shop grant/usage/limit detail and safe actions | Locally verified; hosted UAT pending — [evidence](addons-page-verification.md) |
 | 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Locally verified; hosted UAT pending — [evidence](themes-page-verification.md) |
-| 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Planned; existing functionality to audit |
+| 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Locally verified; hosted UAT pending — [evidence](security-page-verification.md) |
 | 9 | Platform access & support | Operator/capability lifecycle; timed, revocable and audited support grants | Planned; product workflows missing |
 | 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Planned; platform operations incomplete |
 
@@ -54,7 +54,7 @@ verified rows refer to the behavior tested at the time.
 | --- | --- |
 | Shops, Platform access & support, Shop Team/Settings | The current transfer requires operator-mediated execution. Normal transfer must become owner self-service with a dedicated tenant-bound server transaction. Keep emergency recovery separately authorized and audited. |
 | Subscriptions, Notifications & operations, Shop Dashboard/Billing | Subscription state derives from contracted UTC dates. Existing entitlement and billing recovery gates have disposable PostgreSQL coverage. Expired/canceled historical Reports and the Shop renewal entry are implemented. Full socket/job boundary parity, outbox reminders and settlement invalidation verification remain open. |
-| Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Audit delivery, signup return, issue/resend/revoke/expiry and acceptance behavior. Add the separate recipient invitation for normal transfer as part of the transfer work. |
+| Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Initial owner explicit revoke and staff link replacement are locally verified with pending manual delivery. Verified signup, automated delivery, self-service transfer invitations and hosted acceptance remain open. Add the separate recipient invitation for normal transfer as part of the transfer work. |
 
 1. Audit existing authority and data contracts before changing the UI. Record
    compatibility for in-flight operator-mediated transfer requests and whether
@@ -88,7 +88,9 @@ verified rows refer to the behavior tested at the time.
    notification evidence, single-use exact-once acceptance, and wrong-account,
    revoked and cross-tenant denial. Team grants must enforce role, branch and
    seat constraints at acceptance. Exclude raw tokens/passwords from logs and
-   storage. Report pending delivery if email delivery is unconfigured.
+   storage. Report pending delivery if email delivery is unconfigured. Initial
+   owner revocation requires backend `93224f6` or later and the ordered
+   `20261123_owner_invitation_revocation_expand` migration before the new UI.
 
 ## Completion gate for every page
 
@@ -104,5 +106,5 @@ verified rows refer to the behavior tested at the time.
 6. Record exact commit, evidence and remaining deployment/UAT limitations. Push
    tested code to main. Do not claim hosted acceptance from synthetic screenshots.
 
-Next page is Security activity. Shop dashboard work follows the Super Admin page
+Next page is Platform access & support. Shop dashboard work follows the Super Admin page
 sequence.

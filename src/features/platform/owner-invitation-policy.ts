@@ -13,3 +13,10 @@ export function validOwnerInviteList(v:unknown,target:string):v is {targetTenant
 export function validIssuedOwnerInvite(v:unknown,target:string):v is {invitation:OwnerInvite;token:string}{return obj(v)&&validOwnerInvite(v.invitation,target)&&v.invitation.status==='PENDING'&&validOwnerToken(v.token)&&v.token.split('.')[0]===v.invitation.id;}
 export function validOwnerReceipt(v:unknown,token:string):v is OwnerReceipt{return obj(v)&&Object.keys(v).every(k=>['invitationId','targetTenantId','shopName','ownerName','status','expiresAt','acceptedAt'].includes(k))&&validOwnerToken(token)&&v.invitationId===token.split('.')[0]&&id(v.targetTenantId)&&typeof v.shopName==='string'&&!!v.shopName.trim()&&typeof v.ownerName==='string'&&!!v.ownerName.trim()&&date(v.expiresAt)&&(v.status==='PENDING'?v.acceptedAt===null:v.status==='ACCEPTED'&&date(v.acceptedAt));}
 export function validOwnerBody(v:unknown,accept=false):boolean{return obj(v)&&Object.keys(v).length===(accept?2:1)&&validOwnerToken(v.token)&&(!accept||v.confirm===true);}
+
+export function validRevokeOwnerInvite(value:unknown):value is {reason:string}{
+ return obj(value)&&Object.keys(value).length===1&&typeof value.reason==='string'&&value.reason.trim().length>=5&&value.reason.length<=1000;
+}
+export function validRevokedOwnerInvite(value:unknown,target:string,invitationId:string):boolean{
+ return obj(value)&&Object.keys(value).length===1&&validOwnerInvite(value.invitation,target)&&value.invitation.id===invitationId&&value.invitation.status==='REVOKED';
+}

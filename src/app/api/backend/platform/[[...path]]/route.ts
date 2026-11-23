@@ -10,7 +10,7 @@ import {
   validShopNameCommand,
   validShopContactCommand,
 } from "@/features/platform/platform-policy";
-import { validIssueOwnerInvite } from "@/features/platform/owner-invitation-policy";
+import { validIssueOwnerInvite, validRevokeOwnerInvite } from "@/features/platform/owner-invitation-policy";
 import { validCommercialBody } from "@/features/platform/commercial-policy";
 import { validBillingBody } from "@/features/platform/billing-policy";
 import { validActivationCommand } from "@/features/platform/activation-policy";
@@ -145,7 +145,7 @@ async function proxy(request: Request, context: Context) {
               : path[2] === "provision"
                 ? validProvision(value)
                 : path[2] === "owner-invitations"
-                  ? validIssueOwnerInvite(value)
+                  ? path.length === 5 ? validRevokeOwnerInvite(value) : validIssueOwnerInvite(value)
                   : path[2] === "profile-name"
                     ? validShopNameCommand(value)
                     : path[2] === "contact"

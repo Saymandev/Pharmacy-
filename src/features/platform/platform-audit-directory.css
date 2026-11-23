@@ -1,1 +1,11 @@
 .platform-audit-directory{display:grid;gap:14px}.platform-audit-filter{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.platform-audit-filter label{display:grid;gap:6px;flex:1 1 280px;font-size:13px}.platform-audit-filter input{min-height:40px;width:100%;min-width:0;padding:9px 12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px}.platform-audit-filter button,.platform-audit-directory-list button,.platform-audit-directory nav button{min-height:40px}.platform-audit-target code,.platform-audit-directory-list code{overflow-wrap:anywhere}.platform-audit-directory-list{list-style:none;padding:0;display:grid;gap:12px}.platform-audit-directory-list li{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.platform-audit-directory-list li>div:first-child{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap}.platform-audit-directory-list strong{font-size:14px}.platform-audit-directory-list time{font-size:12px;color:var(--ink-soft)}.platform-audit-directory-list p{margin:10px 0;overflow-wrap:anywhere}.platform-audit-directory-list dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px}.platform-audit-directory-list dt{color:var(--ink-soft)}.platform-audit-directory-list dd{margin:4px 0 0;overflow-wrap:anywhere}.platform-audit-directory-list li>button{margin-top:10px}.platform-audit-directory nav{display:flex;align-items:center;justify-content:space-between;gap:12px}@media(max-width:700px){.platform-audit-directory-list dl{grid-template-columns:1fr}.platform-audit-filter button{flex:1}}
+
+.audit-heading h2 { margin: 0; font-size: 20px; }
+.platform-audit-filter { align-items: center; gap: 8px; }
+.platform-shell .platform-audit-filter button { display: inline-flex; align-items: center; gap: 6px; }
+.platform-audit-directory-list { margin: 0; }
+.platform-audit-directory-list li { padding: 12px; }
+.platform-audit-directory-list dl { margin: 8px 0; }
+@media (max-width: 600px) {
+  .platform-shell .platform-audit-filter button { min-height: 44px; }
+}

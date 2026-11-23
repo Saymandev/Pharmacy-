@@ -125,6 +125,8 @@ export const workspaceBangla: Record<string, string> = {
   "Subscription expired. Authorized records are read-only.": "সাবস্ক্রিপশন শেষ। অনুমতি থাকা রেকর্ড রিড-অনলি।",
   "Subscription canceled. Authorized records are read-only.": "সাবস্ক্রিপশন ক্যানসেল হয়েছে। অনুমতি থাকা রেকর্ড রিড-অনলি।",
   "Payment verification and settlement are pending.": "পেমেন্ট ভেরিফিকেশন ও সেটেলমেন্ট বাকি।",
+  "Replace invitation": "ইনভাইট রিপ্লেস করুন",
+  "Delivery pending. Copy this private link and send it to the invited teammate.": "ডেলিভারি বাকি। প্রাইভেট লিংক কপি করে ইনভাইট করা টিম মেম্বারকে পাঠান।",
   "Renew subscription": "সাবস্ক্রিপশন রিনিউ করুন",
   "Review subscription": "সাবস্ক্রিপশন দেখুন",
   "Shop tools are read-only. Review the billing agreement to restore access.": "শপ টুলস এখন রিড-অনলি। অ্যাক্সেস ফেরাতে বিলিং এগ্রিমেন্ট রিভিউ করুন।",
