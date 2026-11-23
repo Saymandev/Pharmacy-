@@ -1,4 +1,5 @@
 "use client";
+import {io,type Socket} from 'socket.io-client';
 import {hasBillingAccess} from './billing-access-policy';
 import {canWriteFeature} from './entitlement-policy';
 import {ShopBillingPortal} from './billing-portal';
@@ -87,6 +88,31 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
   const refresh=()=>{const active=document.activeElement;const editing=active instanceof HTMLElement&&!!active.closest('.tenant-inline-panel')&&!!active.closest('form,input,textarea,select,[contenteditable="true"]');if(!posOpen.current&&!editing)void load(transport,undefined,true);};window.addEventListener('focus',refresh);
   return()=>{active=false;invalidate();transport.dispose();client.current=null;window.removeEventListener('focus',refresh);};
  },[selected,load,invalidate]);
+ const workspaceReady=!!context;
+ useEffect(()=>{
+  const transport=client.current;
+  if(!workspaceReady||!transport)return;
+  let socket:Socket|undefined;
+  let closed=false;
+  let reconnect:ReturnType<typeof setTimeout>|undefined;
+  const refresh=()=>{if(!closed)void load(transport,undefined,true);};
+  const start=async()=>{
+   try{
+    const result=await transport.entitlementTicket() as {ticket?:unknown;socketUrl?:unknown};
+    if(closed||typeof result?.ticket!=='string'||typeof result.socketUrl!=='string')return;
+    socket=io(result.socketUrl+'/tenant',{reconnection:false,transports:['websocket'],auth:{ticket:result.ticket}});
+    socket.on('connect',refresh);
+    socket.on('entitlements:changed',(hint:unknown)=>{
+     if(hint&&typeof hint==='object'&&'scope'in hint&&hint.scope==='entitlements')refresh();
+    });
+    socket.on('disconnect',()=>{
+     if(!closed)reconnect=setTimeout(()=>void start(),1000);
+    });
+   }catch{/* The signed-in workspace still rechecks on focus and at the next cutoff. */}
+  };
+  void start();
+  return()=>{closed=true;clearTimeout(reconnect);socket?.removeAllListeners();socket?.disconnect();};
+ },[load,workspaceReady]);
  const nextTransition = context?.entitlements?.nextTransitionAt;
  useEffect(()=>{
   if(!nextTransition)return;

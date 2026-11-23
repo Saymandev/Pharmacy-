@@ -86,6 +86,14 @@ async function proxy(request:Request,context:Context){
       method:request.method,headers,body,
       cache:'no-store',redirect:'error',signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)]),
     });
+    if(path[0]==='workspace'&&path[1]==='entitlement-ticket'&&upstream.ok){
+      const response=await upstream.json();
+      const socket=new URL(process.env.BACKEND_SOCKET_URL||new URL(target.url).origin);
+      if(typeof response?.data?.ticket!=='string'||response.data.namespace!=='/tenant'||
+        !['https:','http:'].includes(socket.protocol)||socket.username||socket.password)throw new Error('Invalid workspace socket ticket');
+      return Response.json({success:true,data:{ticket:response.data.ticket,socketUrl:socket.origin}},
+        {headers:noStore});
+    }
     if(mediaContent&&upstream.ok){const safe=privateMediaHeaders(upstream.headers);if(!safe){await upstream.body?.cancel();return Response.json({success:false,message:'Private file could not be verified.'},{status:502,headers:noStore});}return new Response(upstream.body,{status:upstream.status,headers:safe});}
     if(requestProofDownload&&upstream.ok)return await privateRequestProofResponse(upstream)??Response.json({success:false,message:'Private proof could not be verified.'},{status:502,headers:noStore});
     return new Response(upstream.body,{status:upstream.status,headers:{...noStore,'Content-Type':upstream.headers.get('content-type')??'application/json'}});

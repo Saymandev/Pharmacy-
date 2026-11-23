@@ -25,7 +25,7 @@ export function tenantWorkspaceTarget(tenantId:string,path:string[],method:strin
     path.length===3&&path[0]==='settings'&&path[1]==='customization'&&path[2]==='active'||
     path.length===2&&path[0]==='pos'&&path[1]==='medicines'||
     path.length===1&&path[0]==='entitlements'||
-    path.length===2&&path[0]==='workspace'&&path[1]==='bootstrap'||
+    path.length===2&&path[0]==='workspace'&&['bootstrap','entitlement-ticket'].includes(path[1])||
     path.length===3&&path[0]==='workspace'&&path[1]==='branches'&&/^[0-9a-f-]{36}$/i.test(path[2])||
     path.length===2&&path[0]==='pharmacy'&&['medicines','stocks'].includes(path[1])||
     path.length===3&&path[0]==='pharmacy'&&path[1]==='medicines'&&/^[0-9a-f-]{36}$/i.test(path[2])||

@@ -47,6 +47,11 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   if(url.pathname==='/api/v1/pos/medicines')url.pathname='/api/v1/pharmacy/medicines';
   if(saleReturnFixture&&saleReturnFixture.handle(req,res,url,body,key,tenant))return;
   if(customizationFixture&&customizationFixture.handle(req,res,url,body,tenant))return;
+  if(billingFixture&&url.pathname==='/api/v1/workspace/entitlement-ticket'){
+   res.writeHead(200,{'content-type':'application/json'});
+   res.end(JSON.stringify({success:true,data:{ticket:'fixture-entitlements-ticket',namespace:'/tenant'}}));
+   return;
+  }
   if(billingFixture&&billingFixture.handle(req,res,url,body,key,tenant,raw))return;
   if(mediaFixture&&await mediaFixture.handle(req,res,url,body,key,tenant,raw))return;
   if(teamFixture&&teamFixture.handle(req,res,url,body,key,tenant))return;
@@ -257,6 +262,16 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    return route.fulfill({json:{success:true,data}});
   });
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+  let entitlementSocket;
+  if(billingFixture)await page.routeWebSocket(/\/socket\.io\//,ws=>{
+   ws.send('0{"sid":"expiry-fixture","upgrades":[],"pingInterval":25000,"pingTimeout":20000,"maxPayload":1000000}');
+   ws.onMessage(message=>{
+    if(typeof message==='string'&&message.startsWith('40/tenant,')&&message.includes('fixture-entitlements-ticket')){
+     ws.send('40/tenant,{"sid":"entitlement-fixture"}');
+     entitlementSocket=ws;
+    }
+   });
+  });
   await page.goto(base+'/shops');await page.getByRole('button',{name:/Main Pharmacy/}).click();
   const workspace=page.getByRole('region',{name:'Shop workspace'});
   await page.waitForFunction(()=>document.querySelector('.tenant-workspace')?.getAttribute('aria-busy')==='false'&&document.querySelector('.workspace-current-branch strong')?.textContent==='Main counter');
@@ -272,6 +287,10 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await banner.screenshot({path:path.resolve('../outputs/shop-expiry-banner-mobile.png')});
    assert.ok(await banner.evaluate(node=>node.scrollWidth<=node.clientWidth));
    await page.setViewportSize(desktop);
+   assert.ok(entitlementSocket,'Entitlement socket received its BFF ticket');
+   const refreshed=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/workspace/bootstrap'));
+   entitlementSocket.send('42/tenant,["entitlements:changed",{"scope":"entitlements"}]');
+   assert.equal((await refreshed).status(),200);
    await go('Subscription & billing');
   }
   else if(mediaFixture)await go('Media library');
