@@ -53,7 +53,7 @@ verified rows refer to the behavior tested at the time.
 | Where to deliver | Verified baseline and remaining work |
 | --- | --- |
 | Shops, Platform access & support, Shop Team/Settings | The current transfer requires operator-mediated execution. Normal transfer must become owner self-service with a dedicated tenant-bound server transaction. Keep emergency recovery separately authorized and audited. |
-| Subscriptions, Notifications & operations, Shop Dashboard/Billing | Subscription state derives from contracted UTC dates. Existing entitlement and billing recovery gates have disposable PostgreSQL coverage. Full UI/API/socket/job boundary parity, expiry banners with Renew, outbox reminders and settlement invalidation verification remain open. |
+| Subscriptions, Notifications & operations, Shop Dashboard/Billing | Subscription state derives from contracted UTC dates. Existing entitlement and billing recovery gates have disposable PostgreSQL coverage. Expired/canceled historical Reports and the Shop renewal entry are implemented. Full socket/job boundary parity, outbox reminders and settlement invalidation verification remain open. |
 | Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Audit delivery, signup return, issue/resend/revoke/expiry and acceptance behavior. Add the separate recipient invitation for normal transfer as part of the transfer work. |
 
 1. Audit existing authority and data contracts before changing the UI. Record
@@ -75,7 +75,13 @@ verified rows refer to the behavior tested at the time.
    authorized extension or verified settlement and recompute entitlement across
    session, cache and sockets. Cover trial, cancellation, security suspension,
    zero grace, linked settlement mismatch, idempotent retry and isolation.
-   Schedule reminders and delivery retries in the notification outbox.
+   Schedule reminders and delivery retries in the notification outbox. The Shop
+   billing view now presents the term and applicable grace cutoff in Asia/Dhaka.
+   The renewal action opens the existing capability-gated billing flow. Historical
+   report reads/exports use existing report permissions and backend `3388da3`.
+   That route-policy change used the existing SQL function and needs no migration.
+   Cloud verification covered 175 native PostgreSQL tests, the Shop billing
+   browser flow with an expired fixture, scoped ESLint and production build.
 4. Verify each invitation path independently. Initial shop owner onboarding,
    ownership transfer and team/staff each need issue/resend/revoke/expiry and
    accepted states, recipient account matching, sign-in/signup return, audit and

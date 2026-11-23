@@ -102,7 +102,9 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
  const canInventory=!!context&&!!branch&&canWriteFeature(context.entitlements,'inventory')&&context.permissions.includes('stock:read');
  const canCatalog=canMedicine||canInventory;
  const canPos=!!context&&!!branch&&feature('pos');
- const canReports=!!context&&!!branch&&context.permissions.includes('report:read')&&canWriteFeature(context.entitlements,'reports');
+ const entitlementState=context?.entitlements?.state;
+ const historicalReports=entitlementState==='EXPIRED'||entitlementState==='CANCELED';
+ const canReports=!!context&&!!branch&&context.permissions.includes('report:read')&&(historicalReports||canWriteFeature(context.entitlements,'reports'));
  const canTeam=!!context?.allBranches&&(!!context.billingAccess||context.permissions.includes('user:read')||context.permissions.includes('role:read'));
  const has=(permission:string)=>!!context?.permissions.includes(permission);
  const navCandidates:[View,string,typeof LayoutDashboard,boolean][]=[
@@ -164,7 +166,10 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
   {navLoading&&<div className="tenant-tab-loading" role="status"><span className="tenant-tab-loading-spinner" aria-hidden="true"/>{t('Loading section…')}</div>}
   {!busy&&context&&!branch&&<div className="tenant-workspace-toolbar"><div><span>{t('Working branch')}</span><strong>{t('Choose a branch in workspace settings')}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
   {!busy&&context&&branch&&view!=='dashboard'&&<div className="tenant-workspace-toolbar"><div><span>{t('Working branch')}</span><strong>{branch.name}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
-  {!busy&&context?.entitlements&&!context.entitlements.operable&&<div className="shop-preview-notice" role="status">{t('Shop tools are read-only. Review the billing agreement to restore access.')}</div>}
+  {!busy&&context?.entitlements&&(!context.entitlements.operable||entitlementState==='GRACE')&&<div className="shop-preview-notice tenant-expiry-notice" role="status">
+   <span>{t(entitlementState==='GRACE'?'The subscription is in its grace period.':entitlementState==='EXPIRED'?'Subscription expired. Authorized records are read-only.':entitlementState==='CANCELED'?'Subscription canceled. Authorized records are read-only.':entitlementState==='PENDING_PAYMENT'?'Payment verification and settlement are pending.':'Shop tools are read-only. Review the billing agreement to restore access.')}</span>
+   {hasBillingAccess(context)&&<button type="button" onClick={()=>{posOpen.current=true;setBilling(true);}}>{t(context.billingAccess||context.billingCapabilities?.includes('billing:request')?'Renew subscription':'Review subscription')}</button>}
+  </div>}
   {error&&!settings&&<div role="alert" className="shop-access-error"><p>{t(error)}</p><button type="button" disabled={busy} onClick={()=>{if(client.current)void load(client.current);}}>{t('Retry')}</button></div>}
   {busy&&<DataSkeleton variant="form" rows={2}>{t('Loading workspace…')}</DataSkeleton>}
   {!busy&&context&&!branch&&<div className="tenant-feature-empty"><h2>{t('Choose a branch')}</h2><p>{t('Select an active branch before opening shop tools.')}</p><button onClick={()=>setSettings(true)}>{t('Choose a branch in workspace settings')}</button></div>}

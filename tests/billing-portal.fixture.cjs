@@ -25,7 +25,7 @@ module.exports=()=>{
   if(url.pathname==='/api/v1/billing/request-proofs/16161616-1616-4616-8616-161616161616'){
    assert.equal(tenant,'a');const bytes=proofCalls[0].bytes;res.writeHead(200,{'content-type':'application/pdf','content-length':String(bytes.length),'content-disposition':'inline; filename="untrusted.html"'});res.end(bytes);return true;
   }
-  if(url.pathname==='/api/v1/billing/portal'){assert.equal(tenant,'a');return reply(200,{targetTenantId:foreign?'b':'a',capabilities:capabilities(),subscription:{name:'Dedicated shop agreement',currency:'BDT',price:'120.00',periodStart:'2026-10-01T00:00:00Z',periodEnd:'2026-11-01T00:00:00Z',paidThrough:'2026-11-01T00:00:00Z',trialEnd:null,graceEnd:null,cancelAtEnd:false,canceledAt:null},invoices:[invoice],requests});}
+  if(url.pathname==='/api/v1/billing/portal'){assert.equal(tenant,'a');return reply(200,{targetTenantId:foreign?'b':'a',capabilities:capabilities(),subscription:{name:'Dedicated shop agreement',currency:'BDT',price:'120.00',periodStart:'2026-10-01T00:00:00Z',periodEnd:'2026-11-01T00:00:00Z',paidThrough:'2026-11-01T00:00:00Z',trialEnd:null,graceEnd:'2026-11-08T00:00:00Z',cancelAtEnd:false,canceledAt:null},invoices:[invoice],requests});}
   if(url.pathname==='/api/v1/billing/history'){
    assert.equal(tenant,'a');const kind=url.searchParams.get('kind'),before=url.searchParams.get('before');assert.ok(['PAYMENTS','CREDITS'].includes(kind));
    const start=before?payments.findIndex(p=>p.id===before)+1:0,items=emptyHistory?[]:kind==='PAYMENTS'?payments.slice(start,start+21):[{id:'15151515-1515-4515-8515-151515151515',currency:'BDT',kind:'CREDIT_USE',amountMinor:400,invoiceNumber:invoice.number,createdAt:'2026-11-01T00:00:00Z'}];
@@ -36,6 +36,13 @@ module.exports=()=>{
    assert.equal(tenant,'a');if(saved.has(key))return reply(200,saved.get(key));creates++;const result={id:creates===1?'13131313-1313-4313-8313-131313131313':`25252525-2525-4525-8525-${String(creates).padStart(12,'0')}`,status:'OPEN'};saved.set(key,result);requests.push({...result,kind:body.kind,invoiceId:body.invoiceId??null,payload:body,response:null,createdAt:'2026-11-16T00:00:00Z',updatedAt:'2026-11-16T00:00:00Z'});return reply(503,null,'Request response lost');
   }return false;
  },async verify(page,workspace,upstream,errors){
+  await workspace.getByText('Subscription expired. Authorized records are read-only.',{exact:true}).waitFor();
+  const renewal=workspace.getByRole('button',{name:'Renew subscription',exact:true});
+  await renewal.click();
+  const renewalDialog=page.getByRole('dialog',{name:'Shop subscription & billing',exact:true});
+  await renewalDialog.getByText('Grace ends',{exact:true}).waitFor();
+  await renewalDialog.getByRole('button',{name:'Close',exact:true}).click();
+
   await workspace.getByRole('button',{name:'Shop subscription & billing',exact:true}).click();let modal=page.getByRole('dialog',{name:'Shop subscription & billing',exact:true});await modal.getByText('SUB-2026-001',{exact:true}).waitFor();
   const history=modal.getByRole('region',{name:'Payment & credit history',exact:true});await history.getByText('BANK-HISTORY-1',{exact:true}).waitFor();assert.equal(await history.locator('article').count(),20);await history.getByText('Payment breakdown',{exact:true}).first().click();await history.getByText('BDT 55.00',{exact:true}).first().waitFor();await history.getByRole('button',{name:'Older activity',exact:true}).click();await history.getByText('BANK-HISTORY-21',{exact:true}).waitFor();assert.equal(await history.locator('article').count(),3);assert.equal(await history.getByText('BANK-HISTORY-1',{exact:true}).count(),0);assert.equal(await history.getByRole('button',{name:'Older activity',exact:true}).count(),0);await history.getByRole('button',{name:'Newest activity',exact:true}).click();await history.getByText('BANK-HISTORY-1',{exact:true}).waitFor();
   await history.getByRole('button',{name:'Credits',exact:true}).click();await history.getByText('Credit used',{exact:true}).waitFor();assert.equal(await history.getByText('BANK-HISTORY-1',{exact:true}).count(),0);await page.screenshot({path:path.resolve('../outputs/shop-billing-history-desktop.png')});
