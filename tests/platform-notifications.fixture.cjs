@@ -8,7 +8,7 @@ module.exports=function createFixture(){
  const caps=['platform:operations:read'],writeCaps=['platform:operations:manage'];
  function handle(req,res,url,body){
   if(!url.pathname.includes('/operations/notifications'))return false;
-  const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));};
+  const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));return true;};
   const path=url.pathname,method=req.method;
   if(path.endsWith('/scan')&&method==='POST'){if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');items.unshift(record('cccccccc-cccc-4ccc-8ccc-cccccccccccc','New Pharmacy','PENDING','RENEWAL_7D'));return send(200,{created:1,eligible:1,missingContact:0});}
   if(path.endsWith('/retry')&&method==='POST'){const row=items.find(r=>path.includes('/'+r.id+'/'));if(!row||row.status!=='FAILED')return send(409,null,'Only failed deliveries can be retried');if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');row.status='RETRY';row.attempts=0;row.lastFailure=null;return send(200,{id:row.id,status:'RETRY'});}
