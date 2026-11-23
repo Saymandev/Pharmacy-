@@ -53,3 +53,19 @@
 .catalog-warning button{margin-top:8px}
 @media(max-width:1150px){.catalog-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.catalog-workspace{padding-inline:0}.catalog-panel{padding:14px}.catalog-grid{grid-template-columns:1fr}.catalog-summary span{flex:1;min-width:140px}}
+
+.catalog-workspace { padding-top: 0; gap: 12px; }
+.catalog-heading h2 { margin: 0; }
+.catalog-heading-actions, .catalog-list-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+.platform-shell .catalog-workspace .action-menu-trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.catalog-summary span { padding: 7px 11px; border-radius: 9px; font-size: 12px; }
+.catalog-list-heading label { font-size: 12px; }
+.catalog-panel { padding: 14px; gap: 10px; }
+.catalog-panel :is(input, select):not([type=checkbox]) { min-height: 40px; }
+.catalog-dialog:not([open]) { display: none; }
+.catalog-dialog form > fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.catalog-dialog { width: min(640px, calc(100vw - 24px)); }
+@media (max-width: 600px) {
+  .platform-shell .catalog-workspace .action-menu-trigger,
+  .catalog-panel :is(input, select):not([type=checkbox]) { min-height: 44px; }
+}

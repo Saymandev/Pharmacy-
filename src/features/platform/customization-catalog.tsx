@@ -1,10 +1,12 @@
 "use client";
 
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
-import {Palette,LayoutTemplate,History,ShieldCheck} from 'lucide-react';
+import {Palette,LayoutTemplate,History,Plus,RefreshCw,ShieldCheck} from 'lucide-react';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {DataSkeleton} from '@/components/ui/skeleton';
+import {ActionMenu} from '@/components/ui/action-menu';
+import {ShopAudiencePicker} from './shop-audience-picker';
 import {Select} from '@/components/ui/select';
 import {createCommercialClient} from './commercial-client';
 import {PlatformError} from './platform-client';
@@ -24,11 +26,12 @@ const readable=(kind:CustomizationKind)=>({theme:'Theme',pos:'POS',receipt:'Rece
 const sentence=(error:unknown)=>error instanceof Error?error.message:'The operation could not be verified.';
 
 function CatalogPreview({kind,variant}:{kind:CustomizationKind;variant:string}){
+  const {t}=useLanguage();
   return <div className={`catalog-preview catalog-preview-${kind} preview-${variant}`} aria-label={`${readable(kind)}: ${variant} preview`}>
-    {kind==='theme'?<><i className="catalog-preview-color"/><span>Shop workspace</span><div><b/><b/><b/></div></>:
-      kind==='pos'?<><span>POS catalog</span><div className="catalog-samples"><b>Paracetamol</b><b>Vitamin C</b></div></>:
-      kind==='receipt'?<><span>Pharmacy Receipt</span><small>#POS-001</small><div className="catalog-receipt-line"/><small>2 items · BDT 150</small></>:
-      <><span>Sales Report</span><div className="catalog-report-line"/><div className="catalog-report-line"/><div className="catalog-report-line"/></>}
+    {kind==='theme'?<><i className="catalog-preview-color"/><span>{t('Shop workspace')}</span><div><b/><b/><b/></div></>:
+      kind==='pos'?<><span>{t('Point of sale')}</span><div className="catalog-samples"><b>Paracetamol</b><b>Vitamin C</b></div></>:
+      kind==='receipt'?<><span>{t('Receipt')}</span><small>#POS-001</small><div className="catalog-receipt-line"/><small>2 items · BDT 150</small></>:
+      <><span>{t('Sales report')}</span><div className="catalog-report-line"/><div className="catalog-report-line"/><div className="catalog-report-line"/></>}
   </div>;
 }
 
@@ -36,11 +39,17 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
   const {t}=useLanguage(),client=useRef<Client|null>(null),live=useRef(false),guard=useRef(false),attempt=useRef<SaveAttempt|null>(null);
   const [catalog,setCatalog]=useState<CatalogRead|null>(null),[shops,setShops]=useState<PlatformShop[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
   const [shopSearch,setShopSearch]=useState(''),[shopPage,setShopPage]=useState(1),[shopCount,setShopCount]=useState(0),[selectedShop,setSelectedShop]=useState('');
-  const [draft,setDraft]=useState<Draft>(initial),[eligibleShop,setEligibleShop]=useState(''),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false);
+  const [draft,setDraft]=useState<Draft>(initial),[eligibleShops,setEligibleShops]=useState<string[]>([]),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false);
   const [saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[status,setStatus]=useState('');
   const [busyOwned,setBusyOwned]=useState(false);
+  const [draftOpen,setDraftOpen]=useState(false),[statusItem,setStatusItem]=useState<CatalogVersion|null>(null);
+  const [versionStatus,setVersionStatus]=useState("");
+  const draftDialog=useRef<HTMLDialogElement>(null),statusDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const node=draftDialog.current;if(draftOpen)node?.showModal();return()=>node?.close();},[draftOpen]);
+  useEffect(()=>{const node=statusDialog.current;if(statusItem)node?.showModal();return()=>node?.close();},[statusItem]);
   const locked=blocked&&!busyOwned||saving||uncertain;
   const versions=catalog?.versions??emptyVersions;
+  const matching=versions.filter(item=>!versionStatus||item.status===versionStatus);
   const published=useMemo(()=>versions.filter(item=>item.status==='PUBLISHED'&&(item.audience.kind==='ALL'||item.audience.tenantIds.includes(selectedShop))),[versions,selectedShop]);
   const available=(kind:CustomizationKind)=>published.filter(item=>item.kind===kind);
 
@@ -74,7 +83,7 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
       if(!result||typeof result!=='object')throw new Error('Save result could not be verified.');
       await reload(client.current);
       if(!live.current)return;
-      attempt.current=null;setStatus('Saved. Verify the published version and shop preview before deployment.');setReason('');setConfirmed(false);setDraft(initial);setBusyOwned(false);onLock(false);
+      attempt.current=null;setStatus('Saved. Verify the published version and shop preview before deployment.');setReason('');setConfirmed(false);setDraft(initial);setDraftOpen(false);setStatusItem(null);setBusyOwned(false);onLock(false);
     }catch(cause){
       if(!live.current)return;
       const unknown=!(cause instanceof PlatformError)||cause.status>=500;
@@ -84,7 +93,7 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
   }
   const retry=()=>{if(attempt.current)void send(attempt.current.path,attempt.current.body);};
   const makeDraft=(e:FormEvent)=>{e.preventDefault();if(!canManage||!client.current)return;
-    const body={key:draft.key.trim(),kind:draft.kind,name:draft.name.trim(),variant:draft.variant,audience:{kind:draft.audience,tenantIds:draft.audience==='DEDICATED'?[eligibleShop]:[]},reason:draft.reason.trim()};
+    const body={key:draft.key.trim(),kind:draft.kind,name:draft.name.trim(),variant:draft.variant,audience:{kind:draft.audience,tenantIds:draft.audience==='DEDICATED'?eligibleShops:[]},reason:draft.reason.trim()};
     void send('customization-catalog',body);
   };
   const changeStatus=(item:CatalogVersion,target:'PUBLISHED'|'RETIRED')=>{
@@ -92,18 +101,33 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
     void send(`customization-catalog/${item.id}/status`,{revision:item.revision,status:target,reason:reason.trim()});
   };
   return <section className="catalog-workspace" aria-label={t('Theme and template catalog')}>
-    <header className="catalog-heading"><div><h2>{t('Themes & templates')}</h2><p>{t('Publish approved versions. Shop Owners choose from the versions eligible for their shop.')}</p></div><button type="button" disabled={locked||loading} onClick={()=>{if(client.current)void reload(client.current).catch(cause=>setError(sentence(cause)));}}>{t('Refresh')}</button></header>
-    {error&&<p role="alert" className="catalog-error">{t(error)}</p>}{status&&<p role="status">{t(status)}</p>}
-    {uncertain&&<aside className="catalog-warning"><strong>{t('The save result is unknown.')}</strong><p>{t('Retry the same request with the same save key; do not create a second version.')}</p><button type="button" disabled={saving} onClick={retry}>{t('Retry same request')}</button></aside>}
+    <header className="catalog-heading">
+      <h2>{t('Themes & templates')}</h2>
+      <div className="catalog-heading-actions">
+        {canManage&&<button type="button" className="shops-primary-action" disabled={locked} onClick={()=>{setDraft(initial);setEligibleShops([]);setError('');setDraftOpen(true);}}><Plus size={17}/>{t('Create draft version')}</button>}
+        <ActionMenu label={t('Directory actions')} disabled={locked} items={[{label:t('Refresh'),icon:RefreshCw,disabled:loading,onSelect:()=>{if(client.current){setError('');void reload(client.current).catch(cause=>setError(sentence(cause)));}}}]}/>
+      </div>
+    </header>
+    {error&&!draftOpen&&!statusItem&&<p role="alert" className="catalog-error">{t(error)}</p>}
+    {status&&<p role="status">{t(status)}</p>}
     {loading?<DataSkeleton rows={4}>{t('Loading customization catalog…')}</DataSkeleton>:catalog&&<>
       <div className="catalog-summary"><span><Palette size={19}/>{t('Themes')}: {versions.filter(item=>item.kind==='theme').length}</span><span><LayoutTemplate size={19}/>{t('Template versions')}: {versions.filter(item=>item.kind!=='theme').length}</span><span><History size={19}/>{t('Published')}: {versions.filter(item=>item.status==='PUBLISHED').length}</span></div>
-      <div className="catalog-layout"><section className="catalog-panel"><h3>{t('Version catalog')}</h3>
-        {!versions.length&&<p>{t('No platform versions created yet.')}</p>}
-        <div className="catalog-grid">{customizationKinds.map(kind=><section key={kind} aria-label={`${readable(kind)} versions`}><h4>{t(readable(kind))}</h4>
-          {versions.filter(v=>v.kind===kind).map(item=><article key={item.id} className="catalog-version">
+      <div className="catalog-layout"><section className="catalog-panel"><div className="catalog-list-heading"><h3>{t('Version catalog')}</h3><label>{t('Status')}
+        <select aria-label={t('Status')} value={versionStatus} disabled={locked} onChange={event=>setVersionStatus(event.target.value)}>
+          <option value="">{t('All statuses')}</option>
+          {['DRAFT','PUBLISHED','RETIRED'].map(value=><option key={value} value={value}>{t(value)}</option>)}
+        </select></label></div>
+        {!matching.length&&<p>{t('No platform versions created yet.')}</p>}
+        <div className="catalog-grid">{customizationKinds.filter(kind=>matching.some(item=>item.kind===kind)).map(kind=><section key={kind} aria-label={`${readable(kind)} versions`}><h4>{t(readable(kind))}</h4>
+          {matching.filter(v=>v.kind===kind).map(item=><article key={item.id} className="catalog-version">
             <CatalogPreview kind={kind} variant={item.variant}/><div><strong>{item.name}</strong><p><code>{item.key}</code> · v{item.version} · <b>{t(item.status)}</b></p>
               <small>{t(item.audience.kind==='ALL'?'All shops':'Selected shops')} · {t(item.variant)}</small></div>
-            {canManage&&item.status!=='RETIRED'&&<button type="button" disabled={locked||!confirmed||reason.trim().length<5} onClick={()=>changeStatus(item,item.status==='DRAFT'?'PUBLISHED':'RETIRED')}>{t(item.status==='DRAFT'?'Publish':'Retire')}</button>}
+            {canManage&&item.status!=='RETIRED'&&<ActionMenu label={`${t('Actions')}: ${item.name} · v${item.version}`} disabled={locked} items={[{
+              label:t(item.status==='DRAFT'?'Publish':'Retire'),
+              danger:item.status==='PUBLISHED',
+              onSelect:()=>{setReason('');setConfirmed(false);setError('');setStatusItem(item);},
+            }]}/>}
+
           </article>)}
         </section>)}</div>
       </section>
@@ -117,23 +141,33 @@ export function CustomizationCatalog({canManage,canReadShops,blocked,onLock}:{ca
           </section>}
         </>}
       </section></div>
-      {canManage&&<div className="catalog-layout catalog-bottom"><section className="catalog-panel"><h3>{t('Create draft version')}</h3>
+    </>}
+    {canManage&&draftOpen&&<dialog ref={draftDialog} className="platform-confirm catalog-panel catalog-dialog" aria-label={t('Create draft version')} onCancel={event=>{event.preventDefault();if(!locked)setDraftOpen(false);}}>
+        <h3>{t('Create draft version')}</h3>{error&&<p role="alert">{t(error)}</p>}
         <form onSubmit={makeDraft}>
           <label>{t('Type')}<Select value={draft.kind} disabled={locked} onChange={e=>{const kind=e.target.value as CustomizationKind;setDraft(v=>({...v,kind,variant:variants[kind][0]}));}}>{customizationKinds.map(kind=><option key={kind} value={kind}>{t(readable(kind))}</option>)}</Select></label>
-          <label>{t('Catalog key')}<input required disabled={locked} maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={draft.key} onChange={e=>setDraft(v=>({...v,key:e.target.value}))} placeholder="default-theme"/></label>
+          <label>{t('Catalog key')}<input required disabled={locked} maxLength={80} pattern="[a-z0-9]+(\x2d[a-z0-9]+)*" value={draft.key} onChange={e=>setDraft(v=>({...v,key:e.target.value}))} placeholder="default-theme"/></label>
           <label>{t('Display name')}<input required disabled={locked} maxLength={100} value={draft.name} onChange={e=>setDraft(v=>({...v,name:e.target.value}))}/></label>
           <label>{t('Preset')}<Select value={draft.variant} disabled={locked} onChange={e=>setDraft(v=>({...v,variant:e.target.value}))}>{variants[draft.kind].map(v=><option key={v} value={v}>{t(v)}</option>)}</Select></label>
           <CatalogPreview kind={draft.kind} variant={draft.variant}/>
-          <label>{t('Eligibility')}<Select disabled={locked} value={draft.audience} onChange={e=>setDraft(v=>({...v,audience:e.target.value as Draft['audience']}))}><option value="ALL">{t('All shops')}</option><option value="DEDICATED">{t('Selected shop')}</option></Select></label>
-          {draft.audience==='DEDICATED'&&<label>{t('Eligible shop')}<Select aria-label={t('Eligible shop')} value={eligibleShop} disabled={locked} required onChange={e=>setEligibleShop(e.target.value)}><option value="">{t('Select a shop')}</option>{shops.map(shop=><option key={shop.id} value={shop.id}>{shop.name} · {shop.slug}</option>)}</Select></label>}
+          <label>{t('Eligibility')}<Select aria-label={t('Eligibility')} disabled={locked} value={draft.audience} onChange={e=>setDraft(v=>({...v,audience:e.target.value as Draft['audience']}))}><option value="ALL">{t('All shops')}</option><option value="DEDICATED">{t('Selected shop')}</option></Select></label>
+          {draft.audience==='DEDICATED'&&<fieldset disabled={locked}><ShopAudiencePicker allowed={canReadShops} value={eligibleShops} onChange={setEligibleShops}/></fieldset>}
           <label>{t('Why create this version?')}<textarea disabled={locked} required minLength={5} maxLength={1000} value={draft.reason} onChange={e=>setDraft(v=>({...v,reason:e.target.value}))}/></label>
-          <button disabled={locked||draft.reason.trim().length<5||draft.audience==='DEDICATED'&&!eligibleShop} type="submit">{t('Create draft')}</button>
+          <footer><button type="button" disabled={locked} onClick={()=>setDraftOpen(false)}>{t('Cancel')}</button>
+            {uncertain?<button type="button" disabled={saving} onClick={retry}>{t('Retry same request')}</button>:<button disabled={locked||draft.reason.trim().length<5||draft.audience==='DEDICATED'&&!eligibleShops.length} type="submit">{t('Create draft')}</button>}
+          </footer>
         </form>
-      </section>
-      <section className="catalog-panel"><h3>{t('Publication confirmation')}</h3><p>{t('Publishing offers a version to eligible Shop Owners; it never silently changes a shop’s active choice. Historical receipts remain unchanged.')}</p>
-        <label>{t('Reason for publish or retire')}<textarea value={reason} disabled={locked} onChange={e=>setReason(e.target.value)} minLength={5} maxLength={1000}/></label>
-        <label className="catalog-confirm"><input type="checkbox" checked={confirmed} disabled={locked} onChange={e=>setConfirmed(e.target.checked)}/>{t('I reviewed the version, scope and impact.')}</label>
-      </section></div>}
-    </>}
+    </dialog>}
+    {canManage&&statusItem&&<dialog ref={statusDialog} className="platform-confirm catalog-panel catalog-dialog" aria-label={t(statusItem.status==='DRAFT'?'Publish':'Retire')} onCancel={event=>{event.preventDefault();if(!locked)setStatusItem(null);}}>
+      <h3>{t(statusItem.status==='DRAFT'?'Publish':'Retire')}</h3>
+      <p>{statusItem.name} · v{statusItem.version} · {t(statusItem.audience.kind==='ALL'?'All shops':'Selected shops')}</p>
+      <CatalogPreview kind={statusItem.kind} variant={statusItem.variant}/>
+      {error&&<p role="alert">{t(error)}</p>}
+      <label>{t('Reason for publish or retire')}<textarea value={reason} disabled={locked} onChange={e=>setReason(e.target.value)} minLength={5} maxLength={1000}/></label>
+      <label className="catalog-confirm"><input type="checkbox" checked={confirmed} disabled={locked} onChange={e=>setConfirmed(e.target.checked)}/>{t('I reviewed the version, scope and impact.')}</label>
+      <footer><button type="button" disabled={locked} onClick={()=>setStatusItem(null)}>{t('Cancel')}</button>
+        {uncertain?<button type="button" disabled={saving} onClick={retry}>{t('Retry same request')}</button>:<button type="button" disabled={locked||!confirmed||reason.trim().length<5} onClick={()=>changeStatus(statusItem,statusItem.status==='DRAFT'?'PUBLISHED':'RETIRED')}>{t('Confirm')}</button>}
+      </footer>
+    </dialog>}
   </section>;
 }

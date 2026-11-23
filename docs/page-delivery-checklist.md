@@ -20,7 +20,7 @@ User deployment and hosted verification are separate from local fixture evidence
 | 4 | Subscriptions | Directory, status/expiry filters, snapshot/history, assignment/change/renew/cancel/extend and guarded settlement links | Locally verified; hosted UAT pending — [evidence](subscriptions-page-verification.md) |
 | 5 | Billing & reconciliation | Finish inbox; global invoice/payment/credit/refund/allocation queues, proof review, documents and authoritative reconciliation | Locally verified; hosted UAT pending — [evidence](billing-page-verification.md) |
 | 6 | Add-ons & usage | Dedicated catalog/version workflow, shop grant/usage/limit detail and safe actions | Locally verified; hosted UAT pending — [evidence](addons-page-verification.md) |
-| 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Planned; existing functionality to audit |
+| 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Locally verified; hosted UAT pending — [evidence](themes-page-verification.md) |
 | 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Planned; existing functionality to audit |
 | 9 | Platform access & support | Operator/capability lifecycle; timed, revocable and audited support grants | Planned; product workflows missing |
 | 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Planned; platform operations incomplete |
@@ -104,5 +104,5 @@ verified rows refer to the behavior tested at the time.
 6. Record exact commit, evidence and remaining deployment/UAT limitations. Push
    tested code to main. Do not claim hosted acceptance from synthetic screenshots.
 
-Next page is Themes & templates. Shop dashboard work follows the Super Admin page
+Next page is Security activity. Shop dashboard work follows the Super Admin page
 sequence.
