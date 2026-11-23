@@ -114,7 +114,7 @@ export function OwnerSelfService({tenantId, initialRequest}: {tenantId: string; 
     <section className="owner-consent">
       {error && <p role="alert">{t(error)}</p>}
       {status === 'checking' ? <p role="status">{t('Checking your session…')}</p>
-        : !user && registering && initialRequest ? <OwnerTransferRegistration tenantId={tenantId} requestId={initialRequest} onSignIn={()=>setRegistering(false)}/>
+        : !user && registering && initialRequest ? <OwnerTransferRegistration scope={{tenantId,requestId:initialRequest}} onSignIn={()=>setRegistering(false)}/>
         : !user ? <form onSubmit={signIn}>
           <h2>{t('Sign in to review owner change')}</h2>
           <fieldset disabled={busy}>

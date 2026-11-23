@@ -6,15 +6,20 @@ const fail=(status:number,message:string)=>Response.json({success:false,message}
 
 export async function POST(request:Request,{params}:{params:Promise<{action:string}>}){
  const {action}=await params;
- if(action!=='start'&&action!=='complete')return fail(404,'Registration unavailable.');
- const identityUrl=ownerPasswordConfirmationTarget('registration');
+ const initial=action.startsWith('initial-');
+ const step=initial?action.slice('initial-'.length):action;
+ if(step!=='start'&&step!=='complete')return fail(404,'Registration unavailable.');
+ const identityUrl=ownerPasswordConfirmationTarget('registration',initial?{
+  enabled:process.env.OWNER_INVITATION_PREVIEW_ENABLED,
+  base:process.env.OWNER_INVITATION_BACKEND_API_URL,
+ }:undefined);
  if(!identityUrl)return fail(404,'Registration unavailable.');
  if(!isSameOriginRequest(request))return fail(403,'Request origin could not be verified.');
  if(new URL(request.url).search||request.headers.get('content-type')?.split(';')[0].trim()!=='application/json'){
   return fail(422,'Invalid registration request.');
  }
  const target=new URL(identityUrl);
- target.pathname=target.pathname.replace(/\/auth\/owner-transfers\/registration\/password-confirm$/,'/owner-self-service/registration/'+action);
+ target.pathname=target.pathname.replace(/\/auth\/owner-transfers\/registration\/password-confirm$/,(initial?'/initial-owner-registration/':'/owner-self-service/registration/')+step);
  try{
   const body=await request.text();
   if(Buffer.byteLength(body)>2048)return fail(422,'Invalid registration request.');

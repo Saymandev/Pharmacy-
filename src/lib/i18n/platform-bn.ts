@@ -1,4 +1,5 @@
 export const platformBangla:Record<string,string>={
+"Account created. Sign in to accept your invitation.":"অ্যাকাউন্ট তৈরি হয়েছে। ইনভাইট অ্যাকসেপ্ট করতে সাইন ইন করুন।",
 "Enter the recipient’s email address.":"প্রাপকের ইমেইল অ্যাড্রেস দিন।",
 "Invited email":"ইনভাইট করা ইমেইল",
 "Account created. Sign in to accept the transfer.":"অ্যাকাউন্ট তৈরি হয়েছে। ট্রান্সফার অ্যাকসেপ্ট করতে সাইন ইন করুন।",
