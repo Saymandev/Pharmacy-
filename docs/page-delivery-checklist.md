@@ -23,7 +23,7 @@ User deployment and hosted verification are separate from local fixture evidence
 | 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Locally verified; hosted UAT pending — [evidence](themes-page-verification.md) |
 | 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Locally verified; hosted UAT pending — [evidence](security-page-verification.md) |
 | 9 | Platform access & support | Operator/capability lifecycle; timed, revocable and audited support grants | In progress. Operators can inspect their current permissions and recheck access. Operator management and timed support grants remain open. |
-| 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Planned; platform operations incomplete |
+| 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Reminder outbox and operations UI integrated and locally tested. Hosted rollout, billing notice expansion and full expiry lifecycle verification remain open. |
 
 Provider-specific automatic payment work requires an identified provider and
 merchant configuration. Do not invent that configuration or represent the

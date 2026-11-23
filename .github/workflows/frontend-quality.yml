@@ -52,6 +52,7 @@ jobs:
       - name: Verify Super Admin console UI
         run: |
           node tests/run-platform-console-browser.cjs
+          node tests/run-platform-notifications-browser.cjs
           node tests/run-billing-request-directory-browser.cjs
           node tests/run-subscription-directory-browser.cjs
       - name: Start production frontend for appearance and receipt smoke tests
