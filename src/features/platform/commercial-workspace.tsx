@@ -653,6 +653,7 @@ export function ShopSubscription({
     [planPage, setPlanPage] = useState(1),
     [morePlans, setMorePlans] = useState(false);
   const [extensionDays, setExtensionDays] = useState(7);
+  const cancelDialog = useRef<HTMLDialogElement>(null);
   const [startAt,setStartAt]=useState(()=>new Date(Date.now()+21600000).toISOString().slice(0,16));
   const { client: transportRef, alive: aliveRef, setError: reportError } = c;
   const load = useCallback(async () => {
@@ -951,7 +952,13 @@ export function ShopSubscription({
                       </button>
                       <button
                         disabled={c.busy || !!subscription.canceledAt}
-                        onClick={() => save("cancel-now")}
+                        onClick={() => {
+                          if (reason.trim().length < 5) {
+                            reportError("Enter a reason of at least five characters.");
+                            return;
+                          }
+                          cancelDialog.current?.showModal();
+                        }}
                       >
                         {t("Cancel immediately")}
                       </button>
@@ -986,6 +993,21 @@ export function ShopSubscription({
                   )}
                 </p>
               </div>
+            )}
+            {canManage && subscription && (
+              <dialog ref={cancelDialog} className="platform-confirm" aria-label={t("Cancel immediately")} onCancel={event => event.stopPropagation()}>
+                <h3>{t("Cancel immediately")}</h3>
+                <p>{subscription.snapshot.name}</p>
+                <p>{t("The subscription will end now. Its history will remain available.")}</p>
+                <p>{reason}</p>
+                <footer>
+                  <button type="button" autoFocus onClick={() => cancelDialog.current?.close()}>{t("Back")}</button>
+                  <button type="button" onClick={() => {
+                    cancelDialog.current?.close();
+                    save("cancel-now");
+                  }}>{t("Confirm")}</button>
+                </footer>
+              </dialog>
             )}
             <details>
               <summary>{t("Subscription history")}</summary>
