@@ -21,7 +21,7 @@ import {ProvisionShop} from './provision-shop';
 import {EntitlementsWorkspace} from './entitlements-workspace';
 import {BillingWorkspace} from './billing-workspace';
 import {BillingRequests} from './billing-requests';
-import {BillingLedgerDirectory} from './billing-ledger-directory';
+import {BillingLedgerDirectory,billingLedgerDirectories,type BillingLedgerKind} from './billing-ledger-directory';
 import {BillingRequestDirectory} from './billing-request-directory';
 import {ActivateShop} from './activate-shop';
 import {PlanCatalog,ShopSubscription} from './commercial-workspace';
@@ -64,7 +64,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  const locked=!!command||onboarding||inviting||editingName;
  const [view,setView]=useState<PlatformView>('overview');
  const [billingBrowse,setBillingBrowse]=useState(false);
- const [billingView,setBillingView]=useState<'inbox'|'invoices'|'payments'>('inbox');
+ const [billingView,setBillingView]=useState<'inbox'|BillingLedgerKind>('inbox');
  const [subscriptionEntry,setSubscriptionEntry]=useState<Partial<SubscriptionDirectoryQuery>>({});
  const [billingInitialStatus,setBillingInitialStatus]=useState<'OPEN'|'PENDING'>('OPEN');
  function overviewNavigate(target:OverviewDestination){
@@ -118,7 +118,8 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  {view==='billing'&&canRead&&<div className="billing-directory-entry"><button type="button" disabled={locked||detailBusy} onClick={()=>{setSelected(null);setBillingBrowse(value=>selected?false:!value);}}>{t(billingBrowse||selected?'Back to billing inbox':'Choose a shop for invoices & payments')}</button></div>}
  {view==='billing'&&canRead&&can('platform:billing:read')&&!selected&&!detailBusy&&!billingBrowse&&<>
  <nav className="platform-subscription-quick" aria-label={t('Billing directories')}>
- {(['inbox','invoices','payments'] as const).map(kind=><button key={kind} type="button" aria-pressed={billingView===kind} disabled={locked} onClick={()=>setBillingView(kind)}>{t(({inbox:'Billing inbox',invoices:'All invoices',payments:'All payments'})[kind])}</button>)}
+ <button type="button" aria-pressed={billingView==='inbox'} disabled={locked} onClick={()=>setBillingView('inbox')}>{t('Billing inbox')}</button>
+ {(Object.keys(billingLedgerDirectories) as BillingLedgerKind[]).map(kind=><button key={kind} type="button" aria-pressed={billingView===kind} disabled={locked} onClick={()=>setBillingView(kind)}>{t(billingLedgerDirectories[kind].title)}</button>)}
  </nav>
  {billingView==='inbox'?<BillingRequestDirectory initialStatus={billingInitialStatus} revision={reload+auditRevision} blocked={locked} onOpenShop={id=>{void open(id).then(()=>requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})));}}/>:<BillingLedgerDirectory key={billingView} kind={billingView} blocked={locked} onOpenShop={id=>void open(id)}/>}
  </>}

@@ -19,11 +19,29 @@ type LedgerRow = {
   settled: boolean | null;
 };
 
-const invoiceStates = ["DRAFT", "VOID", "PAID", "PARTIALLY_PAID", "ISSUED", "OVERDUE"];
-const paymentStates = ["REVERSED", "VERIFIED", "REJECTED", "PENDING"];
+export const billingLedgerDirectories = {
+  invoices: { title: "All invoices", balance: "Amount due", states: ["DRAFT", "VOID", "PAID", "PARTIALLY_PAID", "ISSUED", "OVERDUE"] },
+  payments: { title: "All payments", balance: "Available credit", states: ["REVERSED", "VERIFIED", "REJECTED", "PENDING"] },
+  credits: { title: "All credits", balance: "Available credit", states: ["SHOP_CREDIT", "CREDIT_NOTE"] },
+  refunds: { title: "All refunds", balance: "Reserved refund", states: ["PENDING", "APPROVED", "REJECTED"] },
+  reconciliation: { title: "Reconciliation", balance: null, states: ["AWAITING_SETTLEMENT", "AWAITING_VERIFICATION", "AWAITING_REFUND_REVIEW", "GATEWAY_FAILED", "GATEWAY_PENDING"] },
+  allocations: { title: "All allocations", balance: "Amount still allocated", states: ["ALLOCATED", "PARTIALLY_RELEASED", "RELEASED"] },
+};
+export type BillingLedgerKind = keyof typeof billingLedgerDirectories;
+const statusLabels: Record<string, string> = {
+  AWAITING_SETTLEMENT: "Awaiting settlement",
+  AWAITING_VERIFICATION: "Awaiting verification",
+  AWAITING_REFUND_REVIEW: "Awaiting refund review",
+  GATEWAY_FAILED: "Gateway failed",
+  GATEWAY_PENDING: "Gateway pending",
+  PARTIALLY_PAID: "Partially paid",
+  PARTIALLY_RELEASED: "Partially released",
+  SHOP_CREDIT: "Shop credit",
+  CREDIT_NOTE: "Credit note",
+};
 const recordId = /^[a-z0-9][a-z0-9_-]{0,127}$/i;
 
-function validRow(value: unknown, invoices: boolean): value is LedgerRow {
+function validRow(value: unknown, kind: BillingLedgerKind): value is LedgerRow {
   if (!value || typeof value !== "object") return false;
   const row = value as LedgerRow;
   return Object.keys(row).length === 9 &&
@@ -33,18 +51,19 @@ function validRow(value: unknown, invoices: boolean): value is LedgerRow {
     typeof row.shop.name === "string" && typeof row.shop.slug === "string" &&
     typeof row.createdAt === "string" && Number.isFinite(Date.parse(row.createdAt)) &&
     row.currency === "BDT" && Number.isSafeInteger(row.amountMinor) && Number.isSafeInteger(row.balanceMinor) &&
-    (invoices
-      ? (row.number === null || typeof row.number === "string") && invoiceStates.includes(row.state) && typeof row.settled === "boolean"
-      : row.number === null && paymentStates.includes(row.state) && row.settled === null);
+    billingLedgerDirectories[kind].states.includes(row.state) &&
+    (kind === "invoices"
+      ? (row.number === null || typeof row.number === "string") && typeof row.settled === "boolean"
+      : (row.number === null || kind === "reconciliation" && typeof row.number === "string") && row.settled === null);
 }
 
 export function BillingLedgerDirectory({ kind, blocked, onOpenShop }: {
-  kind: "invoices" | "payments";
+  kind: BillingLedgerKind;
   blocked: boolean;
   onOpenShop: (id: string) => void;
 }) {
   const { t, language } = useLanguage();
-  const invoices = kind === "invoices";
+  const directory = billingLedgerDirectories[kind];
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState({ page: 1, search: "" });
   const [reload, setReload] = useState(0);
@@ -60,7 +79,7 @@ export function BillingLedgerDirectory({ kind, blocked, onOpenShop }: {
     void api.get<unknown>(`/platform/billing-ledger/${kind}?${key}`, { signal: controller.signal })
       .then(value => {
         if (controller.signal.aborted) return;
-        if (!validPlatformPage(value, query.page, (row): row is LedgerRow => validRow(row, invoices))) {
+        if (!validPlatformPage(value, query.page, (row): row is LedgerRow => validRow(row, kind))) {
           throw new Error("Billing ledger could not be verified.");
         }
         const last = Math.max(1, value.pagination.totalPages);
@@ -71,10 +90,10 @@ export function BillingLedgerDirectory({ kind, blocked, onOpenShop }: {
         if (!controller.signal.aborted) setResult({ key, error: error instanceof Error ? error.message : "Billing ledger could not be loaded." });
       });
     return () => controller.abort();
-  }, [invoices, key, kind, query.page, reload]);
+  }, [key, kind, query.page, reload]);
 
-  const title = t(invoices ? "All invoices" : "All payments");
-  const balance = t(invoices ? "Amount due" : "Available credit");
+  const title = t(directory.title);
+  const balance = directory.balance ? t(directory.balance) : null;
   const refresh = () => {
     setResult(undefined);
     setReload(previous => previous + 1);
@@ -94,13 +113,13 @@ export function BillingLedgerDirectory({ kind, blocked, onOpenShop }: {
       {data && (data.data.length ? (
         <>
           <div className="billing-directory-table"><table>
-            <thead><tr>{[t("Shop"), t("Status"), t("Amount"), balance, t("Created"), t("Review")].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+            <thead><tr>{[t("Shop"), t("Status"), t("Amount"), ...(balance ? [balance] : []), t("Created"), t("Review")].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
             <tbody>{data.data.map(row => (
-              <tr key={row.id}>
+              <tr key={row.id + row.state}>
                 <td data-label={t("Shop")}><strong>{row.shop.name}</strong><small>{row.number ?? row.shop.slug}</small></td>
-                <td data-label={t("Status")}><span className="billing-directory-status" data-state={row.state}>{t(row.state)}</span>{row.settled && <small>{t("Settled")}</small>}</td>
+                <td data-label={t("Status")}><span className="billing-directory-status" data-state={row.state}>{language === "en" ? statusLabels[row.state] ?? row.state : t(row.state)}</span>{row.settled && <small>{t("Settled")}</small>}</td>
                 <td data-label={t("Amount")}>{row.currency} {money(row.amountMinor)}</td>
-                <td data-label={balance}>{row.currency} {money(row.balanceMinor)}</td>
+                {balance && <td data-label={balance}>{row.currency} {money(row.balanceMinor)}</td>}
                 <td data-label={t("Created")}><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleDateString(locale, { timeZone: "Asia/Dhaka" })}</time></td>
                 <td><button type="button" disabled={blocked} aria-label={`${t("Open billing for")} ${row.shop.name}`} onClick={() => onOpenShop(row.shop.id)}>{t("Review shop")}<ArrowUpRight size={15} /></button></td>
               </tr>
