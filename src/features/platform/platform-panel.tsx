@@ -39,6 +39,7 @@ import {ShopOwnerAccess} from './shop-owner-access';
 import {ShopOwnerChangeWorkspace} from './shop-owner-change';
 import {PlatformAccess} from './platform-access';
 import {OwnerTransferNotices} from './owner-transfer-notices';
+import {ShopSupportAccess} from './shop-support-access';
 import {canViewOnboardingContact,canViewOwnerInvitationHistory,shopDetailSections,type ShopDetailSection} from './shop-detail-sections';
 import {LayoutDashboard,Building2,Layers3,CalendarClock,CreditCard,Boxes,ShieldCheck,Pill,LogOut,Sun,Moon,Palette,BellRing,PanelLeftClose,PanelLeftOpen,X,ChevronDown,UserRound,PencilLine,ShieldAlert,CheckCircle2,LockKeyhole} from 'lucide-react';
 import './platform-frame.css';
@@ -149,6 +150,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  <nav aria-label={t('Shop sections')} className="platform-detail-tabs">
  {shopDetailSections(session.capabilities).map(tab=><button key={tab.id} type="button" disabled={locked} aria-current={activeDetailSection===tab.id?'page':undefined} onClick={()=>{setView('shops');setDetailSection(tab.id);}}>{t(tab.label)}</button>)}
  </nav>
+ {activeDetailSection==='support'&&can('platform:support:read')&&<ShopSupportAccess key={selected.id} target={selected.id} canManage={writesEnabled&&can('platform:support:manage')}/>}
  {activeDetailSection==='overview'&&<>
  <dl className="shops-detail-meta"><div><dt>{t('Shop ID')}</dt><dd>{selected.id}</dd></div><div><dt>{t('Isolation readiness')}</dt><dd>{t(selected.isolationReady?'Ready':'Not ready')}</dd></div><div><dt>{t('Created')}</dt><dd>{new Date(selected.createdAt).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka'})}</dd></div></dl>
  {writesEnabled&&selected.status!=='ARCHIVED'&&(can('platform:shops:profile:manage')||selected.status==='ACTIVE'&&can('platform:shops:suspend')||selected.status==='SUSPENDED'&&selected.isolationReady&&can('platform:shops:resume'))&&<div className="shops-detail-actions"><ActionMenu label={t('Shop actions')} disabled={locked} items={[

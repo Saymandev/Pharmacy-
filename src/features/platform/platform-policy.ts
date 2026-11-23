@@ -1,5 +1,5 @@
 import {validCatalogPage,type CatalogMeta} from '../shops/catalog-contract.ts';
-export const platformCaps=['platform:shops:read','platform:shops:suspend','platform:shops:resume','platform:audit:read','platform:shops:create','platform:shops:invite','platform:shops:provision','platform:plans:read','platform:plans:manage','platform:subscriptions:read','platform:subscriptions:manage','platform:shops:activate','platform:billing:read','platform:billing:manage','platform:payments:verify','platform:refunds:approve','platform:entitlements:read','platform:entitlements:manage','platform:customization:read','platform:customization:manage','platform:operations:read','platform:operations:manage','platform:operators:read','platform:operators:manage','platform:shops:profile:manage','platform:shops:contact:read','platform:shops:contact:manage','platform:shops:owner-access:read','platform:shops:owner-change:read','platform:shops:owner-change:propose','platform:shops:owner-change:approve'] as const;
+export const platformCaps=['platform:shops:read','platform:shops:suspend','platform:shops:resume','platform:audit:read','platform:shops:create','platform:shops:invite','platform:shops:provision','platform:plans:read','platform:plans:manage','platform:subscriptions:read','platform:subscriptions:manage','platform:shops:activate','platform:billing:read','platform:billing:manage','platform:payments:verify','platform:refunds:approve','platform:entitlements:read','platform:entitlements:manage','platform:customization:read','platform:customization:manage','platform:operations:read','platform:operations:manage','platform:operators:read','platform:operators:manage','platform:support:read','platform:support:manage','platform:shops:profile:manage','platform:shops:contact:read','platform:shops:contact:manage','platform:shops:owner-access:read','platform:shops:owner-change:read','platform:shops:owner-change:propose','platform:shops:owner-change:approve'] as const;
 export type PlatformSession={operatorId:string;userId:string;capabilities:string[]};
 export type PlatformShop={id:string;name:string;slug:string;status:'PROVISIONING'|'ACTIVE'|'SUSPENDED'|'ARCHIVED';isolationReady:boolean;createdAt:string;updatedAt:string};
 export type PlatformAudit={id:string;operatorId:string;targetTenantId:string;action:'SUSPEND'|'RESUME'|'ONBOARD'|'OWNER_INVITE'|'OWNER_INVITE_REVOKE'|'PROVISION'|'ACTIVATE';reason:string;beforeStatus:string;afterStatus:string;createdAt:string};
@@ -87,4 +87,11 @@ export function validOperatorCreateCommand(v: unknown): boolean {
   Array.isArray(v.capabilities) && v.capabilities.length >= 1 && v.capabilities.length <= platformCaps.length &&
   new Set(v.capabilities).size === v.capabilities.length &&
   v.capabilities.every(value => value !== 'platform:operators:manage' && platformCaps.includes(value));
+}
+
+export function validSupportCommand(action: string, v: unknown): boolean {
+ return obj(v) && Object.keys(v).length===2 && typeof v.reason==='string' &&
+  v.reason.trim().length>=5 && v.reason.length<=1000 &&
+  (action==='grant' ? typeof v.minutes==='number' && Number.isInteger(v.minutes) && v.minutes>=15 && v.minutes<=120 :
+   action==='revoke' && typeof v.grantId==='string' && /^[0-9a-f-]{36}$/i.test(v.grantId));
 }

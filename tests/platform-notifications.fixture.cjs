@@ -5,10 +5,23 @@ module.exports=function createFixture(){
  const now='2026-11-23T12:00:00.000Z';
  const record=(id,name,status,stage)=>({id,targetTenantId:id,targetTenant:{name},stage,status,attempts:status==='FAILED'?5:status==='SENT'?1:0,scheduledAt:now,nextAttemptAt:now,lastFailure:status==='FAILED'?'DELIVERY_UNCONFIRMED':null,sentAt:status==='SENT'?now:null,createdAt:now});
  const items=[record('99999999-9999-4999-8999-999999999999','Main Pharmacy','FAILED','RENEWAL_1D'),record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Pharmacy','SENT','TRIAL_7D'),record('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Third Pharmacy','RETRY','GRACE_1D')];
- const caps=['platform:operations:read','platform:operators:read'],writeCaps=['platform:operations:manage','platform:operators:manage'];
+ const caps=['platform:operations:read','platform:operators:read','platform:support:read'],writeCaps=['platform:operations:manage','platform:operators:manage','platform:support:manage'];
  let operatorStatus='ACTIVE',operatorCapabilities=[];
+ let supportGrant=null;
  function handle(req,res,url,body){
   const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));return true;};
+  const support='/shops/a/support-access';
+  if(url.pathname.endsWith(support)&&req.method==='GET')return send(200,{grant:supportGrant});
+  if(url.pathname.endsWith(support+'/grant')&&req.method==='POST'){
+   if(!body?.reason||body.minutes!==30)return send(422,null,'Invalid support command');
+   supportGrant={id:'a4cf8a30-1b21-4b3e-951b-40f2fd28d656',expiresAt:new Date(Date.now()+1800000).toISOString(),status:'ACTIVE'};
+   return send(200,{grant:supportGrant});
+  }
+  if(supportGrant&&url.pathname.endsWith(support+'/'+supportGrant.id+'/diagnostics'))return send(200,{activeBranches:3,inactiveBranches:1,isolationReady:true});
+  if(supportGrant&&url.pathname.endsWith(support+'/revoke')&&body?.grantId===supportGrant.id){
+   supportGrant={...supportGrant,status:'REVOKED'};
+   return send(200,{grant:supportGrant});
+  }
   if(url.pathname.endsWith('/operators')&&req.method==='POST'){
    if(body?.username!=='verified.operator'||!body.capabilities?.includes('platform:operations:read')||!body.reason)return send(422,null,'Invalid operator');
    return send(200,{id:'new-operator',capabilities:body.capabilities});
@@ -38,7 +51,23 @@ module.exports=function createFixture(){
   return send(404,null,'Not found');
  }
  async function verify(page,requests,errors,recheckReadOnly){
-  const nav=page.getByRole('navigation',{name:'Platform navigation'});await nav.getByRole('button',{name:'Notifications & operations',exact:true}).click();
+  const nav=page.getByRole('navigation',{name:'Platform navigation'});
+  await page.getByRole('button',{name:'Open shop Main Pharmacy',exact:true}).click();
+  await page.getByRole('button',{name:'Support access',exact:true}).click();
+  const support=page.getByRole('region',{name:'Support access',exact:true});
+  await support.getByRole('button',{name:'Start support access'}).click();
+  const supportDialog=page.getByRole('dialog',{name:'Start support access'});
+  await supportDialog.getByLabel('Reason').fill('Investigate branch setup');
+  await supportDialog.getByRole('button',{name:'Start support access'}).click();
+  await support.getByRole('button',{name:'View setup diagnostics'}).click();
+  await support.getByText('Active branches',{exact:true}).waitFor();
+  await support.getByRole('button',{name:'Revoke support access'}).click();
+  const revoke=page.getByRole('dialog',{name:'Revoke support access'});
+  await revoke.getByLabel('Reason').fill('Setup investigation complete');
+  await revoke.getByRole('button',{name:'Revoke support access'}).click();
+  await support.getByText('REVOKED',{exact:true}).waitFor();
+  assert.equal(await support.getByText('Active branches',{exact:true}).count(),0);
+  await nav.getByRole('button',{name:'Notifications & operations',exact:true}).click();
   const panel=page.getByRole('region',{name:'Notifications & operations'});await panel.getByRole('heading',{name:'Notifications & operations'}).waitFor();
   await panel.getByText('Third Pharmacy').waitFor();await panel.getByText('Automatic email delivery is off.',{exact:false}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),3);
   await panel.getByLabel('Filter notification status').selectOption('FAILED');await panel.getByText('Main Pharmacy',{exact:true}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),1);

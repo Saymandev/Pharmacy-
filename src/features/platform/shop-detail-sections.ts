@@ -1,4 +1,4 @@
-export type ShopDetailSection = 'overview' | 'subscription' | 'billing' | 'usage' | 'activity';
+export type ShopDetailSection = 'overview' | 'subscription' | 'billing' | 'usage' | 'activity' | 'support';
 
 type Section = {id:ShopDetailSection;label:string};
 
@@ -10,6 +10,7 @@ export function shopDetailSections(capabilities:readonly string[]):Section[]{
  if(allowed.has('platform:billing:read'))sections.push({id:'billing',label:'Shop billing'});
  if(allowed.has('platform:entitlements:read'))sections.push({id:'usage',label:'Shop usage'});
  if(allowed.has('platform:audit:read'))sections.push({id:'activity',label:'Shop activity'});
+ if(allowed.has('platform:support:read'))sections.push({id:'support',label:'Support access'});
  return sections;
 }
 
