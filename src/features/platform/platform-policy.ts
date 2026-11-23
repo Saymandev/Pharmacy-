@@ -23,6 +23,7 @@ const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Ar
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(v);
 const date=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.parse(v));
 const reason=(v:unknown)=>typeof v==='string'&&v.length>=5&&v.length<=1000&&v===v.trim();
+export function validNotificationCommand(v:unknown):v is {reason:string}{return obj(v)&&Object.keys(v).length===1&&typeof v.reason==='string'&&v.reason.trim().length>=5&&v.reason.trim().length<=1000;}
 export function validOwnerChangeProposal(v:unknown):v is OwnerChangeProposal{return obj(v)&&Object.keys(v).length===3&&['NORMAL','EMERGENCY'].includes(String(v.mode))&&id(v.proposedUserId)&&reason(v.reason);}
 export function validOwnerChangeDecisionCommand(v:unknown):v is OwnerChangeDecisionCommand{return obj(v)&&Object.keys(v).length===2&&['APPROVE','REJECT'].includes(String(v.decision))&&reason(v.reason);}
 const validOwnerChangeDecision=(v:unknown,requestId:string):v is OwnerChangeDecision=>obj(v)&&Object.keys(v).length===6&&id(v.id)&&v.requestId===requestId&&id(v.operatorId)&&['APPROVE','REJECT'].includes(String(v.decision))&&reason(v.reason)&&date(v.createdAt);

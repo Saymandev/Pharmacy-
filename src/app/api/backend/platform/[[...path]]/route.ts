@@ -6,6 +6,7 @@ import { platformTarget } from "@/lib/server/platform-policy";
 import { isSameOriginRequest } from "@/lib/server/request-security";
 import {
   validPlatformCommand,
+  validNotificationCommand,
   validShopIntake,
   validShopNameCommand,
   validShopContactCommand,
@@ -136,7 +137,7 @@ async function proxy(request: Request, context: Context) {
       const value = JSON.parse(body);
       if (
         new TextEncoder().encode(body).byteLength > 8192 ||
-        !(path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
+        !(path[0]==='operations'?validNotificationCommand(value):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
           ? validBillingBody(path, value)
           : path[0] === "plans" || path[2] === "subscription"
             ? validCommercialBody(path, value)
