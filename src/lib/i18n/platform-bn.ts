@@ -1,5 +1,9 @@
 export const platformBangla:Record<string,string>={
 "View your operator permissions":"আপনার অপারেটর পারমিশন দেখুন",
+"Add operator":"অপারেটর যোগ করুন",
+"Verified account username":"ভেরিফাই করা অ্যাকাউন্টের ইউজারনেম",
+"Operator added.":"অপারেটর যোগ হয়েছে।",
+"Check that the username belongs to an active, verified account without existing platform access.":"ইউজারনেমটি এমন অ্যাক্টিভ, ভেরিফাই করা অ্যাকাউন্টের হতে হবে যার প্ল্যাটফর্ম অ্যাক্সেস আগে থেকে নেই।",
 "Edit operator permissions":"অপারেটরের পারমিশন এডিট করুন",
 "Disable operator":"অপারেটর বন্ধ করুন",
 "Enable operator":"অপারেটর চালু করুন",

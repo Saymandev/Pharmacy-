@@ -79,3 +79,12 @@ export function validOperatorCapabilitiesCommand(v: unknown): boolean {
   new Set(v.capabilities).size === v.capabilities.length &&
   v.capabilities.every(value => platformCaps.includes(value));
 }
+
+export function validOperatorCreateCommand(v: unknown): boolean {
+ return obj(v) && Object.keys(v).length === 3 &&
+  typeof v.username === 'string' && v.username.trim().length >= 1 && v.username.length <= 128 &&
+  typeof v.reason === 'string' && v.reason.trim().length >= 5 && v.reason.length <= 1000 &&
+  Array.isArray(v.capabilities) && v.capabilities.length >= 1 && v.capabilities.length <= platformCaps.length &&
+  new Set(v.capabilities).size === v.capabilities.length &&
+  v.capabilities.every(value => value !== 'platform:operators:manage' && platformCaps.includes(value));
+}

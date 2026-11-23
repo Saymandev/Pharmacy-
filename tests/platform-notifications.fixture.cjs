@@ -9,6 +9,10 @@ module.exports=function createFixture(){
  let operatorStatus='ACTIVE',operatorCapabilities=[];
  function handle(req,res,url,body){
   const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));return true;};
+  if(url.pathname.endsWith('/operators')&&req.method==='POST'){
+   if(body?.username!=='verified.operator'||!body.capabilities?.includes('platform:operations:read')||!body.reason)return send(422,null,'Invalid operator');
+   return send(200,{id:'new-operator',capabilities:body.capabilities});
+  }
   if(url.pathname.endsWith('/operators')&&req.method==='GET'){
    const first=url.searchParams.get('page')==='1';
    return send(200,{items:[{id:first?'operator':'second-operator',status:first?'ACTIVE':operatorStatus,identityActive:true,capabilities:first?caps:operatorCapabilities,updatedAt:now}],hasNext:first});
@@ -45,6 +49,13 @@ module.exports=function createFixture(){
   await setPlatformLanguage(page,'en');
   await page.getByRole('button',{name:'Platform access',exact:true}).first().click();
   const managed=page.getByRole('region',{name:'Platform operators',exact:true});
+  await managed.getByRole('button',{name:'Add operator',exact:true}).click();
+  const createDialog=page.getByRole('dialog',{name:'Add operator',exact:true});
+  await createDialog.getByLabel('Verified account username').fill('verified.operator');
+  await createDialog.getByRole('checkbox',{name:'platform:operations:read',exact:true}).check();
+  await createDialog.getByLabel('Reason').fill('Assign reminder queue review');
+  await createDialog.getByRole('button',{name:'Add operator',exact:true}).click();
+  await managed.getByText('Operator added.',{exact:true}).waitFor();
   await managed.getByRole('button',{name:'Next',exact:true}).click();
   await managed.getByRole('button',{name:'Edit operator permissions',exact:true}).click();
   const permissionDialog=page.getByRole('dialog',{name:'Edit operator permissions',exact:true});

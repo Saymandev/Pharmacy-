@@ -56,3 +56,9 @@
   .platform-operator-actions button { min-height: 44px; }
   .platform-access-card dialog .platform-operator-capabilities label { min-height: 44px; }
 }
+
+.platform-operator-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.platform-access-card dialog input:not([type="checkbox"]) { min-height: 40px; margin-bottom: 12px; }
+@media (max-width: 600px) {
+  .platform-access-card dialog input:not([type="checkbox"]) { min-height: 44px; }
+}

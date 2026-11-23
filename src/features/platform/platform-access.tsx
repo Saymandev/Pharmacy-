@@ -87,8 +87,10 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
   const dialog = useRef<HTMLDialogElement>(null);
   const saveGuard = useRef(false);
   const [selected, setSelected] = useState<OperatorPage["items"][number]>();
-  const [mode, setMode] = useState<"status" | "capabilities">("status");
+  const [mode, setMode] = useState<"status" | "capabilities" | "create">("status");
   const [capabilities, setCapabilities] = useState<string[]>([]);
+  const [username, setUsername] = useState("");
+  const [notice, setNotice] = useState("");
   const [reason, setReason] = useState("");
   const [saveKey, setSaveKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -116,37 +118,51 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
     };
   }, [page, attempt]);
 
-  function openEditor(operator: OperatorPage["items"][number], editor: "status" | "capabilities") {
+  function openEditor(operator: OperatorPage["items"][number] | undefined, editor: typeof mode) {
     setSelected(operator);
     setMode(editor);
-    setCapabilities(operator.capabilities);
+    setCapabilities(operator?.capabilities ?? []);
+    setUsername("");
+    setNotice("");
     setReason("");
     setMessage("");
     setSaveKey(crypto.randomUUID());
     dialog.current?.showModal();
   }
 
+  const creating = mode === "create";
+  const incomplete = creating ? !username.trim() || !capabilities.length : !selected?.updatedAt;
+
   async function saveOperator(event: FormEvent) {
     event.preventDefault();
-    if (!canManage || !selected?.updatedAt || reason.trim().length < 5 || saveGuard.current) return;
+    if (!canManage || incomplete || reason.trim().length < 5 || saveGuard.current) return;
     saveGuard.current = true;
     setBusy(true);
     setMessage("");
     const client = createCommercialClient(sessionBoundary.capture().signal);
-    const status = selected.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+    const status = selected?.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
     try {
-      await client.request(`operators/${encodeURIComponent(selected.id)}/${mode}`, "PATCH", {
-        ...(mode === "status" ? { status } : { capabilities }),
-        reason: reason.trim(),
-        expectedUpdatedAt: selected.updatedAt,
-      }, saveKey);
+      if (creating) {
+        await client.request("operators", "POST", { username: username.trim(), capabilities, reason: reason.trim() }, saveKey);
+        setNotice("Operator added.");
+      } else if (selected) {
+        await client.request(`operators/${encodeURIComponent(selected.id)}/${mode}`, "PATCH", {
+          ...(mode === "status" ? { status } : { capabilities }),
+          reason: reason.trim(),
+          expectedUpdatedAt: selected.updatedAt,
+        }, saveKey);
+      }
       dialog.current?.close();
       setAttempt(value => value + 1);
     } catch (error) {
       if (error instanceof PlatformError && error.status === 409) {
-        dialog.current?.close();
-        setMessage("Operator record changed or action is unavailable.");
-        setAttempt(value => value + 1);
+        if (creating) {
+          setMessage("Check that the username belongs to an active, verified account without existing platform access.");
+        } else {
+          dialog.current?.close();
+          setMessage("Operator record changed or action is unavailable.");
+          setAttempt(value => value + 1);
+        }
       } else {
         setMessage("Could not confirm the operator change. Retry with the same reason.");
       }
@@ -159,13 +175,23 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
 
   return (
     <section className="platform-access-card" aria-label={t("Platform operators")}>
-      <h3>{t("Platform operators")}</h3>
+      <header className="platform-operator-heading">
+        <h3>{t("Platform operators")}</h3>
+        {canManage && <button type="button" className="shops-primary-action"
+          onClick={() => openEditor(undefined, "create")}>{t("Add operator")}</button>}
+      </header>
+      {notice && <p role="status">{t(notice)}</p>}
       {message && <p role="alert">{t(message)}</p>}
       <dialog ref={dialog} aria-labelledby="operator-status-title" onCancel={event => { if (busy) event.preventDefault(); }}>
         <form onSubmit={event => void saveOperator(event)}>
-          <h3 id="operator-status-title">{t(mode === "capabilities" ? "Edit operator permissions" : selected?.status === "ACTIVE" ? "Disable operator" : "Enable operator")}</h3>
-          <p><code>{selected?.id}</code></p>
-          {mode === "capabilities" && (
+          <h3 id="operator-status-title">{t(creating ? "Add operator" : mode === "capabilities" ? "Edit operator permissions" : selected?.status === "ACTIVE" ? "Disable operator" : "Enable operator")}</h3>
+          {creating ? (
+            <label>{t("Verified account username")}
+              <input required maxLength={128} disabled={busy} value={username}
+                onChange={event => { setUsername(event.target.value); setSaveKey(crypto.randomUUID()); }} />
+            </label>
+          ) : <p><code>{selected?.id}</code></p>}
+          {mode !== "status" && (
             <fieldset className="platform-operator-capabilities" disabled={busy}>
               <legend>{t("Permissions")}</legend>
               {session.capabilities.filter(capability => capability !== "platform:operators:manage").map(capability => (
@@ -188,7 +214,7 @@ function OperatorDirectory({ session, canManage }: { session: PlatformSession; c
           {message && <p role="alert">{t(message)}</p>}
           <div className="platform-operator-pagination">
             <button type="button" disabled={busy} onClick={() => dialog.current?.close()}>{t("Cancel")}</button>
-            <button type="submit" disabled={busy || !canManage || reason.trim().length < 5}>{t("Confirm")}</button>
+            <button type="submit" disabled={busy || !canManage || incomplete || reason.trim().length < 5}>{t(creating ? "Add operator" : "Confirm")}</button>
           </div>
         </form>
       </dialog>
