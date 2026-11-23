@@ -16,6 +16,9 @@ export type ShopEntitlements = {
   state: string;
   operable: boolean;
   revision: string;
+  periodEnd?: string | null;
+  graceEnd?: string | null;
+  nextTransitionAt?: string | null;
   features: Record<(typeof entitlementFeatures)[number], boolean>;
   limits: {
     branches: number | null;
@@ -51,6 +54,8 @@ export function validShopEntitlements(
     ].includes(e.state) &&
     typeof e.operable === "boolean" && e.operable===["ACTIVE","TRIALING","GRACE"].includes(e.state)&&
     typeof e.revision === "string" &&
+    [e.periodEnd, e.graceEnd, e.nextTransitionAt].every(value =>
+      value == null || (typeof value === "string" && Number.isFinite(Date.parse(value)))) &&
     !!e.features &&
     entitlementFeatures.every((k) => typeof e.features[k] === "boolean") &&
     !!e.limits &&

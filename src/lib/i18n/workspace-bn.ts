@@ -121,6 +121,8 @@ export const workspaceBangla: Record<string, string> = {
   "Add-on invoice": "অ্যাড-অন ইনভয়েস",
   "Unpaid add-on": "আনপেইড অ্যাড-অন",
   "Subscription access verified.": "সাবস্ক্রিপশন অ্যাক্সেস ভেরিফাইড।",
+  "Grace period ends": "গ্রেস পিরিয়ড শেষ হবে",
+  "Subscription ended": "সাবস্ক্রিপশন শেষ হয়েছে",
   "The subscription is in its grace period.": "সাবস্ক্রিপশন এখন গ্রেস পিরিয়ডে।",
   "Subscription expired. Authorized records are read-only.": "সাবস্ক্রিপশন শেষ। অনুমতি থাকা রেকর্ড রিড-অনলি।",
   "Subscription canceled. Authorized records are read-only.": "সাবস্ক্রিপশন ক্যানসেল হয়েছে। অনুমতি থাকা রেকর্ড রিড-অনলি।",

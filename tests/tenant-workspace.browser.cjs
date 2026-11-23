@@ -7,6 +7,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
  const catalogMode=process.env.TENANT_CATALOG_TEST==='1';
  const teamFixture=process.env.TENANT_HR_TEST==='1'?require('./tenant-hr.fixture.cjs')({branchId:a1,secondBranch:b1}):process.env.TENANT_TEAM_INVITATIONS_TEST==='1'?require('./team-invitations.fixture.cjs')({branchId:a1,secondBranch:a2}):process.env.TENANT_TEAM_TEST==='1'?require('./tenant-team.fixture.cjs')({branchId:a1,secondBranch:a2}):null;
  const mediaFixture=process.env.TENANT_MEDIA_TEST==='1'?require('./tenant-media.fixture.cjs')({branchId:a1}):null;
+ let billingCutoff=0;
  const billingFixture=process.env.TENANT_BILLING_PORTAL_TEST==='1'?require('./billing-portal.fixture.cjs')():null;
  const customizationFixture=process.env.TENANT_CUSTOMIZATION_TEST==='1'?require('./customization-editor.fixture.cjs')():null;
  const registerMode=process.env.TENANT_REGISTER_TEST==='1';let register=null,registerWrites=0,foreignRegister=false;const registers=[];
@@ -203,7 +204,10 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   function respond(){
    if(res.writableEnded||res.destroyed)return;
    if(revoked&&tenant==='b'){res.writeHead(403,{'content-type':'application/json'});res.end(JSON.stringify({success:false,message:'Tenant access denied'}));return;}
-   let data,meta;if(url.pathname==='/api/v1/workspace/bootstrap')data={...supplierContext(tenant),billingAccess:!!billingFixture&&billingFixture.isOwner&&tenant==='a',billingCapabilities:billingFixture&&tenant==='a'?billingFixture.capabilities:[],entitlements:{targetTenantId:tenant,state:billingFixture?'EXPIRED':'ACTIVE',operable:!billingFixture,revision:'test',features:Object.fromEntries(['pos','catalog','inventory','purchases','customers','finance','reports','hr','communications','team','customization'].map(k=>[k,!billingFixture])),limits:{branches:null,seats:null,storageBytes:null},usage:{branches:1,seats:1,storageBytes:0,reservedStorageBytes:0}},branches:{items:(branches[tenant]??[]).filter(row=>row.name.toLowerCase().includes((url.searchParams.get('search')??'').toLowerCase())),nextCursor:null}};
+   let data,meta;
+   if(url.pathname==='/api/v1/workspace/bootstrap'&&billingFixture&&!billingCutoff)billingCutoff=Date.now()+4000;
+   const grace=!!billingFixture&&Date.now()<billingCutoff;
+   if(url.pathname==='/api/v1/workspace/bootstrap')data={...supplierContext(tenant),billingAccess:!!billingFixture&&billingFixture.isOwner&&tenant==='a',billingCapabilities:billingFixture&&tenant==='a'?billingFixture.capabilities:[],entitlements:{targetTenantId:tenant,state:grace?'GRACE':billingFixture?'EXPIRED':'ACTIVE',operable:grace||!billingFixture,revision:'test',...(billingFixture?{periodEnd:'2026-11-01T00:00:00.000Z',graceEnd:new Date(billingCutoff).toISOString(),nextTransitionAt:grace?new Date(billingCutoff).toISOString():null}:{}),features:Object.fromEntries(['pos','catalog','inventory','purchases','customers','finance','reports','hr','communications','team','customization'].map(k=>[k,!billingFixture])),limits:{branches:null,seats:null,storageBytes:null},usage:{branches:1,seats:1,storageBytes:0,reservedStorageBytes:0}},branches:{items:(branches[tenant]??[]).filter(row=>row.name.toLowerCase().includes((url.searchParams.get('search')??'').toLowerCase())),nextCursor:null}};
    else if(url.pathname.startsWith('/api/v1/workspace/branches/'))data=(branches[tenant]??[]).find(item=>item.id===url.pathname.split('/').at(-1));
    else if(['/api/v1/pharmacy/categories','/api/v1/pharmacy/generics','/api/v1/pharmacy/groups','/api/v1/pharmacy/manufacturers','/api/v1/pharmacy/units'].includes(url.pathname)){
     data=[{id:referenceId,tenantId:tenant,name:masterName|| (url.searchParams.get('search')==='Own reference'?'Own reference':url.searchParams.get('search')?'Server reference':'Own reference'),nameBangla:masterBangla}];meta={page:Number(url.searchParams.get('page')||1),pageSize:20,totalItems:1,totalPages:1,hasNextPage:false,hasPreviousPage:false};
@@ -258,7 +262,18 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   await page.waitForFunction(()=>document.querySelector('.tenant-workspace')?.getAttribute('aria-busy')==='false'&&document.querySelector('.workspace-current-branch strong')?.textContent==='Main counter');
   const go=async label=>{const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});if(!(await sidebar.isVisible()))await workspace.getByRole('button',{name:'Menu',exact:true}).click();await sidebar.getByRole('button',{name:`Go to ${label}`,exact:true}).click();};
   if(saleReturnFixture||salesMode||pendingMode)await go('Sales history');
-  else if(billingFixture)await go('Subscription & billing');
+  else if(billingFixture){
+   await workspace.getByText('The subscription is in its grace period.',{exact:true}).waitFor();
+   await workspace.getByText('Subscription expired. Authorized records are read-only.',{exact:true}).waitFor();
+   await workspace.locator('time[datetime="2026-11-01T00:00:00.000Z"]').waitFor();
+   const desktop=page.viewportSize();
+   await page.setViewportSize({width:390,height:844});
+   const banner=workspace.locator('.tenant-expiry-notice');
+   await banner.screenshot({path:path.resolve('../outputs/shop-expiry-banner-mobile.png')});
+   assert.ok(await banner.evaluate(node=>node.scrollWidth<=node.clientWidth));
+   await page.setViewportSize(desktop);
+   await go('Subscription & billing');
+  }
   else if(mediaFixture)await go('Media library');
   else if(teamFixture)await go(process.env.TENANT_HR_TEST==='1'?'HR & attendance':'Team access');
   else if(posMode)await go('Point of sale');

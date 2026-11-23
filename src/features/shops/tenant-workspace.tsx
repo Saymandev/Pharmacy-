@@ -87,6 +87,22 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
   const refresh=()=>{const active=document.activeElement;const editing=active instanceof HTMLElement&&!!active.closest('.tenant-inline-panel')&&!!active.closest('form,input,textarea,select,[contenteditable="true"]');if(!posOpen.current&&!editing)void load(transport,undefined,true);};window.addEventListener('focus',refresh);
   return()=>{active=false;invalidate();transport.dispose();client.current=null;window.removeEventListener('focus',refresh);};
  },[selected,load,invalidate]);
+ const nextTransition = context?.entitlements?.nextTransitionAt;
+ useEffect(()=>{
+  if(!nextTransition)return;
+  const cutoff=Date.parse(nextTransition);
+  let timer:number;
+  const schedule=()=>{
+   const remaining=cutoff-Date.now();
+   if(remaining>0){
+    timer=window.setTimeout(schedule,Math.min(remaining+100,2_147_483_647));
+   }else if(client.current){
+    void load(client.current,undefined,true);
+   }
+  };
+  timer=window.setTimeout(schedule,0);
+  return()=>window.clearTimeout(timer);
+ },[load,nextTransition]);
  async function choose(id:string){
   const transport=client.current;if(!transport||!context)return;
   const current=++revision.current;loadingWorkspace.current=true;setBusy(true);setBranch(null);setError('');forget();
@@ -103,6 +119,7 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
  const canCatalog=canMedicine||canInventory;
  const canPos=!!context&&!!branch&&feature('pos');
  const entitlementState=context?.entitlements?.state;
+ const noticeCutoff=entitlementState==='GRACE'?context?.entitlements?.graceEnd:entitlementState==='EXPIRED'?context?.entitlements?.periodEnd:null;
  const historicalReports=entitlementState==='EXPIRED'||entitlementState==='CANCELED';
  const canReports=!!context&&!!branch&&context.permissions.includes('report:read')&&(historicalReports||canWriteFeature(context.entitlements,'reports'));
  const canTeam=!!context?.allBranches&&(!!context.billingAccess||context.permissions.includes('user:read')||context.permissions.includes('role:read'));
@@ -168,6 +185,10 @@ export function TenantWorkspace({selected,writesEnabled=false,onSwitchShop}:{sel
   {!busy&&context&&branch&&view!=='dashboard'&&<div className="tenant-workspace-toolbar"><div><span>{t('Working branch')}</span><strong>{branch.name}</strong></div><button type="button" aria-label={t('Workspace settings')} onClick={()=>setSettings(true)}><Settings2 size={17}/>{t('Change branch')}</button></div>}
   {!busy&&context?.entitlements&&(!context.entitlements.operable||entitlementState==='GRACE')&&<div className="shop-preview-notice tenant-expiry-notice" role="status">
    <span>{t(entitlementState==='GRACE'?'The subscription is in its grace period.':entitlementState==='EXPIRED'?'Subscription expired. Authorized records are read-only.':entitlementState==='CANCELED'?'Subscription canceled. Authorized records are read-only.':entitlementState==='PENDING_PAYMENT'?'Payment verification and settlement are pending.':'Shop tools are read-only. Review the billing agreement to restore access.')}</span>
+   {noticeCutoff&&<time dateTime={noticeCutoff}>
+    {t(entitlementState==='GRACE'?'Grace period ends':'Subscription ended')}{' '}
+    {new Date(noticeCutoff).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'})}
+   </time>}
    {hasBillingAccess(context)&&<button type="button" onClick={()=>{posOpen.current=true;setBilling(true);}}>{t(context.billingAccess||context.billingCapabilities?.includes('billing:request')?'Renew subscription':'Review subscription')}</button>}
   </div>}
   {error&&!settings&&<div role="alert" className="shop-access-error"><p>{t(error)}</p><button type="button" disabled={busy} onClick={()=>{if(client.current)void load(client.current);}}>{t('Retry')}</button></div>}
