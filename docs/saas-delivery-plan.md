@@ -59,5 +59,8 @@ feature. Publish tested code to main and provide the actual commit; deployment i
 performed by the user. No repeated confirmation is required for routine work
 already authorized in this conversation.
 
-Current implementation: **Super Admin Overview**. Next: **Shops directory & detail**.
-Continue through the Super Admin roster before beginning Shop Dashboard.
+Current implementation is tracked on the authoritative page checklist, including
+the expanded owner transfer, expiry and invitation acceptance checks. Continue
+through the Super Admin roster before beginning Shop Dashboard. Shared
+server contracts for these workflows are dependencies of their first affected
+page and are verified again at the Shop entry points.

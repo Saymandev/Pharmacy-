@@ -44,6 +44,46 @@ existing manual-payment flow as a live gateway integration.
 | 9 | Team & HR | Actions, user/role/permission/invitation forms, setup/duty/attendance/leave workflows and all dialogs | Planned |
 | 10 | Communication, media & settings | Notifications and socket behaviour, media empty/upload states, shop preferences, single branch-change location, theme/template publish/restore and remaining agreed settings | Planned |
 
+## Ownership, expiry and invitations within the existing work packages
+
+These acceptance checks extend SaaS-019, SaaS-021, SaaS-025, SaaS-026 and SaaS-029.
+They also apply to the existing Shop Team invitation work. Earlier locally
+verified rows refer to the behavior tested at the time.
+
+| Where to deliver | Verified baseline and remaining work |
+| --- | --- |
+| Shops, Platform access & support, Shop Team/Settings | The current transfer requires operator-mediated execution. Normal transfer must become owner self-service with a dedicated tenant-bound server transaction. Keep emergency recovery separately authorized and audited. |
+| Subscriptions, Notifications & operations, Shop Dashboard/Billing | Subscription state derives from contracted UTC dates. Existing entitlement and billing recovery gates have disposable PostgreSQL coverage. Full UI/API/socket/job boundary parity, expiry banners with Renew, outbox reminders and settlement invalidation verification remain open. |
+| Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Audit delivery, signup return, issue/resend/revoke/expiry and acceptance behavior. Add the separate recipient invitation for normal transfer as part of the transfer work. |
+
+1. Audit existing authority and data contracts before changing the UI. Record
+   compatibility for in-flight operator-mediated transfer requests and whether
+   expiry/outbox changes need a migration.
+2. Implement the transfer recipient invitation before owner final confirmation.
+   Current verified owner initiates and may cancel/revoke. Bind the invitation
+   to a specific verified account/email. The recipient signs in or completes
+   verified signup, explicitly accepts and returns to the transfer. The current
+   owner then confirms with fresh password reauthentication. Normal transfer
+   requires no Super Admin approval or execution. Atomically update ownership
+   and memberships, revoke prior owner sessions, write immutable audit, and
+   return exact-once results across lost responses, stale requests or races.
+3. Apply the agreed end time and zero or configured grace to the server's
+   authoritative entitlement state. After the cutoff, block new POS, purchase,
+   stock and finance writes across API, socket and jobs. Keep authorized
+   record/report/receipt read and export, billing and proof/renewal, logout and
+   support access. Show state, local cutoff and Renew. Extend access only after
+   authorized extension or verified settlement and recompute entitlement across
+   session, cache and sockets. Cover trial, cancellation, security suspension,
+   zero grace, linked settlement mismatch, idempotent retry and isolation.
+   Schedule reminders and delivery retries in the notification outbox.
+4. Verify each invitation path independently. Initial shop owner onboarding,
+   ownership transfer and team/staff each need issue/resend/revoke/expiry and
+   accepted states, recipient account matching, sign-in/signup return, audit and
+   notification evidence, single-use exact-once acceptance, and wrong-account,
+   revoked and cross-tenant denial. Team grants must enforce role, branch and
+   seat constraints at acceptance. Exclude raw tokens/passwords from logs and
+   storage. Report pending delivery if email delivery is unconfigured.
+
 ## Completion gate for every page
 
 1. Record current problems and expected user flow, including actual missing APIs.
