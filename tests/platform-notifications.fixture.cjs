@@ -18,14 +18,14 @@ module.exports=function createFixture(){
   if(path.endsWith('/retry')&&method==='POST'){const row=items.find(r=>path.includes('/'+r.id+'/'));if(!row||row.status!=='FAILED')return send(409,null,'Only failed deliveries can be retried');if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');row.status='RETRY';row.attempts=0;row.lastFailure=null;return send(200,{id:row.id,status:'RETRY'});}
   if(method==='GET'){
    const status=url.searchParams.get('status'),page=Number(url.searchParams.get('page')||1),limit=Number(url.searchParams.get('limit')||20),filtered=items.filter(item=>!status||item.status===status);
-   return send(200,{items:filtered.slice((page-1)*limit,page*limit),total:filtered.length,page,limit,statusCounts:Object.fromEntries(['PENDING','RETRY','SENDING','SENT','FAILED','CANCELED'].map(s=>[s,items.filter(item=>item.status===s).length]))});
+   return send(200,{deliveryEnabled:false,items:filtered.slice((page-1)*limit,page*limit),total:filtered.length,page,limit,statusCounts:Object.fromEntries(['PENDING','RETRY','SENDING','SENT','FAILED','CANCELED'].map(s=>[s,items.filter(item=>item.status===s).length]))});
   }
   return send(404,null,'Not found');
  }
  async function verify(page,requests,errors,recheckReadOnly){
   const nav=page.getByRole('navigation',{name:'Platform navigation'});await nav.getByRole('button',{name:'Notifications & operations',exact:true}).click();
   const panel=page.getByRole('region',{name:'Notifications & operations'});await panel.getByRole('heading',{name:'Notifications & operations'}).waitFor();
-  await panel.getByText('Third Pharmacy').waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),3);
+  await panel.getByText('Third Pharmacy').waitFor();await panel.getByText('Automatic email delivery is off.',{exact:false}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),3);
   await panel.getByLabel('Filter notification status').selectOption('FAILED');await panel.getByText('Main Pharmacy',{exact:true}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),1);
   await panel.getByRole('button',{name:'Retry failed delivery'}).click();await panel.getByLabel('Retry reason').fill('Provider outage has been reviewed');await panel.getByRole('button',{name:'Confirm retry'}).click();await panel.getByRole('status').filter({hasText:'queued for retry'}).waitFor();assert(requests.some(r=>r.path.endsWith('/retry')&&r.body?.reason==='Provider outage has been reviewed'));
   await panel.getByLabel('Filter notification status').selectOption('');await panel.getByRole('button',{name:'Generate reminders'}).click();await panel.getByLabel('Reason for generating reminders').fill('Daily renewal reminder schedule');await panel.getByRole('button',{name:'Run reminder scan'}).click();await panel.getByText('New Pharmacy',{exact:true}).waitFor();assert(requests.some(r=>r.path.endsWith('/scan')&&r.body?.reason==='Daily renewal reminder schedule'));
