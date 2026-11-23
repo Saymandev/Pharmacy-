@@ -25,7 +25,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
 (async () => {
   let app, browser, logs = '', state = null, proof = false, executionCount = 0;
   const consents = new Map(), traffic = [], errors = [];
-  let selfService = null;
+  let selfService = null, platformInvite = null;
   const upstream = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://upstream');
     const actor = tokens[(req.headers.authorization || '').replace(/^Bearer /, '')];
@@ -40,6 +40,21 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ success: status < 400, data, message }));
     };
+    if (url.pathname.startsWith('/api/v1/platform-operator-registration/')) {
+      if (body?.email !== platformInvite?.recipientEmail || body?.requestId !== platformInvite?.id) return send(403,null,'Registration unavailable.');
+      return send(200,url.pathname.endsWith('/start')?{status:'CODE_SENT',expiresAt}:{requiresSignIn:true});
+    }
+    if (url.pathname==='/api/v1/platform/operator-invitations') {
+      if (actor!=='operator-a') return send(403,null,'Operator management required');
+      if (req.method==='GET')return send(200,platformInvite?[platformInvite]:[]);
+      platformInvite={id:body.id,recipientEmail:body.email,expiresAt,revokedAt:null,acceptedAt:null,capabilities:body.capabilities};
+      return send(200,platformInvite);
+    }
+    if (url.pathname.startsWith('/api/v1/auth/operator-invitations/')) {
+      if (actor!=='owner-proposed'||!url.pathname.endsWith('/'+platformInvite?.id))return send(404,null,'Invitation unavailable.');
+      if (body.confirm)platformInvite.acceptedAt??=new Date().toISOString();
+      return send(200,{id:platformInvite.id,capabilities:platformInvite.capabilities,accepted:!!platformInvite.acceptedAt});
+    }
     if (url.pathname.startsWith('/api/v1/owner-self-service/registration/')) {
       if (!body || body.tenantId !== shop.id || body.requestId !== selfService?.requestId ||
         body.email !== 'recipient@example.test') return send(403, null, 'Registration unavailable.');
@@ -62,7 +77,8 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     const platform = url.pathname.startsWith('/api/v1/platform/');
     if (!actor) return send(401, null, 'Sign in');
     if (platform && !actor.startsWith('operator-')) return send(403, null, 'Platform operator required');
-    if (url.pathname === '/api/v1/platform/session') return send(200, { operatorId: actor, userId: actor, capabilities });
+    if (url.pathname === '/api/v1/platform/session') return send(200, { operatorId: actor, userId: actor, capabilities:actor==='operator-a'?[...capabilities,'platform:operators:read','platform:operators:manage']:capabilities });
+    if (url.pathname === '/api/v1/platform/operators') return send(200,{items:[],pagination:{page:1,pageSize:20,totalItems:0,totalPages:0,hasNextPage:false,hasPreviousPage:false}});
     if (url.pathname === '/api/v1/platform/shops') return send(200, { data: [shop], pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false } });
     if (url.pathname === '/api/v1/platform/shops/' + shop.id && req.method === 'GET') return send(200, shop);
     if (url.pathname === '/api/v1/platform/audit') return send(200, { data: [], pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false } });
@@ -264,6 +280,39 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     assert.equal(await receiver.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     await receiver.screenshot({path:'/workspace/outputs/owner-self-service-bn-dark.png'});
     assert.equal(traffic.filter(entry=>entry.path.includes('/owner-self-service/') && entry.body?.action==='confirm').length,1);
+    await adminA.getByRole('button',{name:'Platform access',exact:true}).click();
+    await adminA.getByRole('button',{name:'Invite platform user',exact:true}).click();
+    const platformInviteDialog=adminA.getByRole('dialog',{name:'Invite platform user'});
+    await platformInviteDialog.getByLabel('Recipient email').fill('platform-recipient@example.test');
+    await platformInviteDialog.getByLabel('Reason',{exact:true}).fill('Invite platform account');
+    await platformInviteDialog.getByRole('checkbox',{name:'platform:shops:read',exact:true}).check();
+    await platformInviteDialog.getByRole('button',{name:'Create invitation link'}).click();
+    const platformLink=adminA.getByLabel('Platform invitation link');
+    await platformLink.waitFor();
+    const inviteUrl=await platformLink.inputValue();
+    const platformSignup=await guest.newPage();capture(platformSignup);
+    await platformSignup.goto(inviteUrl);
+    await platformSignup.getByRole('button',{name:'Create your account'}).click();
+    await platformSignup.getByLabel('Invited email').fill('platform-recipient@example.test');
+    await platformSignup.getByRole('button',{name:'Send verification code'}).click();
+    await platformSignup.getByText('Verification code sent to your email.',{exact:true}).waitFor();
+    await platformSignup.getByLabel('Verification code').fill('123456');
+    await platformSignup.getByLabel('Full name').fill('Platform Recipient');
+    await platformSignup.getByLabel('Username',{exact:true}).fill('platform-recipient');
+    await platformSignup.getByLabel('Password',{exact:true}).fill('local-registration-password');
+    await platformSignup.getByRole('button',{name:'Create account',exact:true}).click();
+    await platformSignup.getByText('Account created. Sign in to accept your invitation.',{exact:true}).waitFor();
+    await outsider.goto(inviteUrl);
+    await outsider.getByRole('alert').filter({hasText:'Invitation unavailable.'}).waitFor();
+    const platformRecipient=await proposed.newPage();capture(platformRecipient);
+    await platformRecipient.addInitScript(()=>{localStorage.setItem('pharmacy.language','en');});
+    await platformRecipient.setViewportSize({width:390,height:844});
+    await platformRecipient.goto(inviteUrl);
+    await platformRecipient.getByRole('heading',{name:'Review platform access'}).waitFor();
+    await platformRecipient.getByRole('button',{name:'Accept invitation',exact:true}).click();
+    await platformRecipient.getByRole('heading',{name:'Invitation accepted',exact:true}).waitFor();
+    assert.ok(platformInvite.acceptedAt);
+    await platformRecipient.screenshot({path:'/workspace/outputs/platform-invitation-mobile.png'});
     assert.deepEqual(errors, []);
     console.log('PASS four-account desktop flow: creator proposes, both owners consent, current owner confirms password, creator blocked, independent operator finalizes through real Next UI/BFF.');
   } catch (err) { console.error(logs); throw err; }

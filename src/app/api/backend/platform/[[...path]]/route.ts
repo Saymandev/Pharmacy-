@@ -21,6 +21,14 @@ import { validBillingBody } from "@/features/platform/billing-policy";
 import { validActivationCommand } from "@/features/platform/activation-policy";
 import { validCatalogCommand } from "@/features/platform/customization-catalog-policy";
 import {validOwnerTransferExecutionCommand,validOwnerChangeProposal,validOwnerChangeDecisionCommand} from '@/features/platform/platform-policy';
+function validOperatorInvitation(path:string[],value:unknown){
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ if(path.length===3)return Object.keys(value).length===0;
+ const entry=value as Record<string,unknown>;
+ return Object.keys(entry).length===4&&typeof entry.id==='string'&&/^[0-9a-f-]{36}$/i.test(entry.id)&&
+  typeof entry.email==='string'&&entry.email.length<=254&&entry.email.includes('@')&&
+  validOperatorCreateCommand({username:'invited-user',capabilities:entry.capabilities,reason:entry.reason});
+}
 const validProvision = (value: unknown) =>
   !!value &&
   typeof value === "object" &&
@@ -141,7 +149,7 @@ async function proxy(request: Request, context: Context) {
       const value = JSON.parse(body);
       if (
         new TextEncoder().encode(body).byteLength > 8192 ||
-        !(path[2]==='support-access'?validSupportCommand(path[3],value):path[0]==='operators'?(path.length===1?validOperatorCreateCommand(value):path[2]==='capabilities'?validOperatorCapabilitiesCommand(value):validOperatorStatusCommand(value)):path[0]==='operations'?validNotificationCommand(value):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
+        !(path[0]==='operator-invitations'?validOperatorInvitation(path,value):path[2]==='support-access'?validSupportCommand(path[3],value):path[0]==='operators'?(path.length===1?validOperatorCreateCommand(value):path[2]==='capabilities'?validOperatorCapabilitiesCommand(value):validOperatorStatusCommand(value)):path[0]==='operations'?validNotificationCommand(value):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
           ? validBillingBody(path, value)
           : path[0] === "plans" || path[2] === "subscription"
             ? validCommercialBody(path, value)

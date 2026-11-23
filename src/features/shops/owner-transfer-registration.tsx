@@ -3,9 +3,10 @@
 import {useRef,useState,type FormEvent} from 'react';
 import {useLanguage} from '@/lib/i18n/language-provider';
 
-type InvitationScope={tenantId:string;requestId:string}|{token:string};
+type InvitationScope={tenantId:string;requestId:string}|{token:string}|{requestId:string};
 export function OwnerTransferRegistration({scope,onSignIn}:{scope:InvitationScope;onSignIn:()=>void}){
  const initial='token' in scope;
+ const operator=!initial&&!('tenantId' in scope);
  const {t}=useLanguage();
  const [email,setEmail]=useState('');
  const [code,setCode]=useState('');
@@ -28,7 +29,7 @@ export function OwnerTransferRegistration({scope,onSignIn}:{scope:InvitationScop
   if(attempt.current?.email!==address)attempt.current={email:address,id:crypto.randomUUID()};
   const base={...scope,email:address,challengeId:attempt.current.id};
   try{
-   const result=await fetch('/api/backend/owner-registration/'+(initial?'initial-':'')+(phase==='email'?'start':'complete'),{
+   const result=await fetch('/api/backend/owner-registration/'+(initial?'initial-':operator?'operator-':'')+(phase==='email'?'start':'complete'),{
     method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
     body:JSON.stringify(phase==='email'?base:{...base,code,fullName,username,password}),
    });
@@ -44,7 +45,7 @@ export function OwnerTransferRegistration({scope,onSignIn}:{scope:InvitationScop
  return <form onSubmit={submit}>
   <h2>{t('Create your account')}</h2>
   {error&&<p role="alert">{t(error)}</p>}
-  {phase==='done'?<p role="status">{t(initial?'Account created. Sign in to accept your invitation.':'Account created. Sign in to accept the transfer.')}</p>:<fieldset disabled={busy}>
+  {phase==='done'?<p role="status">{t((initial||operator)?'Account created. Sign in to accept your invitation.':'Account created. Sign in to accept the transfer.')}</p>:<fieldset disabled={busy}>
    <label>{t('Invited email')}<input type="email" autoComplete="email" required maxLength={254}
     readOnly={phase==='code'} value={email} onChange={event=>setEmail(event.target.value)}/></label>
    {phase==='code'&&<>

@@ -6,6 +6,7 @@ import { platformCaps, type PlatformSession } from "./platform-policy";
 import { sessionBoundary } from "@/lib/api/session-boundary";
 import { createCommercialClient } from "./commercial-client";
 import { PlatformError } from "./platform-client";
+import {OperatorInvitations} from "./operator-invitations";
 import "./platform-access.css";
 
 const themes = ["platform:customization:read", "platform:customization:manage"] as const;
@@ -49,6 +50,9 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
           </li>
         ))}</ul>
       </section>
+      {granted.has("platform:operators:read") && granted.has("platform:operators:manage") && (
+        <OperatorInvitations key={`invites:${session.operatorId}`} capabilities={session.capabilities} writesEnabled={writesEnabled}/>
+      )}
       {granted.has("platform:operators:read") && (
         <OperatorDirectory key={session.operatorId} session={session} canManage={writesEnabled && granted.has("platform:operators:manage")} />
       )}

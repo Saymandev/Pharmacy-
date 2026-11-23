@@ -34,6 +34,21 @@ Complete the existing Platform access work package with these acceptance checks:
   Track pending delivery, resend, expiry, revoke and acceptance. Bind acceptance
   to the intended email, apply the current authorized role exactly once, and
   audit the invitation and resulting access.
+  **Locally verified implementation:** Platform access managers can issue and
+  revoke a 48-hour invitation. A verified existing account may sign in, or the
+  recipient may verify their email and register using the existing member
+  verification sender. The recipient reviews the scoped permissions and
+  explicitly accepts. Signup grants no platform access. Acceptance rechecks
+  current issuer permissions, records one audit event and excludes
+  `platform:operators:manage` from invite grants. The link is manually shared
+  and delivery stays pending. Reusable role assignment and Global Super Admin
+  appointment are separate open requirements.
+  Hosted rollout requires ordered expansion
+  `20261123_zzzzzzzzz_platform_operator_invitation_expand`, then
+  `prisma/rollout/platform-operator-invitation.sql` after operator creation and
+  identity rollouts. Apply `prisma/rollout/platform-operator-registration.sql`
+  after member registration to enable signup with the existing sender.
+  Hosted acceptance and email delivery are pending.
 - **Create reusable platform roles**, assign, edit and retire them from Platform
   access. Show effective permissions. Recheck delegation on the server and
   propagate changes or revocation to existing access and in-flight invitations.

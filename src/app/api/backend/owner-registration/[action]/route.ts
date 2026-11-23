@@ -1,3 +1,4 @@
+import {platformTarget} from '@/lib/server/platform-policy';
 import {isSameOriginRequest} from '@/lib/server/request-security';
 import {ownerPasswordConfirmationTarget} from '@/lib/server/owner-password-confirm-policy';
 
@@ -7,9 +8,10 @@ const fail=(status:number,message:string)=>Response.json({success:false,message}
 export async function POST(request:Request,{params}:{params:Promise<{action:string}>}){
  const {action}=await params;
  const initial=action.startsWith('initial-');
- const step=initial?action.slice('initial-'.length):action;
+ const operator=action.startsWith('operator-');
+ const step=initial||operator?action.slice(action.indexOf('-')+1):action;
  if(step!=='start'&&step!=='complete')return fail(404,'Registration unavailable.');
- const identityUrl=ownerPasswordConfirmationTarget('registration',initial?{
+ const identityUrl=operator?platformTarget(['session'],'GET'):ownerPasswordConfirmationTarget('registration',initial?{
   enabled:process.env.OWNER_INVITATION_PREVIEW_ENABLED,
   base:process.env.OWNER_INVITATION_BACKEND_API_URL,
  }:undefined);
@@ -19,7 +21,8 @@ export async function POST(request:Request,{params}:{params:Promise<{action:stri
   return fail(422,'Invalid registration request.');
  }
  const target=new URL(identityUrl);
- target.pathname=target.pathname.replace(/\/auth\/owner-transfers\/registration\/password-confirm$/,(initial?'/initial-owner-registration/':'/owner-self-service/registration/')+step);
+ if(operator)target.pathname=target.pathname.replace(/\/platform\/session$/,'/platform-operator-registration/'+step);
+ else target.pathname=target.pathname.replace(/\/auth\/owner-transfers\/registration\/password-confirm$/,(initial?'/initial-owner-registration/':'/owner-self-service/registration/')+step);
  try{
   const body=await request.text();
   if(Buffer.byteLength(body)>2048)return fail(422,'Invalid registration request.');
