@@ -6,6 +6,19 @@ module.exports=()=>{
  const states=['OPEN','ACKNOWLEDGED','RESOLVED','REJECTED'],kinds=['PAYMENT_REVIEW','PLAN_CHANGE','RENEWAL','NEGOTIATION'];
  const rows=Array.from({length:23},(_,i)=>({id:'request-'+i,kind:kinds[i%4],status:states[i%4],createdAt:'2026-11-22T01:00:00Z',updatedAt:'2026-11-22T01:00:00Z',shop:i===22?{id:'b',name:'Second Pharmacy',slug:'second'}:{id:'a',name:'Main Pharmacy',slug:'main'}}));
  return {handle(req,res,url){
+  const ledgerKind=url.pathname.match(/\/billing-ledger\/(invoices|payments)$/)?.[1];
+  if(ledgerKind){
+   const invoices=ledgerKind==='invoices',q=url.searchParams,page=Number(q.get('page')||1);
+   const matching=rows.filter(row=>row.shop.name.toLowerCase().includes((q.get('search')||'').toLowerCase()));
+   const data=matching.slice((page-1)*20,page*20).map(row=>({
+    id:row.id,shop:row.shop,createdAt:row.createdAt,currency:'BDT',
+    number:invoices?'INV-'+row.id:null,state:invoices?'PAID':'VERIFIED',
+    amountMinor:15000,balanceMinor:invoices?0:5000,settled:invoices?true:null
+   }));
+   res.writeHead(200,{'content-type':'application/json'});
+   res.end(JSON.stringify({success:true,data:{data,pagination:{page,pageSize:20,totalItems:matching.length,totalPages:Math.ceil(matching.length/20),hasNextPage:page*20<matching.length,hasPreviousPage:page>1}}}));
+   return true;
+  }
   if(url.pathname!=='/api/v1/platform/billing-requests')return false;
   const q=url.searchParams,page=Number(q.get('page')||1),filtered=rows.filter(row=>(!q.get('status')||q.get('status')==='PENDING'&&['OPEN','ACKNOWLEDGED'].includes(row.status)||row.status===q.get('status'))&&(!q.get('kind')||row.kind===q.get('kind'))&&(!q.get('search')||row.shop.name.toLowerCase().includes(q.get('search').toLowerCase()))),total=filtered.length;
   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{data:filtered.slice((page-1)*20,page*20).map(row=>foreign?{...row,payload:{note:'private'}}:row),pagination:{page,pageSize:20,totalItems:total,totalPages:Math.ceil(total/20),hasNextPage:page<Math.ceil(total/20),hasPreviousPage:page>1}}}));return true;
@@ -25,6 +38,32 @@ module.exports=()=>{
   const output=path.resolve('../outputs/saas-ui-20261122');fs.mkdirSync(output,{recursive:true});await page.setViewportSize({width:1366,height:768});await page.screenshot({path:path.join(output,'billing-inbox-desktop.png'),fullPage:true});
   await setPlatformLanguage(page,'bn');await togglePlatformTheme(page);await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(output,'billing-inbox-mobile-bangla-dark.png'),fullPage:true});
   await setPlatformLanguage(page,'en');await page.setViewportSize({width:1366,height:768});
+  const billingTabs=page.getByRole('navigation',{name:'Billing directories'});
+  await billingTabs.getByRole('button',{name:'All invoices',exact:true}).click();
+  const invoices=page.getByRole('region',{name:'All invoices',exact:true});
+  await invoices.locator('tbody tr').nth(19).waitFor();
+  await invoices.getByRole('button',{name:'Next',exact:true}).click();
+  await invoices.getByText('INV-request-22',{exact:true}).waitFor();
+  assert(requests.some(r=>r.path.endsWith('/billing-ledger/invoices')&&r.query.page==='2'));
+  await invoices.getByRole('searchbox',{name:'Search by shop name or slug'}).fill('Second');
+  await invoices.getByRole('button',{name:'Search',exact:true}).click();
+  await invoices.getByRole('button',{name:'Open billing for Second Pharmacy'}).click();
+  await page.getByRole('region',{name:'Shop details'}).getByRole('heading',{name:'Second Pharmacy',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Close details',exact:true}).click();
+  await billingTabs.getByRole('button',{name:'All payments',exact:true}).click();
+  const payments=page.getByRole('region',{name:'All payments',exact:true});
+  await payments.getByText('BDT 50.00',{exact:true}).first().waitFor();
+  if(process.env.PLANS_SCREENSHOT_DIR){
+    await page.screenshot({path:process.env.PLANS_SCREENSHOT_DIR+'/billing-payments.png',animations:'disabled'});
+    await setPlatformLanguage(page,'bn');
+    await page.setViewportSize({width:390,height:844});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.screenshot({path:process.env.PLANS_SCREENSHOT_DIR+'/billing-payments-mobile.png',animations:'disabled'});
+    await page.setViewportSize({width:1366,height:768});
+    await setPlatformLanguage(page,'en');
+  }
+  await billingTabs.getByRole('button',{name:'Billing inbox',exact:true}).click();
+  await inbox.locator('tbody tr').first().waitFor();
   foreign=true;await inbox.getByRole('button',{name:'Reload requests'}).click();await inbox.getByRole('alert').getByText('Billing request directory could not be verified.',{exact:true}).waitFor();assert.equal(await inbox.locator('tbody tr').count(),0);
   foreign=false;revoke();await inbox.getByRole('button',{name:'Reload requests'}).click();await inbox.getByRole('alert').waitFor();assert.equal(await inbox.locator('tbody tr').count(),0);assert.deepEqual(errors,[]);
   console.log('PASS global billing inbox actual Next BFF: complete pagination, server search/type/status filters, outside dismiss, shop routing, private-payload rejection, revoked operator, Bangla/dark/mobile.');

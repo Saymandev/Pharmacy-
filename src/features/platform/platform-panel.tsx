@@ -21,6 +21,7 @@ import {ProvisionShop} from './provision-shop';
 import {EntitlementsWorkspace} from './entitlements-workspace';
 import {BillingWorkspace} from './billing-workspace';
 import {BillingRequests} from './billing-requests';
+import {BillingLedgerDirectory} from './billing-ledger-directory';
 import {BillingRequestDirectory} from './billing-request-directory';
 import {ActivateShop} from './activate-shop';
 import {PlanCatalog,ShopSubscription} from './commercial-workspace';
@@ -63,13 +64,14 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  const locked=!!command||onboarding||inviting||editingName;
  const [view,setView]=useState<PlatformView>('overview');
  const [billingBrowse,setBillingBrowse]=useState(false);
+ const [billingView,setBillingView]=useState<'inbox'|'invoices'|'payments'>('inbox');
  const [subscriptionEntry,setSubscriptionEntry]=useState<Partial<SubscriptionDirectoryQuery>>({});
  const [billingInitialStatus,setBillingInitialStatus]=useState<'OPEN'|'PENDING'>('OPEN');
  function overviewNavigate(target:OverviewDestination){
   if(operation.current)return;revision.current++;setDetailBusy(false);setSelected(null);
   if(target.view==='shops'){setSearch('');setFilter(target.status??'');setQuery({page:1,search:'',status:target.status??''});}
   if(target.view==='subscriptions')setSubscriptionEntry({state:target.state??'',endingIn:target.endingIn??''});
-  if(target.view==='billing'){setBillingBrowse(false);setBillingInitialStatus(target.status);}
+  if(target.view==='billing'){setBillingView('inbox');setBillingBrowse(false);setBillingInitialStatus(target.status);}
   setView(target.view);window.scrollTo({top:0,behavior:'instant'});
  }
  const [detailSection,setDetailSection]=useState<ShopDetailSection>('overview');
@@ -95,7 +97,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  <aside id="platform-navigation-sidebar" className="platform-sidebar">
   <div className="platform-sidebar-heading"><a className="platform-brand" href="/platform" aria-label={t('Platform console')}><span><Pill size={23}/></span><div><strong>Pharmacy</strong><small>{t('Platform console')}</small></div></a><button type="button" className="platform-sidebar-close" aria-label={t('Close navigation')} onClick={()=>setMobileSidebarOpen(false)}><X size={18}/></button></div>
   <p className="platform-nav-label">{t('MANAGEMENT')}</p>
-  <nav aria-label={t('Platform navigation')}>{navigation.filter(item=>can(item.cap)).map(item=><button type="button" key={item.id} title={t(item.label)} aria-label={t(item.label)} disabled={locked} aria-current={view===item.id?'page':undefined} onClick={()=>{setView(item.id as PlatformView);if(item.id==='billing'){setSelected(null);setBillingBrowse(false);setBillingInitialStatus('OPEN');}if(item.id==='subscriptions')setSubscriptionEntry({});setMobileSidebarOpen(false);window.scrollTo({top:0,behavior:'instant'});}}><item.icon size={18}/><span>{t(item.label)}</span></button>)}</nav>
+  <nav aria-label={t('Platform navigation')}>{navigation.filter(item=>can(item.cap)).map(item=><button type="button" key={item.id} title={t(item.label)} aria-label={t(item.label)} disabled={locked} aria-current={view===item.id?'page':undefined} onClick={()=>{setView(item.id as PlatformView);if(item.id==='billing'){setBillingView('inbox');setSelected(null);setBillingBrowse(false);setBillingInitialStatus('OPEN');}if(item.id==='subscriptions')setSubscriptionEntry({});setMobileSidebarOpen(false);window.scrollTo({top:0,behavior:'instant'});}}><item.icon size={18}/><span>{t(item.label)}</span></button>)}</nav>
   <div className="platform-sidebar-footer"><ShieldCheck size={18}/><div><strong>{t('Platform access')}</strong><small>{t('Actions follow your operator permissions')}</small></div></div>
  </aside>
  <main className="platform-panel"><header className="platform-top">
@@ -114,7 +116,13 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  {view==='overview'&&!canRead&&<p>{t('Shop directory permission is required.')}</p>}
  {view==='billing'&&!canRead&&<p>{t('Shop directory permission is required.')}</p>}
  {view==='billing'&&canRead&&<div className="billing-directory-entry"><button type="button" disabled={locked||detailBusy} onClick={()=>{setSelected(null);setBillingBrowse(value=>selected?false:!value);}}>{t(billingBrowse||selected?'Back to billing inbox':'Choose a shop for invoices & payments')}</button></div>}
- {view==='billing'&&canRead&&can('platform:billing:read')&&!selected&&!detailBusy&&!billingBrowse&&<BillingRequestDirectory initialStatus={billingInitialStatus} revision={reload+auditRevision} blocked={locked} onOpenShop={id=>{void open(id).then(()=>requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})));}}/>}
+ {view==='billing'&&canRead&&can('platform:billing:read')&&!selected&&!detailBusy&&!billingBrowse&&<>
+ <nav className="platform-subscription-quick" aria-label={t('Billing directories')}>
+ {(['inbox','invoices','payments'] as const).map(kind=><button key={kind} type="button" aria-pressed={billingView===kind} disabled={locked} onClick={()=>setBillingView(kind)}>{t(({inbox:'Billing inbox',invoices:'All invoices',payments:'All payments'})[kind])}</button>)}
+ </nav>
+ {billingView==='inbox'?<BillingRequestDirectory initialStatus={billingInitialStatus} revision={reload+auditRevision} blocked={locked} onOpenShop={id=>{void open(id).then(()=>requestAnimationFrame(()=>detailRef.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})));}}/>:<BillingLedgerDirectory key={billingView} kind={billingView} blocked={locked} onOpenShop={id=>void open(id)}/>}
+ </>}
+
  {view==='plans'&&can('platform:plans:read')&&<PlanCatalog blocked={locked} canManage={writesEnabled&&can('platform:plans:manage')} canReadShops={canRead} onLock={invitationLock}/>}
  {view==='subscriptions'&&(canRead&&can('platform:subscriptions:read')?<PlatformSubscriptionDirectory key={JSON.stringify(subscriptionEntry)} initialQuery={subscriptionEntry} canManage={writesEnabled&&can('platform:subscriptions:manage')} canReadPlans={can('platform:plans:read')} blocked={locked} onOpenBilling={can('platform:billing:read')?id=>{if(operation.current)return;setBillingBrowse(false);setView('billing');void open(id);}:undefined} onLock={invitationLock}/>:<p>{t('Shop and subscription read permissions are required.')}</p>)}
  {view==='customization'&&can('platform:customization:read')&&<CustomizationCatalog canManage={writesEnabled&&can('platform:customization:manage')} canReadShops={canRead} blocked={locked} onLock={invitationLock}/>}
