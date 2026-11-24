@@ -80,3 +80,10 @@
 .tenant-sale-return-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .tenant-sale-return-entry > footer { flex: none; flex-wrap: wrap; }
 .tenant-sale-returns .tenant-sale-return-entry > footer { margin: 0; }
+
+.tenant-sales-dialog .tenant-sale-actions .tenant-sale-primary {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+}
+.tenant-sale-detail > header { flex-wrap: wrap; }
+.tenant-sale-detail > header > div { min-width: 0; overflow-wrap: anywhere; }
