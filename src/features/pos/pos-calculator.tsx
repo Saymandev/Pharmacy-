@@ -5,7 +5,7 @@ import { X, Delete } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-provider";
 import { calculate } from "./calculator-policy";
 
-export function PosCalculator({ onClose }: { onClose: () => void }) {
+export function PosCalculator({ onClose, onApply }: { onClose: () => void; onApply?: (amount: number) => void }) {
   const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null);
   const [expression, setExpression] = useState(""), [result, setResult] = useState(""), [error, setError] = useState("");
@@ -30,6 +30,7 @@ export function PosCalculator({ onClose }: { onClose: () => void }) {
     <output aria-live="polite" aria-label={t("Calculation result")}>{result || "—"}</output>
     {error && <p role="alert">{error}</p>}
     <div className="pos-calculator-keys">{["AC", "(", ")", "⌫", "7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "-", "0", ".", "%", "+", "="].map(value => <button type="button" key={value} className={value === "=" ? "is-equals" : ""} aria-label={value === "⌫" ? t("Backspace") : value === "AC" ? t("Clear calculation") : value} onClick={() => key(value)}>{value === "⌫" ? <Delete size={18}/> : value}</button>)}</div>
-    <small>{t("For quick calculations only. Sale amounts stay unchanged.")}</small>
+    {onApply && <button type="button" disabled={!result || !Number.isFinite(Number(result)) || Number(result) < 0} onClick={() => { onApply(Number(result)); onClose(); }}>{t("Use as collected amount")}</button>}
+    <small>{onApply ? t("Applying changes the collected amount only, never the sale total.") : t("For quick calculations only. Sale amounts stay unchanged.")}</small>
   </dialog>;
 }
