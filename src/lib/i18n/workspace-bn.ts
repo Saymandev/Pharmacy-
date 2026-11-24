@@ -1,5 +1,9 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  'Money in and out for this branch.': 'এই ব্রাঞ্চের জমা ও খরচের লেনদেন।',
+  'Recorded income for this branch.': 'এই ব্রাঞ্চের রেকর্ড করা আয়।',
+  'Recorded expenses for this branch.': 'এই ব্রাঞ্চের রেকর্ড করা খরচ।',
+
   'Leave POS without saving?': 'সেভ না করে POS থেকে বের হবেন?',
   'If you leave now, your unsaved cart will be cleared.': 'এখন বের হলে সেভ না করা কার্ট মুছে যাবে।',
   'Items in cart': 'কার্টে আইটেম',
