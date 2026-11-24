@@ -10,6 +10,7 @@ module.exports=function createFixture(){
  let supportGrant=null;
  function handle(req,res,url,body){
   const send=(status,data,message)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,message}));return true;};
+  if(req.method==='GET'&&['/api/v1/platform/roles','/api/v1/platform/operator-invitations'].includes(url.pathname))return send(200,[]);
   const support='/shops/a/support-access';
   if(url.pathname.endsWith(support)&&req.method==='GET')return send(200,{grant:supportGrant});
   if(url.pathname.endsWith(support+'/grant')&&req.method==='POST'){
@@ -46,7 +47,7 @@ module.exports=function createFixture(){
   if(path.endsWith('/retry')&&method==='POST'){const row=items.find(r=>path.includes('/'+r.id+'/'));if(!row||row.status!=='FAILED')return send(409,null,'Only failed deliveries can be retried');if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');row.status='RETRY';row.attempts=0;row.lastFailure=null;return send(200,{id:row.id,status:'RETRY'});}
   if(method==='GET'){
    const status=url.searchParams.get('status'),page=Number(url.searchParams.get('page')||1),limit=Number(url.searchParams.get('limit')||20),filtered=items.filter(item=>!status||item.status===status);
-   return send(200,{deliveryEnabled:false,items:filtered.slice((page-1)*limit,page*limit),total:filtered.length,page,limit,statusCounts:Object.fromEntries(['PENDING','RETRY','SENDING','SENT','FAILED','CANCELED'].map(s=>[s,items.filter(item=>item.status===s).length]))});
+   return send(200,{deliveryEnabled:false,invitationEmail:{enabled:true,counts:{PENDING:2,SENT:4,FAILED:1}},items:filtered.slice((page-1)*limit,page*limit),total:filtered.length,page,limit,statusCounts:Object.fromEntries(['PENDING','RETRY','SENDING','SENT','FAILED','CANCELED'].map(s=>[s,items.filter(item=>item.status===s).length]))});
   }
   return send(404,null,'Not found');
  }
@@ -70,6 +71,11 @@ module.exports=function createFixture(){
   await nav.getByRole('button',{name:'Notifications & operations',exact:true}).click();
   const panel=page.getByRole('region',{name:'Notifications & operations'});await panel.getByRole('heading',{name:'Notifications & operations'}).waitFor();
   await panel.getByText('Third Pharmacy').waitFor();await panel.getByText('Invoice issued',{exact:true}).waitFor();await panel.getByText('Automatic email delivery is off.',{exact:false}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),3);
+  const invitationSummary=panel.locator('details').filter({hasText:'Invitation email delivery'});
+  await invitationSummary.locator('summary').click();
+  await invitationSummary.getByText('Automatic invitation email is on.',{exact:true}).waitFor();
+  assert.equal(await invitationSummary.locator('dd').allTextContents().then(values=>values.join(',')),'2,0,0,4,1,0');
+  await invitationSummary.screenshot({path:'/workspace/outputs/invitation-email-summary.png'});
   await panel.getByLabel('Filter notification status').selectOption('FAILED');await panel.getByText('Main Pharmacy',{exact:true}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),1);
   await panel.getByRole('button',{name:'Retry failed delivery'}).click();await panel.getByLabel('Retry reason').fill('Provider outage has been reviewed');await panel.getByRole('button',{name:'Confirm retry'}).click();await panel.getByRole('status').filter({hasText:'queued for retry'}).waitFor();assert(requests.some(r=>r.path.endsWith('/retry')&&r.body?.reason==='Provider outage has been reviewed'));
   await panel.getByLabel('Filter notification status').selectOption('');await panel.getByRole('button',{name:'Generate reminders'}).click();await panel.getByLabel('Reason for generating reminders').fill('Daily renewal reminder schedule');await panel.getByRole('button',{name:'Run reminder scan'}).click();await panel.getByText('New Pharmacy',{exact:true}).waitFor();assert(requests.some(r=>r.path.endsWith('/scan')&&r.body?.reason==='Daily renewal reminder schedule'));

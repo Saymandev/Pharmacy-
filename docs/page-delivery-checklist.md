@@ -22,8 +22,8 @@ User deployment and hosted verification are separate from local fixture evidence
 | 6 | Add-ons & usage | Dedicated catalog/version workflow, shop grant/usage/limit detail and safe actions | Locally verified; hosted UAT pending — [evidence](addons-page-verification.md) |
 | 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Locally verified; hosted UAT pending — [evidence](themes-page-verification.md) |
 | 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Locally verified; hosted UAT pending — [evidence](security-page-verification.md) |
-| 9 | Platform access & support | Operator/capability lifecycle; platform user invitations and named roles; Global Super Admin lifecycle; timed, revocable and audited support grants | In progress. Operators can inspect and recheck their permissions, including explicit Notifications read/manage status. The Chromium/Next BFF Notifications fixture verifies read-only queue access and missing manage status. The read-only operator directory lists operator IDs, access status and capabilities behind `platform:operators:read`. Scoped operator disable/re-enable uses a reason, fresh directory version, exact retry and atomic audit. Scoped permission editing shares the version and replay guards and records before/after permissions. Operators can delegate only capabilities they hold, excluding operator management. Authorized managers can add a scoped operator using an existing verified SaaS username and an audited permission selection. Shop detail includes timed and revocable read-only setup diagnostics with shop/operator binding and grant/view/revoke audits. Platform user invitations, reusable roles and Global Super Admin appointment have local API, database and browser evidence. Hosted operator management and support access UAT are pending. |
-| 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Reminder outbox and operations UI integrated and locally tested. Hosted queue read access has been observed. The UI reports whether automatic email delivery is enabled. Invoice-issued and invoice-settled notices use the same deduplicated outbox and show up in delivery history. Hosted email delivery and full expiry lifecycle verification remain open. |
+| 9 | Platform access & support | Operator/capability lifecycle; platform user invitations and named roles; Global Super Admin lifecycle; timed, revocable and audited support grants | Locally verified; hosted UAT pending. Operators can inspect and recheck their permissions, including explicit Notifications read/manage status. The Chromium/Next BFF Notifications fixture verifies read-only queue access and missing manage status. The read-only operator directory lists operator IDs, access status and capabilities behind `platform:operators:read`. Scoped operator disable/re-enable uses a reason, fresh directory version, exact retry and atomic audit. Scoped permission editing shares the version and replay guards and records before/after permissions. Operators can delegate only capabilities they hold, excluding operator management. Authorized managers can add a scoped operator using an existing verified SaaS username and an audited permission selection. Shop detail includes timed and revocable read-only setup diagnostics with shop/operator binding and grant/view/revoke audits. Platform user invitations, reusable roles and Global Super Admin appointment have local API, database and browser evidence. Hosted operator management and support access UAT are pending. |
+| 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Locally verified; hosted UAT pending. Reminder and invitation outboxes and operations UI integrated and locally tested. Hosted queue read access has been observed. The UI reports whether automatic email delivery is enabled. Invoice-issued and invoice-settled notices use the same deduplicated outbox and show up in delivery history. Hosted email delivery and full expiry lifecycle verification remain open. |
 
 ### Platform user and role management
 
@@ -40,9 +40,7 @@ Complete the existing Platform access work package with these acceptance checks:
   verification sender. The recipient reviews the scoped permissions and
   explicitly accepts. Signup grants no platform access. Acceptance rechecks
   current issuer permissions, records one audit event and excludes
-  `platform:operators:manage` from invite grants. The link is manually shared
-  and delivery stays pending. Role assignment is verified below. Global Super
-  Admin appointment remains open.
+  `platform:operators:manage` from invite grants. Automatic delivery uses the invitation outbox when configured. Manual link sharing remains available. Role assignment and Global Super Admin appointment are verified below.
   Hosted rollout requires ordered expansion
   `20261123_zzzzzzzzz_platform_operator_invitation_expand`, then
   `prisma/rollout/platform-operator-invitation.sql` after operator creation and
@@ -131,7 +129,7 @@ verified rows refer to the behavior tested at the time.
 | --- | --- |
 | Shops, Platform access & support, Shop Team/Settings | Shop Settings opens an owner-to-owner transfer for an existing verified recipient. The holder of the exact invited account signs in and accepts, then the current owner reauthenticates to commit. The tenant-bound transaction writes a separate handover record, changes authority and memberships, and revokes previous sessions. A recipient without an account can register with an email code when the verification sender is configured. The account must then sign in and accept separately. Automatic delivery of the invitation link and hosted UAT remain open. Existing operator-mediated review records remain compatible. |
 | Subscriptions, Notifications & operations, Shop Dashboard/Billing | Subscription state derives from contracted UTC dates. Existing entitlement and billing recovery gates have disposable PostgreSQL coverage. Expired/canceled historical Reports and the Shop renewal entry are implemented. Workspace renders the authoritative expiry/grace cutoff and revalidates automatically at the next boundary. Disposable PostgreSQL exercises active-socket invalidation and queued-job denial after expiry. Open workspaces refresh on content-free entitlement revision hints, including from expired billing-recovery sessions. Disposable DB/socket and Chromium transport fixtures verify state refresh and session revocation. Hosted expiry and settlement-refresh verification remain open. |
-| Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Initial owner explicit revoke and staff link replacement are locally verified with pending manual delivery. Staff verified signup has opt-in runtime wiring and local verification. Owner transfer uses a separate, account-bound invitation with manual sharing and a 48-hour window. Initial owner and transfer recipient verified signup use the existing opt-in verification email sender. Initial signup validates the current owner invitation and creates a roleless account. The user signs in to consent, and branch setup and subscription activation follow the existing workflow. Automated invitation link delivery and hosted acceptance remain open. |
+| Shops onboarding and Shop Team | Initial owner and team invitations have separate existing routes and acceptance screens. Initial owner explicit revoke and staff link replacement are locally verified with pending manual delivery. Staff verified signup has opt-in runtime wiring and local verification. Owner transfer uses a separate, account-bound invitation with a 48-hour window and a manual sharing fallback. Initial owner and transfer recipient verified signup use the existing opt-in verification email sender. Initial signup validates the current owner invitation and creates a roleless account. The user signs in to consent, and branch setup and subscription activation follow the existing workflow. The worker now delivers eligible invitation links when configured. Hosted delivery and acceptance remain open. |
 
 1. Audit existing authority and data contracts before changing the UI. Record
    compatibility for in-flight operator-mediated transfer requests and whether
@@ -211,6 +209,26 @@ verified rows refer to the behavior tested at the time.
    English/Banglish. Check long labels/names and usable touch/focus targets.
 5. Run relevant contract, integration, browser and production-build checks. Keep
    visual evidence as well as test results. Fix defects before moving on.
+   Automatic link delivery covers initial owner, owner transfer, team member
+   and platform operator invitations. The outbox deduplicates by invitation
+   type and ID. The worker checks current status, expiry and source scope before
+   each attempt. It rebuilds signed links only at delivery time and checks the
+   stored hash. Platform operations shows enabled state and aggregate counts
+   without exposing recipient details. The configured provider confirms a
+   send request before a delivery is marked sent. An unconfigured deployment
+   keeps the manual-sharing workflow.
+   Hosted rollout requires ordered expansion
+   `20261124_zz_invitation_email_outbox_expand` and
+   `prisma/rollout/invitation-email-outbox.sql` after the source invitation
+   and authority rollouts. Set `SAAS_INVITATION_EMAIL_ORIGIN` to the exact
+   approved HTTPS frontend origin in `SAAS_CORS_ORIGINS` to opt in.
+   The worker uses the existing `SAAS_PLATFORM_NOTIFICATIONS_ENABLED`,
+   `SAAS_PLATFORM_NOTIFICATION_RESEND_API_KEY` and
+   `SAAS_PLATFORM_NOTIFICATION_FROM` settings. Enabling it also queues
+   eligible outstanding invitations. PostgreSQL and captured-provider fixtures
+   test deduplication, revoked delivery cancellation, signed link reconstruction,
+   and retry with the same provider key. Chromium verifies the status summary.
+   Hosted delivery and UAT are pending.
 6. Record exact commit, evidence and remaining deployment/UAT limitations. Push
    tested code to main. Do not claim hosted acceptance from synthetic screenshots.
 

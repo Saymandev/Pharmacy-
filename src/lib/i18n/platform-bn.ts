@@ -1,4 +1,7 @@
 export const platformBangla:Record<string,string>={
+"Invitation email delivery":"ইনভাইট ইমেইল ডেলিভারি",
+"Automatic invitation email is on.":"অটো ইনভাইট ইমেইল চালু আছে।",
+"Automatic invitation email is off. Share new invitation links manually.":"অটো ইনভাইট ইমেইল বন্ধ। নতুন ইনভাইট লিংক নিজে শেয়ার করুন।",
 "Global Super Admin":"গ্লোবাল সুপার অ্যাডমিন",
 "Appoint Global Super Admin":"গ্লোবাল সুপার অ্যাডমিন করুন",
 "Remove Global Super Admin access":"গ্লোবাল সুপার অ্যাডমিন অ্যাক্সেস সরান",

@@ -10,12 +10,20 @@ import './platform-notifications.css';
 
 type DeliveryStatus='PENDING'|'RETRY'|'SENDING'|'SENT'|'FAILED'|'CANCELED';
 type Reminder={id:string;targetTenantId:string;targetTenant:{name:string};stage:string;status:DeliveryStatus;attempts:number;scheduledAt:string;nextAttemptAt:string;lastFailure:string|null;sentAt:string|null;createdAt:string};
-type Directory={deliveryEnabled?:boolean;items:Reminder[];total:number;page:number;limit:number;statusCounts:Partial<Record<DeliveryStatus,number>>};
+type InvitationEmail={enabled:boolean;counts:Partial<Record<DeliveryStatus,number>>};
+type Directory={invitationEmail?:InvitationEmail;deliveryEnabled?:boolean;items:Reminder[];total:number;page:number;limit:number;statusCounts:Partial<Record<DeliveryStatus,number>>};
 const statuses:readonly DeliveryStatus[]=['PENDING','RETRY','SENDING','SENT','FAILED','CANCELED'];
 const stages:Record<string,string>={INVOICE_ISSUED:'Invoice issued',INVOICE_SETTLED:'Invoice settled',TRIAL_7D:'Trial ends in 7 days',TRIAL_1D:'Trial ends tomorrow',RENEWAL_7D:'Renewal in 7 days',RENEWAL_1D:'Renewal tomorrow',GRACE_1D:'Grace period ends tomorrow'};
+function validInvitationEmail(value:unknown):value is InvitationEmail{
+ if(!value||typeof value!=='object')return false;
+ const candidate=value as InvitationEmail;
+ return typeof candidate.enabled==='boolean'&&!!candidate.counts&&typeof candidate.counts==='object'&&
+  !Array.isArray(candidate.counts)&&Object.entries(candidate.counts).every(([key,count])=>
+   statuses.includes(key as DeliveryStatus)&&Number.isInteger(count)&&count>=0);
+}
 function validDirectory(value:unknown):value is Directory{
  if(!value||typeof value!=='object')return false;const o=value as Directory;
- return (o.deliveryEnabled===undefined||typeof o.deliveryEnabled==='boolean')&&Array.isArray(o.items)&&o.items.every(x=>x&&typeof x.id==='string'&&typeof x.targetTenantId==='string'&&typeof x.targetTenant?.name==='string'&&statuses.includes(x.status)&&Number.isInteger(x.attempts)&&typeof x.stage==='string'&&Number.isFinite(Date.parse(x.createdAt)))&&Number.isInteger(o.total)&&o.total>=0&&Number.isInteger(o.page)&&o.page>=1&&Number.isInteger(o.limit)&&!!o.statusCounts&&typeof o.statusCounts==='object';
+ return (o.invitationEmail===undefined||validInvitationEmail(o.invitationEmail))&&(o.deliveryEnabled===undefined||typeof o.deliveryEnabled==='boolean')&&Array.isArray(o.items)&&o.items.every(x=>x&&typeof x.id==='string'&&typeof x.targetTenantId==='string'&&typeof x.targetTenant?.name==='string'&&statuses.includes(x.status)&&Number.isInteger(x.attempts)&&typeof x.stage==='string'&&Number.isFinite(Date.parse(x.createdAt)))&&Number.isInteger(o.total)&&o.total>=0&&Number.isInteger(o.page)&&o.page>=1&&Number.isInteger(o.limit)&&!!o.statusCounts&&typeof o.statusCounts==='object';
 }
 
 export function PlatformNotifications({canManage,blocked}:{canManage:boolean;blocked:boolean}){
@@ -48,6 +56,11 @@ export function PlatformNotifications({canManage,blocked}:{canManage:boolean;blo
   {notice&&<p role="status" className="platform-notifications-success">{t(notice)}</p>}
   {error&&<p role="alert" className="platform-notifications-error">{t(error)}</p>}
   {data&&<div className="platform-notifications-stats" aria-label={t('Delivery status overview')}>{(['PENDING','RETRY','SENT','FAILED'] as const).map(status=><div key={status}><small>{t(status)}</small><strong>{data.statusCounts[status]??0}</strong></div>)}</div>}
+  {data?.invitationEmail&&<details className="platform-notifications-help platform-invitation-email-summary">
+   <summary>{t('Invitation email delivery')}</summary>
+   <p>{t(data.invitationEmail.enabled?'Automatic invitation email is on.':'Automatic invitation email is off. Share new invitation links manually.')}</p>
+   <dl>{statuses.map(status=><div key={status}><dt>{t(status)}</dt><dd>{data.invitationEmail?.counts[status]??0}</dd></div>)}</dl>
+  </details>}
   <div className="platform-notifications-list-head"><h3>{t('Delivery history')}</h3><label>{t('Status')}<select aria-label={t('Filter notification status')} value={filter} disabled={locked} onChange={event=>{setFilter(event.target.value as DeliveryStatus|'');setPage(1);}}><option value="">{t('All statuses')}</option>{statuses.map(status=><option value={status} key={status}>{t(status)}</option>)}</select></label></div>
   {loading?<DataSkeleton rows={5}>{t('Loading notification history…')}</DataSkeleton>:data&&<>
    {data.items.length?<ol className="platform-notifications-list">{data.items.map(item=><li key={item.id}><div className="platform-notifications-row-main"><div><strong>{item.targetTenant.name}</strong><span>{t(stages[item.stage]??item.stage)}</span></div><span className={`platform-notification-badge state-${item.status.toLowerCase()}`}>{t(item.status)}</span></div><dl><div><dt>{t('Scheduled')}</dt><dd>{date(item.scheduledAt)}</dd></div><div><dt>{t('Attempts')}</dt><dd>{item.attempts}</dd></div><div><dt>{t(item.sentAt?'Delivered':'Next attempt')}</dt><dd>{date(item.sentAt??item.nextAttemptAt)}</dd></div></dl>{item.lastFailure&&<p className="platform-notification-failure">{t('Last failure')}: {t(item.lastFailure)}</p>}
