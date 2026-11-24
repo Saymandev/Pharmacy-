@@ -15,6 +15,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
  const billingFixture=process.env.TENANT_BILLING_PORTAL_TEST==='1'?require('./billing-portal.fixture.cjs')():null;
  const customizationFixture=process.env.TENANT_CUSTOMIZATION_TEST==='1'?require('./customization-editor.fixture.cjs')():null;
  const registerMode=process.env.TENANT_REGISTER_TEST==='1';let register=null,registerWrites=0,foreignRegister=false;const registers=[];
+ let posRegisterClosed=false;
  const draftMode=process.env.TENANT_DRAFT_TEST==='1';let draftCompletionAccess=false;
  const posCreditMode=process.env.TENANT_POS_CREDIT_TEST==='1';const posMode=process.env.TENANT_POS_TEST==='1'||posCreditMode||draftMode;let posWrites=0,posConflict=!posCreditMode&&!draftMode,foreignPosReply=false;
  let customerBalance=20,customerReads=0,foreignPosCustomers=false,noAdvancePermission=false;
@@ -148,7 +149,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    const paid=body.payments.reduce((n,p)=>n+p.amount,body.advanceAmount),due=Math.round((net-paid)*100)/100;
    const result={id:referenceId,tenantId:tenant,branchId:body.branchId,customerId:body.customerId??referenceId,userId:'u',invoiceNumber:'INV-TENANT-1',type:'pos',status:body.status,paymentStatus:due===0&&body.status!=='pending'?'paid':paid>0?'partial':'due',totalPrice:String(gross),discountAmount:String(body.discountAmount),taxAmount:String(tax),netPrice:String(net),paidAmount:String(paid),dueAmount:String(due),createdAt:'2026-11-11T06:00:00Z',note:body.note,returnTotal:'0',returnDueReduction:'0',advanceApplied:String(body.advanceAmount),transactions:[],customer:{id:body.customerId??referenceId,tenantId:tenant,name:body.customerId?'Registered customer':'Walk-in Customer',phone:'0000000000',isWalkIn:!body.customerId},saleItems:body.saleItems.map(l=>({...l,id:medicineId,saleId:referenceId,tenantId:tenant,branchId:body.branchId,itemName:'Main medicine',unit:'Pcs',quantity:String(l.quantity),price:String(l.price),discountAmount:'0',totalPrice:String(l.price*l.quantity),batchNumber:'SHOULD-NOT-BE-ON-RECEIPT'}))};savedKeys.set(key,result);if(draftMode)historySale=result;customerBalance-=body.advanceAmount;if(body.status==='completed')stockQuantityA-=body.saleItems.reduce((n,l)=>n+l.quantity,0);respond(503,null,'Sale response lost after commit');return;
   }
-  if((posMode||customerMode||salesMode)&&url.pathname.endsWith('/cash-register/active')){res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{tenantId:tenant,branchId:url.searchParams.get('branchId'),userId:'u',session:{id:referenceId,tenantId:tenant,branchId:url.searchParams.get('branchId'),userId:'u',status:'open',openingBalance:'100',closingBalance:'100',actualBalance:null,difference:null,openingNote:null,closingNote:null,openedAt:'2026-11-11T00:00:00Z',closedAt:'2026-11-11T00:00:00Z'}}}));return;}
+  if((posMode||customerMode||salesMode)&&url.pathname.endsWith('/cash-register/active')){res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{tenantId:tenant,branchId:url.searchParams.get('branchId'),userId:'u',session:posRegisterClosed?null:{id:referenceId,tenantId:tenant,branchId:url.searchParams.get('branchId'),userId:'u',status:'open',openingBalance:'100',closingBalance:'100',actualBalance:null,difference:null,openingNote:null,closingNote:null,openedAt:'2026-11-11T00:00:00Z',closedAt:'2026-11-11T00:00:00Z'}}}));return;}
   if(registerMode&&url.pathname.startsWith('/api/v1/pharmacy/cash-register')){
    const respond=(status,data,meta)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({success:status<400,data,...(meta?{meta}:{}),message:status>=400?'Response lost after commit':undefined}));};
    const meta={page:1,pageSize:20,totalItems:registers.length,totalPages:registers.length?1:0,hasNextPage:false,hasPreviousPage:false};
@@ -637,7 +638,15 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await paymentMethod.selectOption('Bank Transfer');
    await pos.locator(`option[value="${bankAccountId}"]`).waitFor({state:'attached'});
    assert.equal(await pos.locator(`option[value="${cashAccountId}"]`).count(),0);
+   posRegisterClosed=true;
    await paymentMethod.selectOption('cash');
+   await pos.getByRole('alert').getByText('Open your cash register in this branch before checkout.').waitFor();
+   await pos.locator(`option[value="${cashAccountId}"]`).waitFor({state:'attached'});
+   assert.ok(await pos.getByRole('button',{name:'Complete sale',exact:true}).isDisabled());
+   posRegisterClosed=false;
+   await pos.getByRole('button',{name:'Recheck checkout'}).click();
+   await pos.getByText('Register verified for this branch.').waitFor();
+
    await pos.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);
    await pos.getByRole('button',{name:'Calculator',exact:true}).click();await page.getByRole('dialog',{name:'Calculator',exact:true}).getByRole('button',{name:'Close calculator'}).click();
    await pos.getByRole('button',{name:'Complete sale',exact:true}).click();await pos.getByRole('alert').getByText('Insufficient unreserved stock',{exact:true}).waitFor();assert.equal(posWrites,0);await pos.getByRole('button',{name:'Complete sale',exact:true}).click();await pos.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(posWrites,1);assert.equal(await pos.getByRole('button',{name:'Exit POS'}).isDisabled(),true);
