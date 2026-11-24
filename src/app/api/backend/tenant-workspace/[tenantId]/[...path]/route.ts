@@ -13,6 +13,7 @@ import {validRegisterBody} from '@/features/shops/register-policy';
 import {validPosBody} from '@/features/shops/tenant-pos-policy';
 import {validPendingSaleBody} from '@/features/shops/pending-sale-policy';
 import {validPosDraftBody} from '@/features/shops/pos-draft-policy';
+import {validFinancePosting} from '@/features/shops/finance-posting-policy';
 import {validCustomerProfile,validAdvanceBody} from '@/features/shops/customer-policy';
 import {validSaleReturnBody,validSaleReturnStatus} from '@/features/shops/sale-return-policy';
 
@@ -60,6 +61,10 @@ async function proxy(request:Request,context:Context){
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='settings'){
       try{body=await request.text();if(new TextEncoder().encode(body).byteLength>4096||!validCustomizationBody(JSON.parse(body),path[2]==='restore'))throw new Error('Invalid customization');}catch{return Response.json({success:false,message:'Invalid customization fields.'},{status:422,headers:noStore});}
+      headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
+    }else if(path[0]==='finance'){
+      try{body=await request.text();if(new TextEncoder().encode(body).byteLength>8192||!validFinancePosting(JSON.parse(body)))throw new Error('Invalid finance posting');}
+      catch{return Response.json({success:false,message:'Invalid finance posting fields.'},{status:422,headers:noStore});}
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='customers'){
       try{body=await request.text();if(new TextEncoder().encode(body).byteLength>limit||!(path.length===3?validAdvanceBody(JSON.parse(body)):validCustomerProfile(JSON.parse(body),request.method==='PATCH')))throw new Error('Invalid customer');}

@@ -1,13 +1,15 @@
 "use client";
 
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {FilterPopover} from '@/components/ui/filter-popover';
 import {DataSkeleton} from '@/components/ui/skeleton';
 import {Select} from '@/components/ui/select';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {validCatalogPage,type CatalogMeta} from './catalog-contract';
-import {createWorkspaceClient} from './workspace-client';
+import {paymentAccountType,supplierPaymentMethods,validPaymentAccount,type PaymentAccount,type SupplierPayment} from './purchase-payment-policy';
+import {validFinancePosting,validFinancePostingResult,type FinancePosting} from './finance-posting-policy';
+import {createWorkspaceClient,WorkspaceError} from './workspace-client';
 import type {ShopContext} from './shop-contract';
 
 type View='accounts'|'ledger'|'income'|'expense';
@@ -28,11 +30,15 @@ function parseRow(value:unknown,view:View,tenantId:string,branchId:string):Finan
  return {id:row.id,label:row.txnId,detail:typeof row.note==='string'?row.note:'',amount:(row.flowType==='out'?-1:1)*Number(amount),date:row.createdAt};
 }
 
-export function ShopFinance({context,branchId}:{context:ShopContext;branchId:string}){
+export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{context:ShopContext;branchId:string;writesEnabled:boolean;onOpenChange:(open:boolean)=>void}){
  const {t,language}=useLanguage();
  const canAccounts=context.allBranches&&context.permissions.includes('account:read');
  const canLedger=context.permissions.includes('transaction:read');
  const [view,setView]=useState<View>(canAccounts?'accounts':'ledger');
+ const [recording,setRecording]=useState(false);
+ const [notice,setNotice]=useState('');
+ function closeRecording(){setRecording(false);onOpenChange(false);}
+ const canRecord=writesEnabled&&(view==='income'||view==='expense')&&['account:read',view+':create',view+'-category:read'].every(capability=>context.permissions.includes(capability));
  const [filters,setFilters]=useState<Filters>({search:''});
  const [search,setSearch]=useState('');
  const [page,setPage]=useState(1);
@@ -63,6 +69,9 @@ export function ShopFinance({context,branchId}:{context:ShopContext;branchId:str
  const views=([...(canAccounts?['accounts']:[]),...(canLedger?['ledger','income','expense']:[])] as View[]);
  return <section className="tenant-catalog tenant-finance" aria-label={t('Finance')}>
   <div className="tenant-catalog-tabs" role="group" aria-label={t('Finance views')}>{views.map(kind=><button key={kind} aria-pressed={view===kind} onClick={()=>{setView(kind);setFiltersOpen(false);setFilters({search:''});setSearch('');setPage(1);}}>{t(labels[kind])}</button>)}</div>
+  {canRecord&&<button className="tenant-catalog-add" onClick={()=>{setNotice('');onOpenChange(true);setRecording(true);}}>{t(view==='income'?'Record income':'Record expense')}</button>}
+  {notice&&<p role="status">{t(notice)}</p>}
+  {recording&&canRecord&&(view==='income'||view==='expense')&&<FinanceEntry context={context} branchId={branchId} kind={view} onClose={closeRecording} onSaved={()=>{closeRecording();setReload(count=>count+1);setNotice('Finance entry recorded.');}}/>}
   {view==='accounts'&&<p className="tenant-catalog-context">{t('Account balances cover all branches.')}</p>}
   <div className="tenant-catalog-search">
    <form className="tenant-bulk-toolbar" onSubmit={event=>{event.preventDefault();setFilters({...filters,search:search.trim()});setPage(1);}}>
@@ -86,4 +95,87 @@ export function ShopFinance({context,branchId}:{context:ShopContext;branchId:str
   {error?<p role="alert">{t(error)} <button onClick={()=>setReload(count=>count+1)}>{t('Retry')}</button></p>:busy?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:rows.length?<div className="tenant-stock-table"><table><thead><tr><th>{t(view==='accounts'?'Account':'Reference')}</th><th>{t('Details')}</th><th>{t(view==='accounts'?'Balance':'Amount')}</th>{view!=='accounts'&&<th>{t('Date')}</th>}</tr></thead><tbody>{rows.map(row=><tr key={row.id}><td>{row.label}</td><td>{row.detail||'—'}</td><td>{currency.format(row.amount)}</td>{row.date&&<td>{new Date(row.date).toLocaleDateString(language==='en'?'en-BD':'bn-BD',{timeZone:'Asia/Dhaka'})}</td>}</tr>)}</tbody></table></div>:<p role="status">{t('No matching records.')}</p>}
   {meta&&<nav className="tenant-catalog-pages" aria-label={t('Results pages')}><span>{meta.totalItems} {t('records')}</span><button disabled={!meta.hasPreviousPage} onClick={()=>setPage(page-1)}>{t('Previous')}</button><button disabled={!meta.hasNextPage} onClick={()=>setPage(page+1)}>{t('Next')}</button></nav>}
  </section>;
+}
+
+function FinanceEntry({context,branchId,kind,onClose,onSaved}:{context:ShopContext;branchId:string;kind:'income'|'expense';onClose:()=>void;onSaved:()=>void}){
+ const {t}=useLanguage();
+ const dialog=useRef<HTMLDialogElement>(null);
+ const client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null);
+ const saving=useRef(false);
+ const attempt=useRef<{body:FinancePosting;key:string}|null>(null);
+ const [working,setWorking]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState('');
+ const [method,setMethod]=useState<SupplierPayment['paymentMethod']>('cash'),[account,setAccount]=useState(''),[category,setCategory]=useState('');
+ const [accounts,setAccounts]=useState<PaymentAccount[]>([]),[categories,setCategories]=useState<{id:string;name:string}[]>([]);
+ const [accountSearch,setAccountSearch]=useState(''),[categorySearch,setCategorySearch]=useState('');
+ const [lookup,setLookup]=useState({account:'',category:''});
+ const [loading,setLoading]=useState(true);
+ const locked=working||uncertain;
+ useEffect(()=>{
+  const node=dialog.current;
+  node?.showModal();
+  const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);
+  client.current=transport;
+  return()=>{client.current=null;transport.dispose();node?.close();};
+ },[context.tenant.id]);
+ useEffect(()=>{
+  let active=true;
+  queueMicrotask(async()=>{
+   if(!active||!client.current)return;
+   setLoading(true);setError('');setAccounts([]);setCategories([]);setAccount('');setCategory('');
+   try{
+    const type=paymentAccountType(method);
+    const [accountPage,categoryPage]=await Promise.all([client.current.paymentAccounts(branchId,1,lookup.account,type),client.current.financeCategories(kind,1,lookup.category)]);
+    if(!active)return;
+    const validCategory=(row:unknown):row is {id:string;name:string}=>!!row&&typeof row==='object'&&'tenantId'in row&&row.tenantId===context.tenant.id&&'parentId'in row&&row.parentId===null&&'id'in row&&typeof row.id==='string'&&'name'in row&&typeof row.name==='string';
+    if(!validCatalogPage(accountPage,1,(row):row is PaymentAccount=>validPaymentAccount(row,context.tenant.id,type))||!validCatalogPage(categoryPage,1,validCategory))throw new Error('Finance options could not be verified.');
+    setAccounts(accountPage.data);setCategories(categoryPage.data);
+   }catch(cause){if(active)setError(cause instanceof Error?cause.message:'Finance options could not be loaded.');}
+   finally{if(active)setLoading(false);}
+  });
+  return()=>{active=false;};
+ },[context.tenant.id,branchId,kind,method,lookup]);
+ async function save(event?:FormEvent<HTMLFormElement>){
+  event?.preventDefault();
+  const transport=client.current;
+  if(saving.current||!transport)return;
+  if(!attempt.current){
+   if(!event||loading)return;
+   const data=new FormData(event.currentTarget);
+   const body={branchId,categoryId:category,accountId:account,amount:Number(data.get('amount')),paymentMethod:method,note:String(data.get('note')??'').trim()};
+   if(!accounts.some(row=>row.id===account)||!categories.some(row=>row.id===category)||!validFinancePosting(body)){setError('Choose a category, account and valid amount.');return;}
+   attempt.current={body,key:crypto.randomUUID()};
+  }
+  const pending=attempt.current;
+  saving.current=true;setWorking(true);setError('');
+  try{
+   const value=await transport.recordFinance(kind,pending.body,pending.key);
+   if(client.current!==transport)return;
+   if(!validFinancePostingResult(value,context.tenant.id,kind,pending.body))throw new WorkspaceError('Finance save could not be verified.',502);
+   onSaved();
+  }catch(cause){
+   if(client.current!==transport)return;
+   const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;
+   if(!unknown)attempt.current=null;
+   setUncertain(unknown);setError(cause instanceof Error?cause.message:'Finance entry could not be saved.');
+  }finally{saving.current=false;if(client.current===transport)setWorking(false);}
+ }
+ const heading=t(kind==='income'?'Record income':'Record expense');
+ return <dialog ref={dialog} className="pos-add-customer-dialog" aria-label={heading} onCancel={event=>{event.preventDefault();if(!locked)onClose();}}>
+  <form className="customer-profile-form" onSubmit={save}>
+   <h3>{heading}</h3>
+   {error&&<p role="alert">{t(error)}</p>}
+   {uncertain&&<button type="button" disabled={working} onClick={()=>void save()}>{t('Retry same request')}</button>}
+   <fieldset disabled={locked}>
+    <label>{t('Payment method')}<Select value={method} onChange={event=>setMethod(event.target.value as SupplierPayment['paymentMethod'])}>{supplierPaymentMethods.map(value=><option key={value} value={value}>{t(value)}</option>)}</Select></label>
+    <label>{t('Search categories')}<input maxLength={200} value={categorySearch} onChange={event=>setCategorySearch(event.target.value)}/></label>
+    <label>{t('Search payment accounts')}<input maxLength={200} value={accountSearch} onChange={event=>setAccountSearch(event.target.value)}/></label>
+    <button type="button" disabled={loading} onClick={()=>setLookup({account:accountSearch.trim(),category:categorySearch.trim()})}>{t('Search')}</button>
+    <label>{t('Category')}<Select aria-label={t('Category')} required value={category} disabled={loading} onChange={event=>setCategory(event.target.value)}><option value="">{t('Select category')}</option>{categories.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</Select></label>
+    <label>{t('Payment account')}<Select aria-label={t('Payment account')} required value={account} disabled={loading} onChange={event=>setAccount(event.target.value)}><option value="">{t('Select an account')}</option>{accounts.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</Select></label>
+    <label>{t('Amount')}<input required name="amount" type="number" min="0.01" max="99999999.99" step="0.01"/></label>
+    <label className="customer-profile-wide">{t('Note')}<textarea name="note" maxLength={2000}/></label>
+   </fieldset>
+   <footer><button type="button" disabled={locked} onClick={onClose}>{t('Cancel')}</button><button type="submit" disabled={locked||loading||!category||!account}>{t('Save')}</button></footer>
+  </form>
+ </dialog>;
 }
