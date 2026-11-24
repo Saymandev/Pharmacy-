@@ -1,12 +1,14 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {ReferencePicker} from './reference-picker';
+import {medicineReferences} from './medicine-form-policy';
 import {FilterPopover} from '@/components/ui/filter-popover';
 import {Select} from '@/components/ui/select';
 import {DataSkeleton} from '@/components/ui/skeleton';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {PosCalculator} from '@/features/pos/pos-calculator';
-import {Barcode,Calculator,Filter,LayoutGrid,List,Package,Plus,Search,ShoppingBag} from 'lucide-react';
+import {Barcode,Calculator,Filter,LayoutGrid,List,Package,Pause,Plus,Search,ShoppingBag} from 'lucide-react';
 import {type ShopContext} from './shop-contract';
 import {type WorkspaceBranch} from './workspace-contract';
 import {createWorkspaceClient,WorkspaceError} from './workspace-client';
@@ -33,9 +35,23 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
  const [customer,setCustomer]=useState<PosCustomer|null>(null),[customerBusy,setCustomerBusy]=useState(false),[paymentAmount,setPaymentAmount]=useState(''),[advance,setAdvance]=useState('0'),[receiptCustomerName,setReceiptCustomerName]=useState(''),[receiptAdvance,setReceiptAdvance]=useState(0);
  const selectCustomer=useCallback((value:PosCustomer|null)=>{setCustomer(value);setPaymentAmount('');setAdvance('0');},[]);
  const canAdvance=context.permissions.includes('customer:update');
- const [query,setQuery]=useState({page:1,search:'',dosageForm:'',strength:''}),[search,setSearch]=useState(''),[rows,setRows]=useState<CatalogMedicine[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[mode,setMode]=useState<'cards'|'list'>('cards'),[lines,setLines]=useState<PosLine[]>([]),[cart,setCart]=useState(false),[editing,setEditing]=useState(''),[checkout,setCheckout]=useState(false),[discount,setDiscount]=useState('0'),[vat,setVat]=useState('0'),[note,setNote]=useState(''),[method,setMethod]=useState('cash'),[accounts,setAccounts]=useState<PaymentAccount[]>([]),[account,setAccount]=useState(''),[accountSearch,setAccountSearch]=useState(''),[accountQuery,setAccountQuery]=useState({page:1,search:''}),[accountMeta,setAccountMeta]=useState<CatalogMeta|null>(null),[accountBusy,setAccountBusy]=useState(false),[registerReady,setRegisterReady]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[receipt,setReceipt]=useState<PosReceipt|null>(null),[calculator,setCalculator]=useState(false),[confirmExit,setConfirmExit]=useState(false);
+ const [query,setQuery]=useState({page:1,search:'',filters:{} as Record<string,string>}),[search,setSearch]=useState(''),[rows,setRows]=useState<CatalogMedicine[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[mode,setMode]=useState<'cards'|'list'>('cards'),[lines,setLines]=useState<PosLine[]>([]),[cart,setCart]=useState(false),[editing,setEditing]=useState(''),[checkout,setCheckout]=useState(false),[discount,setDiscount]=useState('0'),[vat,setVat]=useState('0'),[note,setNote]=useState(''),[method,setMethod]=useState('cash'),[accounts,setAccounts]=useState<PaymentAccount[]>([]),[account,setAccount]=useState(''),[accountSearch,setAccountSearch]=useState(''),[accountQuery,setAccountQuery]=useState({page:1,search:''}),[accountMeta,setAccountMeta]=useState<CatalogMeta|null>(null),[accountBusy,setAccountBusy]=useState(false),[registerReady,setRegisterReady]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[receipt,setReceipt]=useState<PosReceipt|null>(null),[calculator,setCalculator]=useState(false),[confirmExit,setConfirmExit]=useState(false);
+ const [heldCarts,setHeldCarts]=useState<Array<{id:string;lines:PosLine[];customer:PosCustomer|null;discount:string;vat:string;note:string}>>([]);
+ const [showHeld,setShowHeld]=useState(false);
+ function holdCart(){
+  if(locked||!lines.length)return;
+  setHeldCarts(carts=>[...carts,{id:crypto.randomUUID(),lines,customer,discount,vat,note}]);
+  setLines([]);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setCart(false);setCheckout(false);setEditing('');setError('');
+  searchInput.current?.focus();
+ }
+ function resumeCart(id:string){
+  const held=heldCarts.find(cart=>cart.id===id);
+  if(!held||lines.length||locked)return;
+  setLines(held.lines);selectCustomer(held.customer);setDiscount(held.discount);setVat(held.vat);setNote(held.note);
+  setHeldCarts(carts=>carts.filter(cart=>cart.id!==id));setShowHeld(false);setCart(true);
+ }
  const filterTrigger=useRef<HTMLButtonElement>(null);
- const [filters,setFilters]=useState<{dosageForm:string;strength:string}|null>(null);
+ const [filters,setFilters]=useState<Record<string,string>|null>(null);
  function closeFilters(){setFilters(null);filterTrigger.current?.focus({preventScroll:true});}
  const locked=saving||uncertain,permissions=context.permissions.includes('account:read')&&context.permissions.includes('cash-register:read');
  const modeChosen=useRef(false);
@@ -44,12 +60,12 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   return()=>{active=false;transport.dispose();};
  },[context.tenant.id]);
  useEffect(()=>{const node=dialog.current;if(!embedded)node?.showModal();const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=transport;alive.current=true;searchInput.current?.focus();return()=>{alive.current=false;transport.dispose();if(!embedded)node?.close();};},[context.tenant.id,embedded]);
- useEffect(()=>{onCartActivity?.(lines.length>0||checkout||!!receipt||!!savedDraft||uncertain);},[lines.length,checkout,receipt,savedDraft,uncertain,onCartActivity]);
- useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;setBusy(true);setRows([]);setMeta(null);setError('');void client.current!.posMedicines(branch.id,query.page,query.search,query.dosageForm,query.strength).then(value=>{if(!active)return;if(!validCatalogPage(value,query.page,(v):v is CatalogMedicine=>validCatalogMedicine(v,context.tenant.id,branch.id)))throw new Error('POS medicines could not be verified.');setRows(value.data);setMeta(value.meta);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'POS medicines could not be loaded.');}).finally(()=>{if(active)setBusy(false);});});return()=>{active=false;};},[query,branch.id,context.tenant.id]);
+ useEffect(()=>{onCartActivity?.(lines.length>0||heldCarts.length>0||checkout||!!receipt||!!savedDraft||uncertain);},[lines.length,heldCarts.length,checkout,receipt,savedDraft,uncertain,onCartActivity]);
+ useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;setBusy(true);setRows([]);setMeta(null);setError('');void client.current!.posMedicines(branch.id,query.page,query.search,query.filters).then(value=>{if(!active)return;if(!validCatalogPage(value,query.page,(v):v is CatalogMedicine=>validCatalogMedicine(v,context.tenant.id,branch.id)))throw new Error('POS medicines could not be verified.');setRows(value.data);setMeta(value.meta);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'POS medicines could not be loaded.');}).finally(()=>{if(active)setBusy(false);});});return()=>{active=false;};},[query,branch.id,context.tenant.id]);
  useEffect(()=>{if(!checkout||!permissions)return;let active=true;queueMicrotask(()=>{if(!active)return;setAccountBusy(true);setAccount('');setAccounts([]);setRegisterReady(false);setError('');void Promise.all([client.current!.paymentAccounts(branch.id,accountQuery.page,accountQuery.search,paymentAccountType(method)),client.current!.activeRegister(branch.id)]).then(([value,register])=>{if(!active)return;const r=register as {tenantId?:string;branchId?:string;userId?:string;session?:unknown};if(!validCatalogPage(value,accountQuery.page,(v):v is PaymentAccount=>validPaymentAccount(v,context.tenant.id,paymentAccountType(method)))||!r||r.tenantId!==context.tenant.id||r.branchId!==branch.id||r.userId!==context.userId||!validRegister(r.session,context.tenant.id,branch.id,context.userId)||r.session.status!=='open')throw new Error('Open your cash register in this branch before checkout.');setAccounts(value.data);setAccountMeta(value.meta);setRegisterReady(true);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Checkout could not be verified.');}).finally(()=>{if(active)setAccountBusy(false);});});return()=>{active=false;};},[checkout,permissions,method,accountQuery,branch.id,context.tenant.id,context.userId]);
  useEffect(()=>{if(editing&&cart)quantityInput.current?.focus();},[editing,cart]);
  useEffect(()=>{if(!checkout&&!receipt)searchInput.current?.focus();},[checkout,receipt]);
- function exit(){if(guard.current||locked)return;if(lines.length&&!receipt)setConfirmExit(true);else onClose();}
+ function exit(){if(guard.current||locked)return;if(lines.length||heldCarts.length)setConfirmExit(true);else onClose();}
  function add(medicine:CatalogMedicine){if(locked)return;const available=medicine.stocks.filter(s=>saleableStock(s)),stock=available[0];if(!medicine.isActive||!stock){setError('No saleable batch available.');return;}setError('');setLines(old=>{const found=old.find(l=>l.stock.id===stock.id);if(found)return old.map(l=>l.stock.id===stock.id?{...l,quantity:Math.min(l.stock.quantity,l.quantity+1)}:l);if(old.length>=50)return old;return [...old,{medicine,stock,quantity:1}];});setEditing(stock.id);setCart(true);}
  function quantity(id:string,value:number){if(locked)return;setLines(old=>old.map(l=>l.stock.id===id?{...l,quantity:Math.max(1,Math.min(l.stock.quantity,Number.isInteger(value)?value:1))}:l));}
  function startCheckout(){if(!locked&&lines.length){setCheckout(true);setCart(false);setError('');}}
@@ -71,9 +87,19 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   if(!pending.current){try{let person=customer;if(person){const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}if(!discount.trim()||!vat.trim())throw new Error('Check the discount, VAT and total.');pending.current={body:buildPosDraft(context.tenant.id,branch.id,lines,Number(discount),Number(vat),note,person),key:crypto.randomUUID(),customerName:person?.name??t('Walk-in Customer')};}catch(cause){if(alive.current)setError(cause instanceof Error?cause.message:'Draft could not be saved.');return;}}
   const attempt=pending.current;if(attempt.body.status!=='pending')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosDraftResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Draft response could not be verified.',502);pending.current=null;setUncertain(false);setSavedDraft({invoiceNumber:result.invoiceNumber});setLines([]);setCheckout(false);setCart(false);setConfirmExit(false);
  }catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;setError(cause instanceof Error?cause.message:'Draft could not be saved.');}finally{guard.current=false;if(alive.current)setSaving(false);}}
- return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':''}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();exit();}} onKeyDown={e=>{if(locked||calculator||receipt||savedDraft)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}}}>
-  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong></div><small>F2 {t('Search')} · F8 {t('Cart')} · F4 {t('Checkout')}</small>{embedded&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={()=>searchInput.current?.focus()}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button></div>}{!embedded&&<button disabled={locked} onClick={exit}>{t('Exit POS')}</button>}</header>
-  {confirmExit&&<div className="tenant-pos-exit" role="alert"><p><strong>{t('Discard this cart and exit?')}</strong></p><p>{lines.length} {t('items')} · {t('Leaving POS will clear the current cart.')}</p><button disabled={locked} onClick={()=>setConfirmExit(false)}>{t('Keep working')}</button><button disabled={locked} onClick={()=>{if(!guard.current&&!locked)onClose();}}>{t('Discard and exit')}</button></div>}
+ return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':''}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();if(showHeld)setShowHeld(false);else exit();}} onKeyDown={e=>{if(locked||calculator||receipt||savedDraft)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}}}>
+  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong></div><small>F2 {t('Search')} · F8 {t('Cart')} · F4 {t('Checkout')}</small>{!checkout&&!receipt&&!savedDraft&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={()=>searchInput.current?.focus()}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button>
+   <button type="button" disabled={locked||!lines.length} onClick={holdCart}><Pause size={16}/>{t('Hold cart')}</button>
+   <button type="button" disabled={locked} aria-expanded={showHeld} onClick={()=>setShowHeld(value=>!value)}>{t('Held carts')} ({heldCarts.length})</button>
+  </div>}{!embedded&&<button disabled={locked} onClick={exit}>{t('Exit POS')}</button>}</header>
+  {showHeld&&<section className="pos-held-carts" aria-label={t('Held carts')}>
+   <p>{t('Held carts stay in this tab until you leave or refresh. They do not reserve stock.')}</p>
+   {heldCarts.map(({id,lines:heldLines,customer:heldCustomer})=><div key={id}>
+    <span>{heldCustomer?.name??t('Walk-in Customer')} · {heldLines.length} {t('items')}</span>
+    <button type="button" disabled={locked||!!lines.length||!!receipt||!!savedDraft} onClick={()=>resumeCart(id)}>{t('Resume cart')}</button>
+   </div>)}
+  </section>}
+  {confirmExit&&<div className="tenant-pos-exit" role="alert"><p><strong>{t('Discard this cart and exit?')}</strong></p><p>{lines.length} {t('items')} · {t('Leaving POS will clear the current cart.')}</p>{heldCarts.length>0&&<p>{t('Held carts')} · {heldCarts.length}</p>}<button disabled={locked} onClick={()=>setConfirmExit(false)}>{t('Keep working')}</button><button disabled={locked} onClick={()=>{if(!guard.current&&!locked)onClose();}}>{t('Discard and exit')}</button></div>}
   {error&&<div className="tenant-pos-error" role="alert">{t(error)}</div>}
   {uncertain&&<div className="tenant-pos-error" role="alert"><p>{t('Sale result is unknown. Retry the same request before continuing.')}</p><button disabled={saving} onClick={()=>void(pending.current?.body.status==='pending'?saveDraft():complete())}>{t('Retry same request')}</button></div>}
   {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
@@ -91,28 +117,31 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
    <form className={`tenant-pos-search${embedded?' tenant-pos-legacy-search':''}`} onSubmit={e=>{e.preventDefault();setQuery(q=>({...q,page:1,search}));}}>
     <label className="pos-search-field"><Search size={18}/><input ref={searchInput} aria-label={t('Search POS medicines')} placeholder={t('Search medicine or scan barcode…')} maxLength={200} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();dialog.current?.querySelector<HTMLButtonElement>('.tenant-pos-medicines button:not(:disabled)')?.focus();}}}/></label>
     <button type="submit">{t('Search')}</button>
-    <button type="button" ref={filterTrigger} className="pos-filter-toggle" aria-expanded={!!filters} onClick={()=>filters?closeFilters():setFilters({dosageForm:query.dosageForm,strength:query.strength})}><Filter size={16}/>{t('Filters')}</button>
-    {filters&&<FilterPopover width={320} anchorRef={filterTrigger} onClose={closeFilters}>
+    <button type="button" ref={filterTrigger} className="pos-filter-toggle" aria-expanded={!!filters} onClick={()=>filters?closeFilters():setFilters({...query.filters})}><Filter size={16}/>{t('Filters')}</button>
+    {filters&&<FilterPopover width={440} anchorRef={filterTrigger} onClose={closeFilters}>
      <div className="pos-catalog-filters">
-      <label>{t('Dosage form')}<input maxLength={80} value={filters.dosageForm} onChange={e=>setFilters({...filters,dosageForm:e.target.value})}/></label>
-      <label>{t('Strength')}<input maxLength={80} value={filters.strength} onChange={e=>setFilters({...filters,strength:e.target.value})}/></label>
-      <button type="button" onClick={()=>{setQuery({page:1,search,dosageForm:filters.dosageForm.trim(),strength:filters.strength.trim()});closeFilters();}}>{t('Apply filters')}</button>
+      {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)).map(ref=><div className="pos-reference-filter" key={ref.key}>
+       <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
+      </div>)}
+      <label>{t('Dosage form')}<input maxLength={80} value={filters.dosageForm??''} onChange={e=>setFilters({...filters,dosageForm:e.target.value})}/></label>
+      <label>{t('Strength')}<input maxLength={80} value={filters.strength??''} onChange={e=>setFilters({...filters,strength:e.target.value})}/></label>
+      <button type="button" onClick={()=>{setQuery({page:1,search,filters:Object.fromEntries(Object.entries(filters).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value))});closeFilters();}}>{t('Apply filters')}</button>
      </div>
     </FilterPopover>}
-    {(query.dosageForm||query.strength)&&<button type="button" onClick={()=>setQuery({page:1,search,dosageForm:'',strength:''})}>{t('Clear filters')}</button>}
+    {Object.keys(query.filters).length>0&&<button type="button" onClick={()=>setQuery({page:1,search,filters:{}})}>{t('Clear filters')}</button>}
     <div className="tenant-pos-view-switch" role="group" aria-label={t('Catalog view')}>
-     <button type="button" aria-label={t('Card mode')} aria-pressed={mode==='cards'} onClick={()=>{modeChosen.current=true;setMode('cards');}}><LayoutGrid size={17}/></button>
-     <button type="button" aria-label={t('List mode')} aria-pressed={mode==='list'} onClick={()=>{modeChosen.current=true;setMode('list');}}><List size={17}/></button>
+     <button type="button" aria-label={t('Card mode')} aria-pressed={mode==='cards'} onClick={()=>{modeChosen.current=true;setMode('cards');}}><LayoutGrid size={17}/><span>{t('Card mode')}</span></button>
+     <button type="button" aria-label={t('List mode')} aria-pressed={mode==='list'} onClick={()=>{modeChosen.current=true;setMode('list');}}><List size={17}/><span>{t('List mode')}</span></button>
     </div>
    </form>
    <main className={`tenant-pos-catalog ${cart||embedded?'with-cart':''}${embedded?' pos-restored-cashier':''}${cart?' cart-open':''}`}><section className="tenant-pos-products" aria-label={t('POS medicines')}>{busy?<DataSkeleton rows={6}>{t('Loading…')}</DataSkeleton>:<><p className="tenant-pos-products-meta">{rows.length} {t('medicines')}</p><div className={`tenant-pos-medicines ${mode}`}>{rows.map((med,index)=>{
      const batches=med.stocks.filter(s=>saleableStock(s));
      const stock=batches.reduce((total,batch)=>total+batch.quantity,0);
-     return <button type="button" key={med.id} className="pos-product-card" style={{'--pos-tone':`var(--pos-tone-${index%5})`} as React.CSSProperties} disabled={!med.isActive||!stock} onClick={()=>add(med)}>
+     return <button type="button" key={med.id} className="pos-product-card" style={{'--medicine-hue':Math.round(index*360/Math.max(1,rows.length))} as React.CSSProperties} disabled={!med.isActive||!stock} onClick={()=>add(med)}>
       <span className="pos-product-icon"><Package size={19}/></span>
       <span className="pos-product-copy"><strong>{med.name}</strong><small>{med.genericName||med.unit}</small></span>
       <span className="pos-stock-badge">{stock} {med.unit}</span>
-      <span className="pos-product-bottom"><strong>{money(med.salePrice)}</strong><span className="pos-add-icon"><Plus size={16}/>{t('Add')}</span></span>
+      <span className="pos-product-bottom"><span className="pos-product-price"><strong>{money(med.salePrice)}</strong><small>{batches[0]?.batchNumber??t('No batch')}</small></span><span className="pos-add-icon"><Plus size={16}/>{t('Add')}</span></span>
      </button>;
     })}</div>{!rows.length&&<p>{t('No medicines found.')}</p>}<nav><button disabled={!meta?.hasPreviousPage} onClick={()=>setQuery(q=>({...q,page:q.page-1}))}>{t('Previous')}</button><span>{query.page} / {Math.max(1,meta?.totalPages??0)}</span><button disabled={!meta?.hasNextPage} onClick={()=>setQuery(q=>({...q,page:q.page+1}))}>{t('Next')}</button></nav></>}</section>
    {(cart||embedded)&&<aside className="tenant-pos-cart" aria-label={t('Current sale')}>

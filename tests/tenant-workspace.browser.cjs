@@ -410,6 +410,11 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await pos.getByRole('button',{name:'Clear filters'}).click();
    await pos.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).waitFor();await search.fill('00123');await Promise.all([page.waitForResponse(r=>r.url().includes('/pos/medicines?')&&r.url().includes('00123')),search.press('Enter')]);
    await search.press('ArrowDown');await page.keyboard.press('Enter');const qty=pos.getByRole('spinbutton',{name:'Quantity Main medicine'});await qty.waitFor();await qty.fill('2');await qty.press('Enter');assert.equal(await pos.getByRole('complementary',{name:'Current sale'}).count(),0);
+   await pos.getByRole('button',{name:'Hold cart',exact:true}).click();
+   await pos.getByRole('button',{name:'Held carts (1)',exact:true}).click();
+   await pos.getByRole('button',{name:'Resume cart',exact:true}).click();
+   assert.equal(await qty.inputValue(),'2');
+   await qty.press('Enter');
    await page.keyboard.press('F8');await qty.waitFor();assert.equal(await qty.inputValue(),'2');await page.keyboard.press('F8');await pos.getByRole('button',{name:'List mode',exact:true}).click();assert.equal(await pos.locator('.tenant-pos-medicines.list').count(),1);
    await page.evaluate(()=>dispatchEvent(new Event('focus')));assert.equal(await pos.count(),1);await page.keyboard.press('F4');await pos.getByRole('heading',{name:'Review & pay'}).waitFor();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');await pos.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);
    await pos.getByRole('button',{name:'Calculator',exact:true}).click();await page.getByRole('dialog',{name:'Calculator',exact:true}).getByRole('button',{name:'Close calculator'}).click();
