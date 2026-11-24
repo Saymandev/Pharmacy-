@@ -141,7 +141,7 @@ Shop page acceptance checks:
 | 3 | Medicine catalog & masters | Search/filter/actions, add/edit/import and catalog-setting forms | Locally verified through Chromium and the Next BFF for anchored filters, reference search, add/edit, import and bulk prices; hosted UAT pending |
 | 4 | Inventory & stock history | Branch stock, batch adjustments, transfer/history/filter and related forms | Locally verified through Chromium and the Next BFF for opening stock, adjustments, transfer, movement history, scoped filters and mobile dark layout; hosted UAT pending |
 | 5 | Purchases & suppliers | Purchase/receive/pay, returns/refunds, supplier search/profile/forms and history | Locally verified through Chromium and the Next BFF for purchase/receive, supplier payment, returns/refunds, anchored filters and mobile layouts; hosted UAT pending |
-| 6 | Sales & customers | Invoice details, prior dues, payment collection, returns, customer/advance ledger and receipts | Planned |
+| 6 | Sales & customers | Invoice details, prior dues, payment collection, returns, customer/advance ledger and receipts | Locally verified through Chromium and the Next BFF for sales, customers, pending completion, sale returns and mobile themes; hosted UAT pending |
 | 7 | Finance & register | Accounts, ledger in/out, income/expense, register open/review/close and scoped balances; record any agreed missing SaaS navigation/API coverage | Planned |
 | 8 | Reports | All agreed datasets, date/branch/search/filter, prior-dues accounting, CSV/PDF/print and empty/failure states | Planned |
 | 9 | Team & HR | Actions, user/role/permission/invitation forms, setup/duty/attendance/leave workflows and all dialogs | Planned |
