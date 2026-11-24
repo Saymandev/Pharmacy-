@@ -232,6 +232,16 @@
 .tenant-dashboard .overview-quick-grid button[data-primary] {
   border-color: var(--brand);
   background: var(--brand-wash);
+  box-shadow: inset 3px 0 var(--brand);
+}
+
+.tenant-legacy-shell .tenant-dashboard .overview-quick-grid button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.tenant-dashboard :is(.metric-value, .inventory-stat strong, .cash-panel > strong) {
+  font-variant-numeric: tabular-nums;
 }
 
 .tenant-finance .tenant-catalog-search {
