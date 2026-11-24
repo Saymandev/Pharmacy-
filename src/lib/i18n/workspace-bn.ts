@@ -1,5 +1,6 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  'Leaving POS will clear the current cart.': 'POS থেকে বের হলে বর্তমান কার্ট খালি হয়ে যাবে।',
   "Subscription active": "সাবস্ক্রিপশন অ্যাক্টিভ",
  "Outstanding across all invoices in this branch":"এই ব্রাঞ্চের সব ইনভয়েসের বকেয়া",
  "Needs attention":"নজর দেওয়া দরকার",

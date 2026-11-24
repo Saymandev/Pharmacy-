@@ -394,6 +394,20 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   }
   if(posMode){
    await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'}),search=pos.getByRole('textbox',{name:'Search POS medicines'});
+   const filters=pos.getByRole('button',{name:'Filters',exact:true});
+   await filters.click();
+   const filterPanel=pos.getByRole('region',{name:'Filters',exact:true});
+   await filterPanel.getByRole('textbox',{name:'Dosage form'}).fill('Tablet');
+   await Promise.all([
+    page.waitForResponse(r=>r.ok()&&r.url().includes('/pos/medicines?')&&r.url().includes('dosageForm=Tablet')),
+    filterPanel.getByRole('button',{name:'Apply filters'}).click(),
+   ]);
+   assert.equal(await filters.getAttribute('aria-expanded'),'false');
+   await filters.click();
+   await page.keyboard.press('Escape');
+   assert.equal(await filters.getAttribute('aria-expanded'),'false');
+   assert.equal(await pos.isVisible(),true);
+   await pos.getByRole('button',{name:'Clear filters'}).click();
    await pos.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).waitFor();await search.fill('00123');await Promise.all([page.waitForResponse(r=>r.url().includes('/pos/medicines?')&&r.url().includes('00123')),search.press('Enter')]);
    await search.press('ArrowDown');await page.keyboard.press('Enter');const qty=pos.getByRole('spinbutton',{name:'Quantity Main medicine'});await qty.waitFor();await qty.fill('2');await qty.press('Enter');assert.equal(await pos.getByRole('complementary',{name:'Current sale'}).count(),0);
    await page.keyboard.press('F8');await qty.waitFor();assert.equal(await qty.inputValue(),'2');await page.keyboard.press('F8');await pos.getByRole('button',{name:'List mode',exact:true}).click();assert.equal(await pos.locator('.tenant-pos-medicines.list').count(),1);

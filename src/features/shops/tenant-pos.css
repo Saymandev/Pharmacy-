@@ -1,4 +1,4 @@
-.tenant-pos-screen{--pos-tone-0:#ecf7f0;--pos-tone-1:#eef3ff;--pos-tone-2:#fff6e8;--pos-tone-3:#f8efff;--pos-tone-4:#edf8f9;position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--canvas);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+.tenant-pos-screen{--pos-tone-0:#ecf7f0;--pos-tone-1:#eef3ff;--pos-tone-2:#fff6e8;--pos-tone-3:#f8efff;--pos-tone-4:#edf8f9;position:fixed;inset:0;box-sizing:border-box;width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--canvas);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-size:14px}
 .tenant-pos-screen:not([open]){display:none}.tenant-pos-screen::backdrop{background:#00160fee}.tenant-pos-screen>header{min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface)}.tenant-pos-screen>header>div{display:flex;gap:14px;align-items:center;flex:1;min-width:0}.tenant-pos-screen>header span{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tenant-pos-screen button{min-height:36px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}.tenant-pos-screen button:disabled{opacity:.45;cursor:default}.tenant-pos-screen button:focus-visible,.tenant-pos-screen input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .tenant-pos-search{display:flex;gap:8px;padding:10px 16px}.tenant-pos-search input{flex:1;min-width:0}.tenant-pos-screen input,.tenant-pos-screen textarea{min-height:38px;width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink);font:inherit}.tenant-pos-screen textarea{min-height:65px;resize:vertical}.tenant-pos-screen .app-select{min-width:0}.tenant-pos-catalog{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 16px 10px}.tenant-pos-catalog.with-cart{grid-template-columns:minmax(0,1fr) 340px}.tenant-pos-products{min-height:0;overflow:auto}.tenant-pos-medicines.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}.tenant-pos-medicines button{background:var(--pos-tone);text-align:left;display:grid;gap:8px;padding:14px;min-height:130px;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}.tenant-pos-medicines button>span{font-size:12px;color:var(--ink-soft)}.tenant-pos-medicines.list{display:grid;gap:6px}.tenant-pos-medicines.list button{min-height:50px;grid-template-columns:2fr 1fr 1fr auto;align-items:center;padding:10px 14px}.tenant-pos-screen nav{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 0}
 .tenant-pos-cart{display:flex;flex-direction:column;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.tenant-pos-cart header,.tenant-pos-cart article>div,.tenant-pos-cart footer,.tenant-pos-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}.tenant-pos-cart header{padding:10px 12px;border-bottom:1px solid var(--line)}.tenant-pos-cart h2{margin:0;font-size:16px}.tenant-pos-cart-lines{flex:1;min-height:0;overflow:auto}.tenant-pos-cart article{padding:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}.tenant-pos-cart article>div:first-child strong{font-size:13px}.tenant-pos-cart article .ui-select{font-size:12px}.tenant-pos-cart .tenant-pos-quantity{display:grid;grid-template-columns:30px 55px 30px 1fr;gap:5px}.tenant-pos-quantity input{height:32px;min-height:32px;padding:4px;text-align:center}.tenant-pos-quantity button{min-height:32px;padding:4px}.tenant-pos-quantity strong{font-size:13px;text-align:right}.tenant-pos-cart footer{padding:12px;border-top:1px solid var(--line);flex-wrap:wrap}.tenant-pos-cart footer button,.tenant-pos-bottom>button:last-child,.tenant-pos-checkout footer button{background:var(--brand);color:white}.tenant-pos-bottom{min-height:52px;padding:8px 16px;border-top:1px solid var(--line);background:var(--surface)}
@@ -56,3 +56,98 @@
 @media(max-width:980px){.tenant-pos-inline .tenant-pos-catalog,.tenant-pos-inline .tenant-pos-catalog.with-cart{grid-template-columns:1fr}.tenant-pos-inline .tenant-pos-cart{display:none}.tenant-pos-inline .tenant-pos-catalog.cart-open .tenant-pos-cart{display:flex;position:static;max-height:none;min-height:350px}.tenant-pos-inline .tenant-pos-catalog.with-cart:not(.cart-open)>.tenant-pos-products{display:block}.tenant-pos-inline .tenant-pos-catalog.cart-open .tenant-pos-products{display:none}.tenant-pos-inline .tenant-pos-cart header>button{display:grid}.tenant-pos-inline .tenant-pos-bottom{display:flex;position:sticky;bottom:0;z-index:5;border:1px solid var(--line);border-radius:11px}.tenant-pos-inline .tenant-pos-products{min-height:470px}}
 @media(max-width:540px){.tenant-pos-inline .tenant-pos-legacy-search{flex-wrap:wrap;padding:10px}.tenant-pos-inline .tenant-pos-legacy-search>label{flex-basis:100%}.tenant-pos-inline .tenant-pos-legacy-search kbd{display:none}.tenant-pos-inline .tenant-pos-view-switch{margin-left:auto}.tenant-pos-inline .tenant-pos-medicines.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-pos-inline .tenant-pos-medicines.cards .pos-product-card{min-height:174px;padding:10px}.tenant-pos-inline .pos-product-card .pos-product-copy{padding-right:0}.tenant-pos-inline .pos-product-card .pos-stock-badge{position:static;align-self:flex-start;margin-top:8px}}
 @media(max-width:540px){.tenant-pos-inline>header{flex-wrap:wrap}.tenant-pos-inline>header .tenant-pos-header-actions{width:100%;justify-content:flex-end}.tenant-pos-inline .tenant-pos-header-actions button{flex:1}}
+
+.tenant-pos-screen .tenant-pos-medicines .pos-product-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+  color: var(--ink);
+  background: var(--pos-tone);
+}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-product-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.tenant-pos-medicines .pos-product-card .pos-product-copy {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.tenant-pos-medicines .pos-product-card .pos-product-copy strong,
+.tenant-pos-medicines .pos-product-card .pos-product-bottom strong {
+  color: var(--ink);
+}
+.tenant-pos-screen .pos-product-card .pos-stock-badge {
+  position: static;
+  justify-self: start;
+}
+.tenant-pos-screen .pos-product-card .pos-product-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+}
+.tenant-pos-screen .pos-product-card .pos-add-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: auto;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--brand);
+  color: white;
+}
+.tenant-pos-medicines.list .pos-stock-badge {
+  grid-column: 2;
+}
+.tenant-pos-medicines.list .pos-product-bottom {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 450px) {
+  .tenant-pos-screen .tenant-pos-medicines.list .pos-product-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tenant-pos-medicines.list .pos-product-icon { display: none; }
+  .tenant-pos-medicines.list .pos-stock-badge { grid-column: 1; }
+  .tenant-pos-medicines.list .pos-product-bottom { grid-column: 2; }
+}
+.tenant-pos-search { flex-wrap: wrap; align-items: center; }
+.tenant-pos-search .pos-search-field {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tenant-pos-search .tenant-pos-view-switch {
+  display: inline-flex;
+  gap: 4px;
+}
+.tenant-pos-search .tenant-pos-view-switch button[aria-pressed="true"],
+.pos-catalog-filters button {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: white;
+}
+.pos-catalog-filters, .pos-catalog-filters label {
+  display: grid;
+  gap: 8px;
+}
+.pos-catalog-filters { padding-top: 12px; }
+.tenant-pos-search .pos-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tenant-pos-search .pos-filter-toggle[aria-expanded="true"] {
+  border-color: var(--brand);
+  color: var(--brand-dark);
+}
