@@ -278,3 +278,81 @@
 .tenant-legacy-shell .pos-search-field input:focus {
   outline: none;
 }
+
+.tenant-legacy-shell dialog.tenant-purchase-editor:modal {
+  box-sizing: border-box;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.tenant-purchase-editor {
+  --purchase-gutter: clamp(14px, 3vw, 48px);
+  scroll-padding-block: 90px 145px;
+}
+.tenant-purchase-editor > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 14px var(--purchase-gutter);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.tenant-purchase-editor > :is(p, .shop-access-error) { margin-inline: var(--purchase-gutter); }
+.tenant-purchase-editor form > fieldset { margin: 16px var(--purchase-gutter); min-width: 0; }
+.tenant-purchase-editor .tenant-purchase-line-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tenant-purchase-editor .tenant-purchase-line-heading h3 { margin: 0; }
+.tenant-purchase-editor .tenant-purchase-line .tenant-editor-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+}
+.tenant-purchase-editor .tenant-reference-anchored {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 24px));
+}
+.tenant-purchase-editor form > .tenant-purchase-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--purchase-gutter) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.tenant-purchase-footer-details { flex: 1 1 240px; min-width: 0; }
+.tenant-purchase-footer-details .tenant-stock-summary { margin: 0 0 4px; }
+.tenant-purchase-footer-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+  .tenant-purchase-footer-actions { width: 100%; }
+  .tenant-purchase-footer-actions > button[type="submit"] { flex: 1; }
+}
+.tenant-legacy-shell .tenant-purchase-editor .tenant-purchase-footer-actions > button[type="submit"]:not(:disabled) {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+  color: var(--surface);
+}
+@media (max-width: 560px) {
+  .tenant-purchase-footer-details .tenant-stock-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+  .tenant-purchase-editor .tenant-purchase-footer-details > p { font-size: 12px; }
+}
