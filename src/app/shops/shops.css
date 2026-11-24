@@ -269,3 +269,12 @@
 }
 .tenant-notification-list time { color: var(--ink-soft); }
 .tenant-notification-list article > button { margin-inline-start: 8px; }
+
+.tenant-legacy-shell :is(input:not([type="checkbox"], [type="radio"], .ui-select-native), textarea, select:not(.ui-select-native)):focus {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.tenant-legacy-shell .pos-search-field input:focus {
+  outline: none;
+}

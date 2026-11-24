@@ -86,7 +86,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    res.writeHead(200,{'content-type':'application/json'});
    res.end(JSON.stringify({success:true,data,meta:{page:1,pageSize:20,totalItems:1,totalPages:1,hasPreviousPage:false,hasNextPage:false}}));return;
   }
-  if(url.pathname==='/api/v1/pos/medicines')url.pathname='/api/v1/pharmacy/medicines';
+  const posCatalog=url.pathname==='/api/v1/pos/medicines';
+  if(posCatalog)url.pathname='/api/v1/pharmacy/medicines';
   if(saleReturnFixture&&saleReturnFixture.handle(req,res,url,body,key,tenant))return;
   if(customizationFixture&&customizationFixture.handle(req,res,url,body,tenant))return;
   if(billingFixture&&url.pathname==='/api/v1/workspace/entitlement-ticket'){
@@ -266,7 +267,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
     const stock={id:branchId===a2?'cccccccc-cccc-4ccc-8ccc-cccccccccccc':tenant==='a'?stockIdA:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',tenantId:tenant,medicineId,branchId,quantity:branchId===a1?stockQuantityA:branchId===a2&&transferMode?targetQuantity:5,batchNumber:tenant+'-BATCH',unit:'Pcs',sku:stockIdA,unitPrice:String(batchCost),mrp:String(batchMrp),expiryDate:'2030-01-01T00:00:00Z',rackNumber:'R1'};
     const medicine={id:medicineId,tenantId:foreignCatalog?'foreign':tenant,name:page===2?'Next medicine':branchId===a2?'Rear medicine':tenant==='a'?(savedName||'Main medicine'):'Second medicine',genericName:'Sample generic',barcode:'00123',unit:'Pcs',salePrice:'15.00',isActive:true,stocks:[stock],nameBangla:null,genericNameBangla:null,dosageForm:null,strength:null,purchasePrice:'10.00',mrp:'20.00',reorderLevel:10,categoryId:null,genericId:null,groupId:null,medicineUnitId:null,medicineManufacturerId:null,updatedAt:savedVersion};
     const fresh={...medicine,id:freshMedicineId,name:'Fresh medicine',stocks:openingRows.filter(row=>row.medicineId===freshMedicineId&&row.branchId===branchId)};
-    if(url.pathname==='/api/v1/pharmacy/medicines')data=url.searchParams.get('search')==='none'?[]:[medicine];
+    if(url.pathname==='/api/v1/pharmacy/medicines'){data=url.searchParams.get('search')==='none'?[]:[medicine];
+    if(posCatalog&&process.env.TENANT_POS_TEST==='1'&&!url.searchParams.get('search')&&!url.searchParams.get('barcode'))data.push({...medicine,id:freshMedicineId,name:'Another medicine',barcode:'00456'});}
     else if(url.pathname.startsWith('/api/v1/pharmacy/medicines/'))data=url.pathname.endsWith(freshMedicineId)?fresh:medicine;
     else if(url.pathname==='/api/v1/pharmacy/stocks')data=catalogMode?[{...stock,medicine:{id:medicineId,tenantId:tenant,name:medicine.name},branch:{id:branchId,tenantId:tenant,name:'Working counter'}},...openingRows.filter(row=>row.branchId===branchId&&row.tenantId===tenant).map(row=>({...row,medicine:{id:row.medicineId,tenantId:tenant,name:'Fresh medicine'},branch:{id:branchId,tenantId:tenant,name:'Working counter'}}))]:[];
     else if(url.pathname==='/api/v1/pharmacy/stocks/history'){
@@ -324,8 +326,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   assert.equal(await workspace.getByRole('combobox',{name:'Language',exact:true}).count(),1);
   assert.equal(await workspace.getByRole('button',{name:'Switch to dark mode',exact:true}).count(),1);
   await page.keyboard.press('Escape');
+  const lowStock=workspace.locator('.inventory-stat').filter({hasText:'Low stock'});
   if(!billingFixture){
-   const lowStock=workspace.locator('.inventory-stat').filter({hasText:'Low stock'});
    await lowStock.getByText('1',{exact:true}).waitFor();
    await workspace.getByText('Subscription active',{exact:true}).waitFor();
    await workspace.getByRole('region',{name:'Shop dashboard'}).screenshot({path:path.resolve('../outputs/tenant-dashboard-home-desktop.png')});
@@ -455,6 +457,22 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    const inline=workspace.locator('.tenant-pos-inline');
    await inline.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).waitFor();
    assert.equal(await inline.locator('.tenant-pos-medicines.cards').count(),1);
+   if(process.env.TENANT_POS_TEST==='1'){
+    const backgrounds=()=>inline.locator('.pos-product-card').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
+    const light=await backgrounds();
+    assert.equal(light.length,2);
+    assert.equal(new Set(light).size,2);
+    assert.ok(light.every(color=>color.startsWith('linear-gradient')));
+    const originalTheme=await workspace.getAttribute('data-theme');
+    await workspace.evaluate(node=>node.dataset.theme='dark');
+    const dark=await backgrounds();
+    assert.equal(new Set(dark).size,2);
+    assert.notDeepEqual(dark,light);
+    await workspace.evaluate((node,theme)=>node.dataset.theme=theme,originalTheme);
+    await inline.getByRole('button',{name:'List mode',exact:true}).click();
+    assert.equal(new Set(await backgrounds()).size,2);
+    await inline.getByRole('button',{name:'Card mode',exact:true}).click();
+   }
    assert.equal(await inline.getByRole('complementary',{name:'Current sale'}).isVisible(),true);
    assert.equal(await inline.getByText('Your cart is empty',{exact:true}).count(),1);
    await inline.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).click();
@@ -631,7 +649,9 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    denyCatalog=false;foreignCatalog=true;await catalog.getByRole('button',{name:'Retry',exact:true}).click();await catalog.getByRole('alert').getByText('Medicines could not be loaded. Please try again.').waitFor();assert.equal(await catalog.locator('.tenant-medicine').count(),0);
    foreignCatalog=false;await catalog.getByRole('button',{name:'Retry',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
    await catalog.getByRole('tab',{name:'Inventory',exact:true}).click();await catalog.getByRole('cell',{name:'a-BATCH',exact:true}).waitFor();
-   await catalog.getByRole('button',{name:'Filters',exact:true}).click();await page.getByRole('dialog',{name:'Medicine filters'}).getByLabel('Batch number',{exact:true}).fill('a-BATCH');await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('cell',{name:'a-BATCH',exact:true}).waitFor();
+   await catalog.getByRole('button',{name:'Filters',exact:true}).click();const batchInput=page.getByRole('dialog',{name:'Medicine filters'}).getByLabel('Batch number',{exact:true});await batchInput.click();
+   assert.deepEqual(await batchInput.evaluate(node=>{const style=getComputedStyle(node);return [style.outlineOffset,style.boxShadow];}),['-2px','none']);
+   await batchInput.fill('a-BATCH');await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('cell',{name:'a-BATCH',exact:true}).waitFor();
    assert.ok(upstream.some(call=>call.query.batchNumber==='a-BATCH'&&call.query.branchId===a1));
    await catalog.getByRole('tab',{name:'Medicine catalog',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
    if(bulkMode){

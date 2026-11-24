@@ -182,13 +182,13 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
   box-shadow: none;
 }
 
-.tenant-pos-screen .tenant-pos-medicines .pos-product-card {
-  background: hsl(var(--medicine-hue) 58% 96%);
-  border-color: hsl(var(--medicine-hue) 35% 83%);
+.tenant-legacy-shell .tenant-pos-screen .tenant-pos-medicines button.pos-product-card {
+  background: linear-gradient(145deg, hsl(var(--medicine-hue) 65% 91%), hsl(var(--medicine-hue) 55% 86%));
+  border-color: hsl(var(--medicine-hue) 35% 76%);
 }
-[data-theme="dark"] .tenant-pos-screen .tenant-pos-medicines .pos-product-card {
-  background: hsl(var(--medicine-hue) 24% 17%);
-  border-color: hsl(var(--medicine-hue) 25% 31%);
+.tenant-legacy-shell[data-theme="dark"] .tenant-pos-screen .tenant-pos-medicines button.pos-product-card {
+  background: linear-gradient(145deg, hsl(var(--medicine-hue) 28% 26%), hsl(var(--medicine-hue) 26% 19%));
+  border-color: hsl(var(--medicine-hue) 26% 38%);
 }
 .tenant-pos-screen .pos-product-card .pos-product-icon {
   display: grid;
