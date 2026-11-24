@@ -48,3 +48,35 @@
   color: var(--surface);
   border-color: var(--brand-dark);
 }
+
+.tenant-sale-return-modal {
+  box-sizing: border-box;
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.tenant-sale-return-modal::backdrop { background: rgb(10 20 18 / 58%); }
+.tenant-sale-returns .tenant-sale-return-modal .tenant-sale-return-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: calc(100dvh - 28px);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tenant-sale-return-entry > :is(header, footer),
+.tenant-sale-return-body {
+  padding: clamp(12px, 3vw, 20px);
+}
+.tenant-sale-return-entry > header p { margin: 6px 0 0; }
+.tenant-sale-return-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.tenant-sale-return-entry > footer { flex: none; flex-wrap: wrap; }
+.tenant-sale-returns .tenant-sale-return-entry > footer { margin: 0; }

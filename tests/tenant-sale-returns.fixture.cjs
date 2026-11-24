@@ -34,12 +34,29 @@ module.exports=({branchId,saleId,lineId,customerId,stockId,accountId})=>{
   await workspace.getByRole('button',{name:'Sales history',exact:true}).click();const manager=page.getByRole('dialog',{name:'Sales history'});
   async function enter(){await manager.getByRole('button',{name:'Open invoice INV-RETURN',exact:true}).click();await manager.getByRole('button',{name:'Sale returns and refunds',exact:true}).click();}
   await enter();const region=manager.getByRole('region',{name:'Sale returns and refunds',exact:true});
-  async function create(){await region.getByRole('button',{name:'Create sale return',exact:true}).click();const input=region.getByRole('textbox',{name:'Return quantity Return medicine',exact:true});const form=region.locator('.tenant-sale-return-entry');assert.ok(await form.evaluate(node=>{
-   const fields=node.querySelector('fieldset').getBoundingClientRect(),footer=node.querySelector('footer');
-   return getComputedStyle(footer).position==='static'&&footer.getBoundingClientRect().top>=fields.bottom;
-  }));await input.fill('3');await region.getByRole('button',{name:'Save pending return',exact:true}).click();await region.getByRole('alert').filter({hasText:'Return quantity exceeds the available allowance.'}).waitFor();await input.fill('2');await region.getByRole('button',{name:'Save pending return',exact:true}).click();await region.getByRole('button',{name:'Retry same save',exact:true}).waitFor();assert.ok(await region.getByRole('button',{name:'Back to invoice',exact:true}).isDisabled());await page.keyboard.press('Escape');await region.waitFor();await region.getByRole('button',{name:'Retry same save',exact:true}).click();await region.getByRole('button',{name:'Complete sale return',exact:true}).waitFor();}
+  async function create(){
+    await region.getByRole('button',{name:'Create sale return',exact:true}).click();
+    const modal=page.getByRole('dialog',{name:'Create sale return',exact:true});
+    const input=modal.getByRole('textbox',{name:'Return quantity Return medicine',exact:true});
+    await input.waitFor();
+    assert.ok(await modal.evaluate(node=>{
+      const footer=node.querySelector('footer').getBoundingClientRect();
+      const body=node.querySelector('.tenant-sale-return-body').getBoundingClientRect();
+      return node.matches(':modal')&&footer.top>=body.bottom-1&&footer.bottom<=innerHeight&&node.clientWidth>=node.scrollWidth;
+    }));
+    await input.fill('3');
+    await modal.getByRole('button',{name:'Save pending return',exact:true}).click();
+    await modal.getByRole('alert').filter({hasText:'Return quantity exceeds the available allowance.'}).waitFor();
+    await input.fill('2');
+    await modal.getByRole('button',{name:'Save pending return',exact:true}).click();
+    const retry=modal.getByRole('button',{name:'Retry same save',exact:true});
+    await retry.waitFor();
+    await page.keyboard.press('Escape');
+    await retry.click();
+    await region.getByRole('button',{name:'Complete sale return',exact:true}).waitFor();
+  }
   async function status(name){await region.getByRole('button',{name,exact:true}).click();await region.getByRole('checkbox').check();await region.getByRole('button',{name:'Confirm return status',exact:true}).click();await region.getByRole('button',{name:'Retry same save',exact:true}).click();await region.getByText('Return saved.',{exact:true}).waitFor();await region.getByRole('heading',{name:/SRET-/}).waitFor();}
-  await create();await status('Reject sale return');assert.equal(rejected,1);assert.equal(moved,0);await create();await status('Complete sale return');assert.equal(completed,1);assert.equal(moved,2);assert.equal(credit,10);await region.getByText('This credit is in the customer advance ledger. Use Customers → Refund advance to refund available wallet credit.',{exact:true}).waitFor();assert.equal(await region.getByRole('button',{name:'Refund customer',exact:true}).count(),0);
+  await create();await status('Reject sale return');assert.equal(rejected,1);assert.equal(moved,0);const desktop=page.viewportSize();await page.setViewportSize({width:390,height:650});await create();await page.setViewportSize(desktop);await status('Complete sale return');assert.equal(completed,1);assert.equal(moved,2);assert.equal(credit,10);await region.getByText('This credit is in the customer advance ledger. Use Customers → Refund advance to refund available wallet credit.',{exact:true}).waitFor();assert.equal(await region.getByRole('button',{name:'Refund customer',exact:true}).count(),0);
   await region.getByRole('button',{name:'Return filters',exact:true}).click();await manager.locator('.tenant-sales-filter:popover-open select').selectOption('rejected');await manager.locator('.tenant-sales-filter:popover-open').getByRole('button',{name:'Apply filters',exact:true}).click();await region.getByRole('button',{name:/SRET-1/}).waitFor();assert.equal(await region.locator('.sale-return-list li').count(),1);
   await region.getByRole('button',{name:'Back to invoice',exact:true}).click();await manager.getByRole('button',{name:'Close sales history'}).click();walkIn=true;completed=0;records.clear();await workspace.getByRole('button',{name:'Sales history',exact:true}).click();await enter();await create();await status('Complete sale return');await region.getByRole('button',{name:'Refund customer',exact:true}).click();await region.getByLabel('Customer refund account',{exact:true}).selectOption(accountId);await region.getByRole('textbox',{name:'Customer refund amount',exact:true}).fill('31');await region.getByRole('checkbox').check();await region.getByRole('button',{name:'Confirm customer refund',exact:true}).click();await region.getByRole('alert').filter({hasText:'Refund exceeds the current return credit.'}).waitFor();assert.equal(refunded,0);await region.getByRole('button',{name:'Refund full credit',exact:true}).click();await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.resolve('../outputs/tenant-sale-refund-mobile.png')});assert.ok(await manager.evaluate(n=>n.scrollWidth<=n.clientWidth));await region.getByRole('button',{name:'Confirm customer refund',exact:true}).click();await region.getByRole('button',{name:'Retry same save',exact:true}).click();await region.getByText('REFUND-OUT',{exact:true}).waitFor();assert.equal(refunded,1);assert.equal(await region.getByRole('button',{name:'Refund customer',exact:true}).count(),0);
   const mutations=upstream.filter(x=>x.path.startsWith('/api/v1/sale-returns')&&x.method!=='GET');for(let i=0;i<mutations.length;i+=2){assert.equal(mutations[i].key,mutations[i+1].key);assert.deepEqual(mutations[i].body,mutations[i+1].body);}assert.ok(mutations.every(x=>x.tenant==='a'&&x.authorization==='Bearer fixture-http-only'));
