@@ -5,6 +5,8 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));return server.address().port;}
 (async()=>{
  const notificationMode=process.env.TENANT_NOTIFICATION_TEST==='1';let notificationRead=false,notificationVersion=1,foreignNotification=false;
+ const profileMode=process.env.TENANT_SHOP_PROFILE_TEST==='1';
+ let shopProfile={revision:0,name:'Main Pharmacy',address:'',phone:'',logoMediaId:null};
  const financeMode=process.env.TENANT_FINANCE_TEST==='1';let financePosts=0,financeAccount=null,movementPosts=0;
  const catalogMode=process.env.TENANT_CATALOG_TEST==='1';
  const teamFixture=process.env.TENANT_HR_TEST==='1'?require('./tenant-hr.fixture.cjs')({branchId:a1,secondBranch:b1}):process.env.TENANT_TEAM_INVITATIONS_TEST==='1'?require('./team-invitations.fixture.cjs')({branchId:a1,secondBranch:a2}):process.env.TENANT_TEAM_TEST==='1'?require('./tenant-team.fixture.cjs')({branchId:a1,secondBranch:a2}):null;
@@ -41,11 +43,19 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
  let browser,child,logs='',revoked=false,late=false,release,releaseCatalog,denyCatalog=false,foreignCatalog=false;const upstream=[];
  const shop=id=>({tenant:{id,name:id==='a'?'Main Pharmacy':'Second Pharmacy',slug:id},membershipId:'member-'+id,userId:'u',role:{id:'role-'+id,name:id==='a'?'Manager':'Cashier'},permissions:id==='a'?['sale:read','report:read','stock:read',...(reportMode&&!reportFixture.readOnly?['report:export']:[]),...(saleReturnMode?['sale-return:read',...(saleReturnFixture.readOnly?[]:['sale-return:create','sale-return:update'])]:[]),...(catalogMode?['medicine:read']:[]),...(stockMode||transferMode?['stock:create','stock:update']:[]),...(bulkMode?['medicine-category:create','medicine-category:update','medicine-category:delete']:[]),...(formMode||bulkMode?['medicine:create','medicine:update',...['category','generic','group','manufacturer','unit'].map(name=>`medicine-${name}:read`)]:[])]:['stock:read'],allBranches:id==='a',branchIds:id==='a'?[]:[b1],homeBranchId:id==='a'?a1:null});
  const row=(tenant,id,name)=>({id,tenantId:tenant,name,isActive:true});
- const supplierContext=id=>{const value=shop(id);if(notificationMode)value.permissions.push('notification:read','notification:update');if(financeMode)value.permissions.push('account:read','transaction:read','account:create','account:update','transaction:transfer','transaction:withdraw','expense:create','expense-category:read');if(process.env.TENANT_HR_TEST==='1'&&id==='a')value.permissions.push(...teamFixture.hrCaps);if(teamFixture&&id==='a')value.permissions.push('user:read','role:read',...(teamFixture.readOnly?[]:['user:update','user:delete','role:create','role:update','role:delete']));if(mediaFixture&&id==='a')value.permissions.push('media:read',...(mediaFixture.readOnly?[]:['media:create','media:update','media:delete']));if(salesMode&&id==='a'&&!historyReadOnly&&(!draftMode||draftCompletionAccess))value.permissions.push('sale:update','account:read','cash-register:read');if(customerMode&&id==='a')value.permissions.push('customer:read',...(customerReadOnly?[]:['customer:create','customer:update','account:read','cash-register:read']));if(posCreditMode&&id==='a')value.permissions.push('customer:create');if((posCreditMode||pendingMode)&&id==='a')value.permissions.push('customer:read',...(noAdvancePermission?[]:['customer:update']));if(posMode&&id==='a')value.permissions.push('medicine:read','medicine-category:read','medicine-group:read','sale:create',...(!draftMode?['account:read','cash-register:read']:[]));if(registerMode&&id==='a')value.permissions.push('cash-register:read','cash-register:create','cash-register:update');if(bulkMode&&id==='a')value.permissions.push('supplier:read','supplier:create','supplier:update','supplier:delete','purchase:create','purchase:read','purchase:update','account:read');if(customizationFixture&&id==='a')value.permissions.push('settings:read','settings:update');return value;};
+ const supplierContext=id=>{const value=shop(id);if(profileMode&&id==='a'){value.role.name='Shop owner';value.permissions.push('settings:read','settings:update','media:create');}if(notificationMode)value.permissions.push('notification:read','notification:update');if(financeMode)value.permissions.push('account:read','transaction:read','account:create','account:update','transaction:transfer','transaction:withdraw','expense:create','expense-category:read');if(process.env.TENANT_HR_TEST==='1'&&id==='a')value.permissions.push(...teamFixture.hrCaps);if(teamFixture&&id==='a')value.permissions.push('user:read','role:read',...(teamFixture.readOnly?[]:['user:update','user:delete','role:create','role:update','role:delete']));if(mediaFixture&&id==='a')value.permissions.push('media:read',...(mediaFixture.readOnly?[]:['media:create','media:update','media:delete']));if(salesMode&&id==='a'&&!historyReadOnly&&(!draftMode||draftCompletionAccess))value.permissions.push('sale:update','account:read','cash-register:read');if(customerMode&&id==='a')value.permissions.push('customer:read',...(customerReadOnly?[]:['customer:create','customer:update','account:read','cash-register:read']));if(posCreditMode&&id==='a')value.permissions.push('customer:create');if((posCreditMode||pendingMode)&&id==='a')value.permissions.push('customer:read',...(noAdvancePermission?[]:['customer:update']));if(posMode&&id==='a')value.permissions.push('medicine:read','medicine-category:read','medicine-group:read','sale:create',...(!draftMode?['account:read','cash-register:read']:[]));if(registerMode&&id==='a')value.permissions.push('cash-register:read','cash-register:create','cash-register:update');if(bulkMode&&id==='a')value.permissions.push('supplier:read','supplier:create','supplier:update','supplier:delete','purchase:create','purchase:read','purchase:update','account:read');if(customizationFixture&&id==='a')value.permissions.push('settings:read','settings:update');return value;};
  const branches={a:[row('a',a1,'Main counter'),row('a',a2,'Rear counter')],b:[row('b',b1,'Second counter')]};
  const stub=http.createServer(async(req,res)=>{
   const chunks=[];for await(const chunk of req)chunks.push(chunk);const raw=Buffer.concat(chunks),multipart=String(req.headers['content-type']??'').startsWith('multipart/form-data'),body=raw.length&&!multipart&&String(req.headers['content-type']??'').includes('application/json')?JSON.parse(raw.toString()):undefined;
   const url=new URL(req.url,'http://fixture'),tenant=req.headers['x-tenant-id'],key=req.headers['idempotency-key'];upstream.push({path:url.pathname,query:Object.fromEntries(url.searchParams),tenant,authorization:req.headers.authorization,method:req.method,body,key});
+  if(profileMode&&url.pathname==='/api/v1/settings/shop-profile'){
+   if(req.method==='PATCH')shopProfile={...body,revision:body.revision+1};
+   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:shopProfile}));return;
+  }
+  if(profileMode&&url.pathname==='/api/v1/media/upload-multiple'){
+   assert.equal(url.searchParams.get('purpose'),'branding');assert.equal(url.searchParams.has('branchId'),false);
+   res.writeHead(201,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:[{id:referenceId,tenantId:tenant,branchId:null,purpose:'branding',type:'image',state:'READY'}]}));return;
+  }
   if(notificationMode&&url.pathname==='/api/v1/auth/socket-ticket'){
    res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{ticket:'fixture-notifications-ticket',namespace:'/tenant'}}));return;
   }
@@ -292,7 +302,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
  try{
   const upstreamPort=await listen(stub),probe=http.createServer(),port=await listen(probe);await new Promise(resolve=>probe.close(resolve));
   const base=`http://localhost:${port}`;
-  child=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--port',String(port)],{cwd:path.resolve(__dirname,'..'),windowsHide:true,env:{...process.env,TENANT_SESSION_PREVIEW_ENABLED:'true',TENANT_WORKSPACE_PREVIEW_ENABLED:'true',TENANT_CATALOG_WRITES_ENABLED:financeMode||teamFixture||mediaFixture||billingFixture||customizationFixture||salesMode||customerMode||posMode||registerMode||formMode||stockMode||transferMode||bulkMode?'true':'false',MEMBER_INVITATION_PREVIEW_ENABLED:'true',MEMBER_INVITATION_BACKEND_API_URL:`http://127.0.0.1:${upstreamPort}/api/v1/member-invitations`,TENANT_BACKEND_API_URL:`http://127.0.0.1:${upstreamPort}/api/v1`},stdio:['ignore','pipe','pipe']});
+  child=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--port',String(port)],{cwd:path.resolve(__dirname,'..'),windowsHide:true,env:{...process.env,TENANT_SESSION_PREVIEW_ENABLED:'true',TENANT_WORKSPACE_PREVIEW_ENABLED:'true',TENANT_CATALOG_WRITES_ENABLED:profileMode||financeMode||teamFixture||mediaFixture||billingFixture||customizationFixture||salesMode||customerMode||posMode||registerMode||formMode||stockMode||transferMode||bulkMode?'true':'false',MEMBER_INVITATION_PREVIEW_ENABLED:'true',MEMBER_INVITATION_BACKEND_API_URL:`http://127.0.0.1:${upstreamPort}/api/v1/member-invitations`,TENANT_BACKEND_API_URL:`http://127.0.0.1:${upstreamPort}/api/v1`},stdio:['ignore','pipe','pipe']});
   child.stdout.on('data',value=>{logs=(logs+value).slice(-5000);});child.stderr.on('data',value=>{logs=(logs+value).slice(-5000);});
   let ready=false;for(let i=0;i<90;i++){if(child.exitCode!==null)throw new Error('Next exited: '+logs);try{if((await fetch(base+'/shops',{signal:AbortSignal.timeout(1000)})).ok){ready=true;break;}}catch{}await sleep(1000);}assert.ok(ready,'Staging fixture did not start: '+logs);
   browser=await chromium.launch({headless:true,executablePath:process.env.TENANT_TEST_BROWSER_PATH||(process.platform==='win32'?'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe':chromium.executablePath())});
@@ -333,6 +343,23 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await workspace.getByRole('region',{name:'Shop dashboard'}).screenshot({path:path.resolve('../outputs/tenant-dashboard-home-desktop.png')});
   }
   const go=async label=>{const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});if(!(await sidebar.isVisible()))await workspace.getByRole('button',{name:'Menu',exact:true}).click();await sidebar.getByRole('button',{name:`Go to ${label}`,exact:true}).click();};
+  if(profileMode){
+   await go('Settings');
+   const profile=workspace.getByRole('region',{name:'Shop profile',exact:true});
+   await profile.getByLabel('Shop name').fill('Renamed Pharmacy');
+   await profile.getByLabel('Phone').fill('01700112233');
+   await profile.getByLabel('Address').fill('Dhaka');
+   await profile.getByLabel('Upload shop logo').setInputFiles({name:'logo.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==','base64')});
+   await profile.getByRole('button',{name:'Save shop profile'}).click();
+   await profile.getByText('Shop profile saved.').waitFor();
+   assert.equal(shopProfile.logoMediaId,referenceId);
+   assert.equal(shopProfile.name,'Renamed Pharmacy');
+   assert.equal(shopProfile.address,'Dhaka');
+   await workspace.getByRole('button',{name:'Switch shop'}).getByText('Renamed Pharmacy').waitFor();
+   assert.deepEqual(errors,[]);
+   console.log('PASS shop profile: owner Settings form, private branding upload, revisioned save and workspace name refresh.');
+   return;
+  }
   if(notificationMode){
    await go('Notifications');
    const inbox=workspace.getByRole('region',{name:'Notifications',exact:true});
@@ -395,6 +422,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
 
 
    await finance.getByRole('button',{name:'Ledger',exact:true}).click();
+   assert.equal(await finance.getByRole('button',{name:'Ledger',exact:true}).getAttribute('aria-pressed'),'true');
    await finance.getByRole('cell',{name:'TX-1'}).waitFor();
    await finance.getByRole('button',{name:'Filters',exact:true}).click();
    const ledgerFilters=finance.getByRole('region',{name:'Filters',exact:true});
@@ -604,7 +632,13 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.equal(await qty.inputValue(),'2');
    await qty.press('Enter');
    await page.keyboard.press('F8');await qty.waitFor();assert.equal(await qty.inputValue(),'2');await page.keyboard.press('F8');await pos.getByRole('button',{name:'List mode',exact:true}).click();assert.equal(await pos.locator('.tenant-pos-medicines.list').count(),1);
-   await page.evaluate(()=>dispatchEvent(new Event('focus')));assert.equal(await pos.count(),1);await page.keyboard.press('F4');await pos.getByRole('heading',{name:'Review & pay'}).waitFor();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');await pos.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);
+   await page.evaluate(()=>dispatchEvent(new Event('focus')));assert.equal(await pos.count(),1);await page.keyboard.press('F4');await pos.getByRole('heading',{name:'Review & pay'}).waitFor();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');
+   const paymentMethod=pos.getByLabel('Payment method',{exact:true});
+   await paymentMethod.selectOption('Bank Transfer');
+   await pos.locator(`option[value="${bankAccountId}"]`).waitFor({state:'attached'});
+   assert.equal(await pos.locator(`option[value="${cashAccountId}"]`).count(),0);
+   await paymentMethod.selectOption('cash');
+   await pos.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);
    await pos.getByRole('button',{name:'Calculator',exact:true}).click();await page.getByRole('dialog',{name:'Calculator',exact:true}).getByRole('button',{name:'Close calculator'}).click();
    await pos.getByRole('button',{name:'Complete sale',exact:true}).click();await pos.getByRole('alert').getByText('Insufficient unreserved stock',{exact:true}).waitFor();assert.equal(posWrites,0);await pos.getByRole('button',{name:'Complete sale',exact:true}).click();await pos.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(posWrites,1);assert.equal(await pos.getByRole('button',{name:'Exit POS'}).isDisabled(),true);
    foreignPosReply=true;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('alert').getByText('Sale response could not be verified.',{exact:true}).waitFor();assert.equal(await pos.getByRole('button',{name:'New sale'}).count(),0);foreignPosReply=false;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('button',{name:'New sale',exact:true}).waitFor();assert.equal(posWrites,1);assert.equal(stockQuantityA,3);assert.equal(await pos.getByText('SHOULD-NOT-BE-ON-RECEIPT').count(),0);await pos.getByText('BDT 30.45',{exact:true}).first().waitFor();

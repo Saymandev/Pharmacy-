@@ -14,6 +14,7 @@ import {validPosBody} from '@/features/shops/tenant-pos-policy';
 import {validPendingSaleBody} from '@/features/shops/pending-sale-policy';
 import {validPosDraftBody} from '@/features/shops/pos-draft-policy';
 import {validFinanceAccountProfile,validFinanceMovement,validFinancePosting} from '@/features/shops/finance-posting-policy';
+import {validShopProfile} from '@/features/shops/shop-profile-policy';
 import {validCustomerProfile,validAdvanceBody} from '@/features/shops/customer-policy';
 import {validSaleReturnBody,validSaleReturnStatus} from '@/features/shops/sale-return-policy';
 
@@ -58,6 +59,10 @@ async function proxy(request:Request,context:Context){
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='billing'){
       try{body=await request.text();if(new TextEncoder().encode(body).byteLength>4096||!(path[1]==='change-quotes'?validQuoteInput(JSON.parse(body)):validBillingRequest(JSON.parse(body))))throw new Error('Invalid billing request');}catch{return Response.json({success:false,message:'Invalid billing request fields.'},{status:422,headers:noStore});}
+      headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
+    }else if(path[0]==='settings'&&path[1]==='shop-profile'){
+      try{body=await request.text();if(body.length>4096||!validShopProfile(JSON.parse(body)))throw new Error('Invalid profile');}
+      catch{return Response.json({success:false,message:'Invalid shop profile fields.'},{status:422,headers:noStore});}
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='settings'){
       try{body=await request.text();if(new TextEncoder().encode(body).byteLength>4096||!validCustomizationBody(JSON.parse(body),path[2]==='restore'))throw new Error('Invalid customization');}catch{return Response.json({success:false,message:'Invalid customization fields.'},{status:422,headers:noStore});}

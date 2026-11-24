@@ -39,6 +39,7 @@ export function tenantWorkspaceTarget(tenantId:string,path:string[],method:strin
   const purchase=path[0]==='pharmacy'&&path[1]==='purchases'&&(method==='GET'&&(path.length===2||path.length===3&&/^[0-9a-f-]{36}$/i.test(path[2]))||config.writes==='true'&&(method==='POST'&&path.length===2||method==='PATCH'&&path.length===4&&/^[0-9a-f-]{36}$/i.test(path[2])&&path[3]==='status'||method==='POST'&&path.length===4&&/^[0-9a-f-]{36}$/i.test(path[2])&&path[3]==='payments'));
   const notifications=path[0]==='communication'&&path[1]==='notifications'&&(method==='GET'&&path.length===2||method==='PATCH'&&(path.length===3&&path[2]==='read-all'||path.length===4&&/^[0-9a-f-]{36}$/i.test(path[2])&&path[3]==='read'));
   const notificationTicket=method==='POST'&&path.length===2&&path[0]==='auth'&&path[1]==='socket-ticket';
+  const shopProfile=path.length===2&&path[0]==='settings'&&path[1]==='shop-profile'&&(method==='GET'||method==='PATCH'&&config.writes==='true');
   const financeRead=method==='GET'&&path.length===2&&path[0]==='finance'&&['accounts','transactions'].includes(path[1]);
   const financeAccountWrite=config.writes==='true'&&path[0]==='finance'&&path[1]==='accounts'&&(method==='POST'&&path.length===2||method==='PATCH'&&path.length===3&&/^[0-9a-f-]{36}$/i.test(path[2]));
   const financeMovement=config.writes==='true'&&method==='POST'&&path.length===3&&path[0]==='finance'&&path[1]==='transactions'&&['transfer','withdraw'].includes(path[2]);
@@ -52,7 +53,7 @@ export function tenantWorkspaceTarget(tenantId:string,path:string[],method:strin
   const saleAllowance=method==='GET'&&path.length===3&&path[0]==='sales'&&/^[0-9a-f-]{36}$/i.test(path[1])&&path[2]==='returnable-items';
   const saleReturns=path[0]==='sale-returns'&&(method==='GET'&&(path.length===1||path.length===2&&/^[0-9a-f-]{36}$/i.test(path[1]))||config.writes==='true'&&(method==='POST'&&path.length===1||path.length===3&&/^[0-9a-f-]{36}$/i.test(path[1])&&(method==='PATCH'&&path[2]==='status'||method==='POST'&&path[2]==='refunds')));
   const report=method==='GET'&&path[0]==='reports'&&(path.length===3&&(path[1]==='pharmacy'&&['summary','sales-report','purchase-report','due-collection'].includes(path[2])||path[1]==='finance'&&['income','expense','movements'].includes(path[2]))||path.length===4&&path[1]==='exports'&&['summary','sales','purchases','collections','income','expense','movements'].includes(path[2])&&path[3]==='document');
-  if(!(method==='GET'&&(read||teamRead))&&!billingProof&&!hr&&!teamWrite&&!mediaWrite&&!write&&!bulk&&!master&&!supplier&&!purchase&&!notifications&&!notificationTicket&&!financeRead&&!financePosting&&!financeMovement&&!financeAccountWrite&&!paymentOptions&&!returnable&&!returns&&!register&&!sale&&!customer&&!saleAllowance&&!saleReturns&&!report)return null;
+  if(!(method==='GET'&&(read||teamRead))&&!billingProof&&!hr&&!teamWrite&&!mediaWrite&&!write&&!bulk&&!master&&!supplier&&!purchase&&!notifications&&!notificationTicket&&!shopProfile&&!financeRead&&!financePosting&&!financeMovement&&!financeAccountWrite&&!paymentOptions&&!returnable&&!returns&&!register&&!sale&&!customer&&!saleAllowance&&!saleReturns&&!report)return null;
   try{
     const base=new URL(config.base);
     if(!['https:','http:'].includes(base.protocol)||base.username||base.password||base.search||base.hash)return null;

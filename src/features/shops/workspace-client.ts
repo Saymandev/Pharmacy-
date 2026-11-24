@@ -39,11 +39,11 @@ export function createWorkspaceClient(tenantId:string,sessionSignal:AbortSignal,
     mediaUploadStatus:(key:string)=>{if(!/^[A-Za-z0-9_-]{16,128}$/.test(key))throw new WorkspaceError('Invalid upload key.',400);return get(`media/upload-status/${key}`);},
     mediaReservations:()=>get('media/uploads'),
     reconcileMedia:(id:string,key:string)=>{if(!/^[0-9a-f-]{36}$/i.test(id))throw new WorkspaceError('Invalid upload reservation.',400);return request(`media/uploads/${id}/reconcile`,false,{method:'POST',body:{},key});},
-    mediaUpload:async(branchId:string,files:File[],key:string)=>{
+    mediaUpload:async(branchId:string|null,files:File[],key:string)=>{
       if(disposed||sessionSignal.aborted)throw new WorkspaceError('Shop selection changed.',409);
-      if(!/^[0-9a-f-]{36}$/i.test(branchId)||!/^[A-Za-z0-9_-]{16,128}$/.test(key)||!validMediaFiles(files))throw new WorkspaceError('Choose 1–5 PNG, JPEG, GIF, WebP or PDF files. Maximum 5 MB each and 10 MB total.',422);
+      if(branchId!==null&&!/^[0-9a-f-]{36}$/i.test(branchId)||!/^[A-Za-z0-9_-]{16,128}$/.test(key)||!validMediaFiles(files))throw new WorkspaceError('Choose 1–5 PNG, JPEG, GIF, WebP or PDF files. Maximum 5 MB each and 10 MB total.',422);
       const form=new FormData();for(const file of files)form.append('files',file);
-      const response=await fetcher(`/api/backend/tenant-workspace/${encodeURIComponent(tenantId)}/media/upload-multiple?${new URLSearchParams({branchId,purpose:'library'})}`,{method:'POST',body:form,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json','Idempotency-Key':key},signal:AbortSignal.any([controller.signal,sessionSignal])});
+      const response=await fetcher(`/api/backend/tenant-workspace/${encodeURIComponent(tenantId)}/media/upload-multiple?${new URLSearchParams(branchId?{branchId,purpose:'library'}:{purpose:'branding'})}`,{method:'POST',body:form,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json','Idempotency-Key':key},signal:AbortSignal.any([controller.signal,sessionSignal])});
       const payload=await response.json();if(disposed||sessionSignal.aborted)throw new WorkspaceError('Shop selection changed.',409);
       if(!response.ok||payload?.success!==true||!('data'in payload))throw new WorkspaceError(typeof payload?.message==='string'?payload.message:'Upload result could not be verified.',response.ok?502:response.status);return payload.data as unknown;
     },
@@ -61,6 +61,8 @@ export function createWorkspaceClient(tenantId:string,sessionSignal:AbortSignal,
     billingQuote:(id:string)=>{if(!/^[0-9a-f-]{36}$/i.test(id))throw new WorkspaceError('Invalid quote.',422);return get('billing/change-quotes/'+id);},
     billingHistory:(kind:'PAYMENTS'|'CREDITS',before?:string)=>{if(!['PAYMENTS','CREDITS'].includes(kind)||before&&!/^[0-9a-f-]{36}$/i.test(before))throw new WorkspaceError('Invalid billing history query.',400);return get('billing/history?'+new URLSearchParams({kind,...(before?{before}:{})}));},
     billingRequest:(body:unknown,key:string)=>request('billing/requests',false,{method:'POST',body,key}),
+    shopProfile:()=>get('settings/shop-profile'),
+    saveShopProfile:(body:unknown)=>request('settings/shop-profile',false,{method:'PATCH',body,key:crypto.randomUUID()}),
     activeCustomization:()=>get('settings/customization/active'),
     notifications:(page:number,search:string,unread:boolean)=>get(`communication/notifications?${new URLSearchParams({page:String(page),limit:'20',search,...(unread?{isRead:'false'}:{})})}`),
     notificationTicket:()=>request('auth/socket-ticket',false,{method:'POST',body:{},key:crypto.randomUUID()}),

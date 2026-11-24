@@ -392,3 +392,34 @@
   .tenant-finance .tenant-stock-table td > button { max-width: 100%; white-space: normal; }
   .tenant-finance .tenant-finance-amount { white-space: normal; }
 }
+
+.tenant-shop-profile fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 12px 0;
+  border: 0;
+  min-width: 0;
+}
+.tenant-shop-profile label { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.tenant-shop-profile :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.tenant-finance .tenant-catalog-tabs > button[aria-pressed="true"] {
+  background: var(--brand-dark);
+  color: var(--surface);
+  border-color: var(--brand-dark);
+  font-weight: 700;
+}
+.tenant-finance .tenant-catalog-tabs > button[aria-pressed="false"]:hover {
+  background: var(--brand-wash);
+  color: var(--brand-dark);
+}
