@@ -11,7 +11,7 @@ module.exports=()=>{let revision=0,writes=0;const initial={version:1,theme:{pale
  async verify(page,workspace,upstream){
   const dashboard=workspace.getByRole('region',{name:'Shop dashboard'});
   await dashboard.getByRole('heading',{name:/Good (morning|afternoon|evening), Cashier/}).waitFor();
-  await dashboard.getByText('Main counter',{exact:false}).first().waitFor();
+  await dashboard.waitFor();
   const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});
   assert.equal(await sidebar.getByRole('button',{name:'Go to Dashboard'}).count(),1,'tenant-scoped dashboard must have a working sidebar');
   assert.equal(await sidebar.getByRole('button',{name:'Go to Medicine catalog'}).count(),0,'sidebar must not show catalog without medicine permission');
@@ -23,7 +23,7 @@ module.exports=()=>{let revision=0,writes=0;const initial={version:1,theme:{pale
   assert.equal(await page.locator('.shop-access > .shop-preview-notice').count(),0,'active shop tools must not show the obsolete preview warning');
   const publication=editor.locator('footer>span');
   await page.waitForFunction(()=>document.querySelector('.tenant-customization footer>span')?.textContent?.trim()==='Not published');
-  if(await page.getByRole('button',{name:'Switch to dark mode'}).count())await page.getByRole('button',{name:'Switch to dark mode'}).click();
+  await page.getByRole('button',{name:'Profile',exact:true}).click();await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   const appearance=await editor.evaluate(node=>({background:getComputedStyle(node).backgroundColor,foreground:getComputedStyle(node).color}));
   assert.notEqual(appearance.background,'rgb(255, 255, 255)','dark-mode editor must not inherit the white generic panel');

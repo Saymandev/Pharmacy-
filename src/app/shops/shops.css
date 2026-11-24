@@ -247,3 +247,25 @@
   gap: 4px;
   padding: 6px 10px;
 }
+
+.tenant-notification-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.tenant-notification-list article {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.tenant-notification-list header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tenant-notification-list time { color: var(--ink-soft); }
+.tenant-notification-list article > button { margin-inline-start: 8px; }

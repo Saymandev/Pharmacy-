@@ -62,6 +62,12 @@ async function proxy(request:Request,context:Context){
     }else if(path[0]==='settings'){
       try{body=await request.text();if(new TextEncoder().encode(body).byteLength>4096||!validCustomizationBody(JSON.parse(body),path[2]==='restore'))throw new Error('Invalid customization');}catch{return Response.json({success:false,message:'Invalid customization fields.'},{status:422,headers:noStore});}
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
+    }else if(path[0]==='communication'||path[0]==='auth'){
+      try{
+        body=await request.text();
+        if(body.length>64||!/^\s*\{\s*\}\s*$/.test(body))throw new Error('Invalid notification payload');
+      }catch{return Response.json({success:false,message:'Invalid notification request.'},{status:422,headers:noStore});}
+      headers['Content-Type']='application/json';
     }else if(path[0]==='finance'){
       try{
         body=await request.text();
@@ -97,7 +103,7 @@ async function proxy(request:Request,context:Context){
       method:request.method,headers,body,
       cache:'no-store',redirect:'error',signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)]),
     });
-    if(path[0]==='workspace'&&path[1]==='entitlement-ticket'&&upstream.ok){
+    if(((path[0]==='workspace'&&path[1]==='entitlement-ticket')||(path[0]==='auth'&&path[1]==='socket-ticket'))&&upstream.ok){
       const response=await upstream.json();
       const socket=new URL(process.env.BACKEND_SOCKET_URL||new URL(target.url).origin);
       if(typeof response?.data?.ticket!=='string'||response.data.namespace!=='/tenant'||

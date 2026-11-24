@@ -1,5 +1,15 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  'Mark all as read': 'সবগুলো পঠিত করুন',
+  'Mark as read': 'পঠিত করুন',
+  'Search notifications': 'নোটিফিকেশন সার্চ',
+  'Unread only': 'শুধু অপঠিত',
+  'No notifications found.': 'কোনো নোটিফিকেশন পাওয়া যায়নি।',
+  'Notifications could not be verified.': 'নোটিফিকেশন যাচাই করা যায়নি।',
+  'Notifications could not be loaded.': 'নোটিফিকেশন লোড হয়নি।',
+  'Notifications could not be updated.': 'নোটিফিকেশন আপডেট হয়নি।',
+  'Read receipt could not be verified.': 'পঠিত স্ট্যাটাস যাচাই করা যায়নি।',
+
   'Check the accounts, amount and note.': 'অ্যাকাউন্ট, পরিমাণ ও নোট চেক করুন।',
   'Finance entry recorded.': 'ফিন্যান্স এন্ট্রি সেভ হয়েছে।',
 

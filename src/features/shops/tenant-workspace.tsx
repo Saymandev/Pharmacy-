@@ -21,6 +21,7 @@ import { type ShopContext } from './shop-contract';
 import { createWorkspaceClient,WorkspaceError } from './workspace-client';
 import { type WorkspaceBootstrap,type WorkspaceBranch,validWorkspaceBootstrap,validWorkspaceBranch,workspaceBranchKey } from './workspace-contract';
 import { TenantCatalog } from './tenant-catalog';
+import {ShopNotifications} from './shop-notifications';
 import {ShopFinance} from './shop-finance';
 import {RegisterWorkspace} from './register-workspace';
 import {TenantPos} from './tenant-pos';
@@ -33,7 +34,7 @@ import {TenantDashboard} from './tenant-dashboard';
 import {TenantPurchases} from './tenant-purchases';
 
 const accessLabels=[['medicine:read','Medicine catalog'],['stock:read','Inventory'],['sale:read','Sales history'],['report:read','Reports'],['account:read','Finance']] as const;
-type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'finance'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'settings';
+type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'finance'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'notifications'|'settings';
 type Client=ReturnType<typeof createWorkspaceClient>;
 export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabled=false,onSwitchShop}:{selected:ShopContext;writesEnabled?:boolean;ownerTransferEnabled?:boolean;onSwitchShop:()=>void}){
  const [pendingSalesOpen,setPendingSalesOpen]=useState(false);
@@ -168,6 +169,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   ['hr','HR & attendance',UsersRound,!!branch&&hrKinds.some(k=>has(hrDefs[k].cap+':read'))],
   ['team','Team access',UsersRound,canTeam],
   ['billing','Subscription & billing',CreditCard,!!context&&hasBillingAccess(context)],
+  ['notifications','Notifications',ClipboardList,has('notification:read')],
   ['media','Media library',Package,!!branch&&has('media:read')],
   ['settings','Settings',Settings2,!!context],
  ];
@@ -189,7 +191,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
     <p className="nav-caption nav-caption-spaced">{t('PHARMACY')}</p>
     {navButtons(['pos','catalog','inventory','stock-history','purchases','customers','sales','finance','register','reports'])}
     <p className="nav-caption nav-caption-spaced">{t('MANAGEMENT')}</p>
-    {navButtons(['hr','team','billing','media','settings'])}
+    {navButtons(['hr','team','billing','notifications','media','settings'])}
    </nav>
    <div className="sidebar-bottom"><div className="sidebar-footer"><span className="online-dot"/>{t('Secure workspace')}</div></div>
   </aside>
@@ -236,6 +238,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
    {view==='hr'&&<TenantHrWorkspace key={`hr:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('hr')} teamWritesEnabled={feature('team')} onOpenChange={open=>{posOpen.current=open;}}/>}
    {view==='team'&&<><div className="tenant-inline-toolbar"><p>{t('Invite team members, review roles, and assign shop or branch access.')}</p><button type="button" onClick={()=>{posOpen.current=true;setTeam(true);}}>{t('Team access')}</button></div>{!team&&<TeamWorkspace key={`team-inline:${selected.tenant.id}`} context={context} writesEnabled={feature('team')} recoveryEnabled={writesEnabled} inline onClose={()=>{}}/>}</>}
    {view==='billing'&&<><div className="tenant-inline-toolbar"><p>{t('Review subscription terms, invoices, payment status, and billing requests.')}</p><button type="button" onClick={()=>{posOpen.current=true;setBilling(true);}}>{t('Shop subscription & billing')}</button></div>{!billing&&<ShopBillingPortal key={`billing-inline:${selected.tenant.id}`} tenantId={selected.tenant.id} writesEnabled={writesEnabled} inline onClose={()=>{}}/>}</>}
+   {view==='notifications'&&<ShopNotifications key={`notifications:${context.tenant.id}:${context.userId}:${branch.id}`} context={context}/>}
    {view==='media'&&<><div className="tenant-inline-toolbar"><p>{t('Search, preview, and organize private files for this branch.')}</p><button type="button" onClick={()=>{posOpen.current=true;setMedia(true);}}>{t('Media library')}</button></div>{!media&&<MediaLibrary key={`media-inline:${selected.tenant.id}:${branch.id}`} context={context} branch={branch} writesEnabled={feature('communications')} recoveryEnabled={writesEnabled} inline onClose={()=>{}}/>}</>}
 
   </>}
