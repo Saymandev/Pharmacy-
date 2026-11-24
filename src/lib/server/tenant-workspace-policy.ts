@@ -30,7 +30,7 @@ export function tenantWorkspaceTarget(tenantId:string,path:string[],method:strin
     path.length===2&&path[0]==='pharmacy'&&['medicines','stocks'].includes(path[1])||
     path.length===3&&path[0]==='pharmacy'&&path[1]==='medicines'&&/^[0-9a-f-]{36}$/i.test(path[2])||
     path.length===3&&path[0]==='pharmacy'&&path[1]==='stocks'&&/^[0-9a-f-]{36}$/i.test(path[2])||
-    path.length===3&&path[0]==='pharmacy'&&path[1]==='stocks'&&path[2]==='history'||
+    path.length===3&&path[0]==='pharmacy'&&path[1]==='stocks'&&['history','summary'].includes(path[2])||
     path.length===2&&path[0]==='pharmacy'&&['categories','generics','groups','manufacturers','units'].includes(path[1]);
   const write=config.writes==='true'&&(path.length===2&&path[0]==='billing'&&['requests','change-quotes'].includes(path[1])&&method==='POST'||path[0]==='pharmacy'&&(path[1]==='medicines'&&(method==='POST'&&path.length===2||method==='PATCH'&&path.length===3&&/^[0-9a-f-]{36}$/i.test(path[2]))||path[1]==='stocks'&&method==='POST'&&path.length===3&&['opening','adjust','transfer'].includes(path[2])));
   const bulk=config.writes==='true'&&path.length===3&&path[0]==='pharmacy'&&(path[1]==='medicines'&&['import','import-preview'].includes(path[2])&&method==='POST'||path[1]==='stocks'&&path[2]==='bulk-price-update'&&method==='PATCH');
