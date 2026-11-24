@@ -140,7 +140,7 @@
   gap: 4px;
 }
 .tenant-pos-search .tenant-pos-view-switch button[aria-pressed="true"],
-.pos-catalog-filters button {
+.pos-catalog-filters > button {
   border-color: var(--brand);
   background: var(--brand);
   color: white;
@@ -168,7 +168,7 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
 .tenant-pos-screen .tenant-pos-checkout footer button,
 .tenant-pos-screen .tenant-pos-view-switch button[aria-pressed="true"],
 .tenant-pos-screen .pos-product-card .pos-add-icon,
-.tenant-pos-screen .pos-catalog-filters button {
+.tenant-pos-screen .pos-catalog-filters > button {
   color: var(--pos-on-brand);
 }
 /* Only the outer search field gets the focus indication, not both nested borders. */
@@ -293,3 +293,37 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
   flex-wrap: nowrap;
 }
 .pos-catalog-filters input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--brand); }
+
+.tenant-legacy-shell dialog.tenant-pos-screen:modal {
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+.tenant-pos-screen .tenant-reference-anchored {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 24px));
+}
+.tenant-pos-screen .tenant-pos-filter-panel .tenant-reference-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  background: var(--surface);
+}
+.tenant-pos-screen .tenant-reference-anchored [role="option"] {
+  color: var(--ink);
+}
+.tenant-pos-screen .tenant-reference-anchored [aria-selected="true"] {
+  color: var(--brand-dark);
+  background: var(--brand-wash);
+}
+.tenant-pos-screen .pos-reference-filter { min-width: 0; }

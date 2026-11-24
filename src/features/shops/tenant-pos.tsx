@@ -143,16 +143,16 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
     <label className="pos-search-field"><Search size={18}/><input ref={searchInput} aria-label={t('Search POS medicines')} placeholder={t('Search medicine or scan barcode…')} maxLength={200} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();dialog.current?.querySelector<HTMLButtonElement>('.tenant-pos-medicines button:not(:disabled)')?.focus();}}}/></label>
     <button type="submit">{t('Search')}</button>
     <button type="button" ref={filterTrigger} className="pos-filter-toggle" aria-expanded={!!filters} onClick={()=>filters?closeFilters():setFilters({...query.filters})}><Filter size={16}/>{t('Filters')}</button>
-    {filters&&<FilterPopover width={440} anchorRef={filterTrigger} onClose={closeFilters}>
+    {filters&&<FilterPopover className="tenant-pos-filter-panel" width={390} anchorRef={filterTrigger} onClose={closeFilters}>
      <div className="pos-catalog-filters">
       {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)&&ref.key==='categoryId').map(ref=><div className="pos-reference-filter" key={ref.key}>
-       <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
+       <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead anchored value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
       </div>)}
       <label><span>{t('In stock only')}</span><input type="checkbox" checked={filters.registeredOnly!=='false'} onChange={e=>setFilters({...filters,registeredOnly:e.target.checked?'':'false'})}/></label>
       <details className="pos-advanced-filters">
        <summary>{t('More filters')}</summary>
        {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)&&ref.key!=='categoryId').map(ref=><div className="pos-reference-filter" key={ref.key}>
-        <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
+        <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead anchored value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
        </div>)}
       <label>{t('Dosage form')}<input maxLength={80} value={filters.dosageForm??''} onChange={e=>setFilters({...filters,dosageForm:e.target.value})}/></label>
       <label>{t('Strength')}<input maxLength={80} value={filters.strength??''} onChange={e=>setFilters({...filters,strength:e.target.value})}/></label>
