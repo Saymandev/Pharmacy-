@@ -17,6 +17,12 @@ exports.create=()=>{
   await filterButton.click();
   const panel=region.getByRole('region',{name:'Filters',exact:true}),bounds=await panel.boundingBox(),anchor=await filterButton.boundingBox(),viewport=page.viewportSize();
   assert(bounds&&anchor&&bounds.x>=0&&bounds.x+bounds.width<=viewport.width&&bounds.y>=0&&bounds.y+bounds.height<=viewport.height);
+  const close=panel.getByRole('button',{name:'Close filters',exact:true});
+  const closeBox=await close.boundingBox(),iconBox=await close.locator('svg').boundingBox();
+  assert.ok(closeBox&&iconBox);
+  assert.ok(Math.abs(closeBox.x+closeBox.width/2-iconBox.x-iconBox.width/2)<1);
+  assert.ok(Math.abs(closeBox.y+closeBox.height/2-iconBox.y-iconBox.height/2)<1);
+  if(process.env.PLANS_SCREENSHOT_DIR)await panel.screenshot({path:process.env.PLANS_SCREENSHOT_DIR+'/subscription-filter-close.png',animations:'disabled'});
   assert(Math.min(Math.abs(bounds.y-anchor.y-anchor.height),Math.abs(anchor.y-bounds.y-bounds.height))<=12);
   await page.keyboard.press('Escape');
   await panel.waitFor({state:'hidden'});
