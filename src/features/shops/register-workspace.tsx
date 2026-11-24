@@ -50,10 +50,11 @@ function RegisterDialog({context,branch,writesEnabled,onClose}:{context:ShopCont
   {error&&<p role="alert">{t(error)}</p>}{notice&&<p role="status">{t(notice)}</p>}
   {uncertain&&<div role="alert"><p>{t('Save result is unknown. Retry the same request before continuing.')}</p><button type="button" disabled={saving} onClick={()=>void save()}>{t('Retry same request')}</button></div>}
   {loading?<DataSkeleton variant="form" rows={3}>{t('Loading…')}</DataSkeleton>:<>
-   <section><h3>{t(current?'Register open':'No open register')}</h3>{current&&<dl><div><dt>{t('Opening cash')}</dt><dd>{money(current.openingBalance)}</dd></div><div><dt>{t('Expected cash')}</dt><dd>{money(current.closingBalance)}</dd></div></dl>}
+   <section className="register-current" data-open={Boolean(current)}><h3>{t(current?'Register open':'No open register')}</h3>
+    {!current&&!error&&canOpen&&<p>{t('Open your cash register in this branch before checkout.')}</p>}{current&&<dl><div><dt>{t('Opening cash')}</dt><dd>{money(current.openingBalance)}</dd></div><div><dt>{t('Expected cash')}</dt><dd>{money(current.closingBalance)}</dd></div></dl>}
     {current&&Number(current.closingBalance)<0&&<p role="status">{t('This register has an inherited book deficit. Enter the cash counted and explain the difference. Closing does not adjust account funds.')}</p>}
     <p>{t('Opening and closing count physical drawer cash. Account balances are not adjusted.')}</p>
-    {!error&&!form&&<button type="button" disabled={locked||!(current?canClose:canOpen)} onClick={()=>{setForm(current?'close':'open');setCount('');setNote('');setConfirmed(false);setNotice('');}}>{t(current?'Close register':'Open register')}</button>}
+    {!error&&!form&&<button type="button" className="register-drawer-action" disabled={locked||!(current?canClose:canOpen)} onClick={()=>{setForm(current?'close':'open');setCount('');setNote('');setConfirmed(false);setNotice('');}}>{t(current?'Close register':'Open register')}</button>}
    </section>
    {form&&<form onSubmit={e=>{e.preventDefault();void save();}}><fieldset disabled={locked}><legend>{t(form==='close'?'Count cash and close':'Opening cash count')}</legend><label><span>{t('Counted cash')}</span><input autoFocus type="number" min="0" max="99999999.99" step="0.01" required value={count} onChange={e=>setCount(e.target.value)}/></label>
     {form==='close'&&<p>{t('Difference')}: <strong>{money(Number(count)-Number(current?.closingBalance))}</strong></p>}

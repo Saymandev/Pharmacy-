@@ -13,3 +13,19 @@
 .register-session-list{list-style:none;display:grid;gap:12px;padding:0;margin:0}.register-session-list li{border:1px solid var(--line);border-radius:12px;padding:14px}.register-session-list li>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.register-session-list time{font-size:12px;color:var(--muted)}
 .register-filter{width:min(340px,calc(100vw - 32px));max-height:80dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 16px 60px #0005}.register-filter form{display:grid;gap:12px}.tenant-register-dialog [role=alert]{padding:12px;border:1px solid #ba605d;border-radius:9px;color:var(--ink)}
 @media(max-width:480px){.tenant-register-dialog>header,.tenant-register-body{padding:14px}.tenant-register-dialog dd{font-size:16px}.tenant-register-dialog nav{justify-content:space-between}}
+
+.register-current {
+  padding: clamp(12px, 3vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+.register-current[data-open="true"] {
+  border-inline-start: 3px solid var(--brand);
+}
+.register-current dd { font-variant-numeric: tabular-nums; }
+.tenant-register-dialog .register-current[data-open="false"] .register-drawer-action:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+  font-weight: 650;
+}
