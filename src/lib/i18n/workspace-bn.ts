@@ -1,5 +1,10 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  'Account balances cover all branches.': 'অ্যাকাউন্ট ব্যালেন্সে সব ব্রাঞ্চ অন্তর্ভুক্ত।',
+  'Finance views': 'ফিন্যান্স ভিউ',
+  'Finance records could not be verified.': 'ফিন্যান্স রেকর্ড যাচাই করা যায়নি।',
+  'Finance records could not be loaded.': 'ফিন্যান্স রেকর্ড লোড হয়নি।',
+
   'Resume pending sale': 'পেন্ডিং সেল আবার খুলুন',
   'Pending sales': 'পেন্ডিং সেল',
   'Leaving POS will clear the current cart.': 'POS থেকে বের হলে বর্তমান কার্ট খালি হয়ে যাবে।',

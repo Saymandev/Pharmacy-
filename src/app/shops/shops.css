@@ -233,3 +233,17 @@
   border-color: var(--brand);
   background: var(--brand-wash);
 }
+
+.tenant-finance .tenant-catalog-search {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.tenant-finance .tenant-bulk-toolbar {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.tenant-finance .tenant-bulk-toolbar label {
+  display: grid;
+  gap: 4px;
+  padding: 6px 10px;
+}

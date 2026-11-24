@@ -21,6 +21,7 @@ import { type ShopContext } from './shop-contract';
 import { createWorkspaceClient,WorkspaceError } from './workspace-client';
 import { type WorkspaceBootstrap,type WorkspaceBranch,validWorkspaceBootstrap,validWorkspaceBranch,workspaceBranchKey } from './workspace-contract';
 import { TenantCatalog } from './tenant-catalog';
+import {ShopFinance} from './shop-finance';
 import {RegisterWorkspace} from './register-workspace';
 import {TenantPos} from './tenant-pos';
 import {CustomerWorkspace} from './customer-workspace';
@@ -32,7 +33,7 @@ import {TenantDashboard} from './tenant-dashboard';
 import {TenantPurchases} from './tenant-purchases';
 
 const accessLabels=[['medicine:read','Medicine catalog'],['stock:read','Inventory'],['sale:read','Sales history'],['report:read','Reports'],['account:read','Finance']] as const;
-type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'settings';
+type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'finance'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'settings';
 type Client=ReturnType<typeof createWorkspaceClient>;
 export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabled=false,onSwitchShop}:{selected:ShopContext;writesEnabled?:boolean;ownerTransferEnabled?:boolean;onSwitchShop:()=>void}){
  const [pendingSalesOpen,setPendingSalesOpen]=useState(false);
@@ -161,6 +162,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   ['purchases','Purchases',Truck,!!branch&&!!context&&canWriteFeature(context.entitlements,'purchases')&&(has('purchase:read')||has('purchase:create')||has('supplier:read'))],
   ['customers','Customers',UsersRound,!!branch&&has('customer:read')],
   ['sales','Sales history',ClipboardList,!!branch&&has('sale:read')],
+  ['finance','Finance',Wallet,!!branch&&(has('transaction:read')||!!context?.allBranches&&has('account:read'))],
   ['register','Cash register',Wallet,!!branch&&has('cash-register:read')],
   ['reports','Reports',ChartNoAxesCombined,canReports],
   ['hr','HR & attendance',UsersRound,!!branch&&hrKinds.some(k=>has(hrDefs[k].cap+':read'))],
@@ -185,7 +187,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
     <p className="nav-caption">{t('WORKSPACE')}</p>
     {navButtons(['dashboard'])}
     <p className="nav-caption nav-caption-spaced">{t('PHARMACY')}</p>
-    {navButtons(['pos','catalog','inventory','stock-history','purchases','customers','sales','register','reports'])}
+    {navButtons(['pos','catalog','inventory','stock-history','purchases','customers','sales','finance','register','reports'])}
     <p className="nav-caption nav-caption-spaced">{t('MANAGEMENT')}</p>
     {navButtons(['hr','team','billing','media','settings'])}
    </nav>
@@ -228,6 +230,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
    {view==='pos'&&pendingSalesOpen&&<SalesManager context={context} branch={branch} writesEnabled={feature('pos')} duesOnly={false} pendingOnly onClose={()=>{setPendingSalesOpen(false);posOpen.current=false;}}/>}
    {view==='customers'&&<CustomerWorkspace key={`customers:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('customers')} onOpenChange={open=>{posOpen.current=open;}}/>}
    {view==='sales'&&<SalesWorkspace key={`sales:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}}/>}
+   {view==='finance'&&<ShopFinance key={`finance:${context.tenant.id}:${branch.id}:${context.permissions.join(',')}`} context={context} branchId={branch.id}/>}
    {view==='register'&&<div className="tenant-module-launch"><p>{t('Open, review and close your current cash register session.')}</p><RegisterWorkspace key={`register:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')}/></div>}
    {view==='reports'&&<TenantReports key={`reports:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} onOpenChange={open=>{posOpen.current=open;}}/>}
    {view==='hr'&&<TenantHrWorkspace key={`hr:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('hr')} teamWritesEnabled={feature('team')} onOpenChange={open=>{posOpen.current=open;}}/>}
