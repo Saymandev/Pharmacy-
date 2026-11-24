@@ -7,6 +7,7 @@ import {Select} from '@/components/ui/select';
 import {DataSkeleton} from '@/components/ui/skeleton';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
+import {barcodeError,barcodeValue,exactBarcodeMatch} from '@/features/pos/barcode-policy';
 import {PosCalculator} from '@/features/pos/pos-calculator';
 import {Barcode,Calculator,Filter,LayoutGrid,List,Package,Pause,Plus,Search,ShoppingBag} from 'lucide-react';
 import {type ShopContext} from './shop-contract';
@@ -16,6 +17,7 @@ import {validCatalogPage,validCatalogMedicine,type CatalogMedicine,type CatalogM
 import {validPaymentAccount,paymentAccountType,supplierPaymentMethods,type PaymentAccount} from './purchase-payment-policy';
 import {validRegister} from './register-policy';
 import {buildPosBody,posTotals,posFunding,validPosCustomer,saleableStock,validPosResult,type PosCustomer,type PosLine,type PosBody,type PosReceipt} from './tenant-pos-policy';
+import {CustomerProfileForm} from './customer-workspace';
 import {PosCustomerPicker} from './pos-customer-picker';
 import {buildPosDraft,validPosDraftResult,type PosDraftBody} from './pos-draft-policy';
 import './tenant-pos.css';
@@ -31,6 +33,9 @@ export function TenantPos({context,branch,writesEnabled,onOpenChange,onLeave,onR
 }
 function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{context:ShopContext;branch:WorkspaceBranch;onClose:()=>void;embedded?:boolean;onCartActivity?:(active:boolean)=>void}){
  const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null),searchInput=useRef<HTMLInputElement>(null),quantityInput=useRef<HTMLInputElement>(null),client=useRef<Client|null>(null),alive=useRef(false),guard=useRef(false),pending=useRef<{body:PosBody|PosDraftBody;key:string;customerName:string}|null>(null);
+ const [addingCustomer,setAddingCustomer]=useState(false);
+ const customerDialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{if(addingCustomer)customerDialog.current?.showModal();},[addingCustomer]);
  const [savedDraft,setSavedDraft]=useState<{invoiceNumber:string}|null>(null);
  const [customer,setCustomer]=useState<PosCustomer|null>(null),[customerBusy,setCustomerBusy]=useState(false),[paymentAmount,setPaymentAmount]=useState(''),[advance,setAdvance]=useState('0'),[receiptCustomerName,setReceiptCustomerName]=useState(''),[receiptAdvance,setReceiptAdvance]=useState(0);
  const selectCustomer=useCallback((value:PosCustomer|null)=>{setCustomer(value);setPaymentAmount('');setAdvance('0');},[]);
@@ -50,10 +55,30 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   setLines(held.lines);selectCustomer(held.customer);setDiscount(held.discount);setVat(held.vat);setNote(held.note);
   setHeldCarts(carts=>carts.filter(cart=>cart.id!==id));setShowHeld(false);setCart(true);
  }
+ const [scannerOpen,setScannerOpen]=useState(false),[scanValue,setScanValue]=useState(''),[scanPending,setScanPending]=useState(false);
+ const scanGuard=useRef(false),scanInput=useRef<HTMLInputElement>(null);
+ function openScanner(){setScannerOpen(true);requestAnimationFrame(()=>scanInput.current?.focus());}
+ async function scan(event:FormEvent){
+  event.preventDefault();
+  if(scanGuard.current||locked||!client.current)return;
+  const problem=barcodeError(scanValue);
+  if(problem){setError(problem);return;}
+  const code=barcodeValue(scanValue);
+  scanGuard.current=true;setScanPending(true);setError('');
+  try{
+   const result=await client.current.posMedicines(branch.id,1,'',{barcode:code});
+   if(!alive.current)return;
+   if(!validCatalogPage(result,1,(row):row is CatalogMedicine=>validCatalogMedicine(row,context.tenant.id,branch.id)))throw new Error('POS medicines could not be verified.');
+   const match=exactBarcodeMatch(result.data,code);
+   if(!match){setError('No exact in-stock barcode match');return;}
+   add(match,false);setScanValue('');
+  }catch(cause){if(alive.current)setError(cause instanceof Error?cause.message:'Barcode lookup failed. Please scan again.');}
+  finally{scanGuard.current=false;if(alive.current){setScanPending(false);scanInput.current?.focus();}}
+ }
  const filterTrigger=useRef<HTMLButtonElement>(null);
  const [filters,setFilters]=useState<Record<string,string>|null>(null);
  function closeFilters(){setFilters(null);filterTrigger.current?.focus({preventScroll:true});}
- const locked=saving||uncertain,permissions=context.permissions.includes('account:read')&&(method!=='cash'||context.permissions.includes('cash-register:read'));
+ const locked=saving||uncertain||scanPending,permissions=context.permissions.includes('account:read')&&(method!=='cash'||context.permissions.includes('cash-register:read'));
  const modeChosen=useRef(false);
  useEffect(()=>{let active=true;const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);
   void transport.activeCustomization().then(value=>{if(!active||modeChosen.current||!value||typeof value!=='object')return;const mode=(value as {configs?:{current?:{templates?:{pos?:unknown}}}}).configs?.current?.templates?.pos;if(mode==='cards'||mode==='list')setMode(mode);}).catch(()=>{});
@@ -63,10 +88,10 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
  useEffect(()=>{onCartActivity?.(lines.length>0||heldCarts.length>0||checkout||!!receipt||!!savedDraft||uncertain);},[lines.length,heldCarts.length,checkout,receipt,savedDraft,uncertain,onCartActivity]);
  useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;setBusy(true);setRows([]);setMeta(null);setError('');void client.current!.posMedicines(branch.id,query.page,query.search,query.filters).then(value=>{if(!active)return;if(!validCatalogPage(value,query.page,(v):v is CatalogMedicine=>validCatalogMedicine(v,context.tenant.id,branch.id)))throw new Error('POS medicines could not be verified.');setRows(value.data);setMeta(value.meta);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'POS medicines could not be loaded.');}).finally(()=>{if(active)setBusy(false);});});return()=>{active=false;};},[query,branch.id,context.tenant.id]);
  useEffect(()=>{if(!checkout||!permissions)return;let active=true;queueMicrotask(()=>{if(!active)return;setAccountBusy(true);setAccount('');setAccounts([]);setRegisterReady(false);setError('');void Promise.all([client.current!.paymentAccounts(branch.id,accountQuery.page,accountQuery.search,paymentAccountType(method)),method==='cash'?client.current!.activeRegister(branch.id):Promise.resolve(null)]).then(([value,register])=>{if(!active)return;if(!validCatalogPage(value,accountQuery.page,(v):v is PaymentAccount=>validPaymentAccount(v,context.tenant.id,paymentAccountType(method))))throw new Error('Payment accounts could not be verified.');if(method==='cash'){const r=register as {tenantId?:string;branchId?:string;userId?:string;session?:unknown}|null;if(!r||r.tenantId!==context.tenant.id||r.branchId!==branch.id||r.userId!==context.userId||!validRegister(r.session,context.tenant.id,branch.id,context.userId)||r.session.status!=='open')throw new Error('Open your cash register in this branch before checkout.');}setAccounts(value.data);setAccountMeta(value.meta);setRegisterReady(true);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Checkout could not be verified.');}).finally(()=>{if(active)setAccountBusy(false);});});return()=>{active=false;};},[checkout,permissions,method,accountQuery,branch.id,context.tenant.id,context.userId]);
- useEffect(()=>{if(editing&&cart)quantityInput.current?.focus();},[editing,cart]);
+ useEffect(()=>{if(editing&&cart&&!scannerOpen)quantityInput.current?.focus();},[editing,cart,scannerOpen]);
  useEffect(()=>{if(!checkout&&!receipt)searchInput.current?.focus();},[checkout,receipt]);
  function exit(){if(guard.current||locked)return;if(lines.length||heldCarts.length)setConfirmExit(true);else onClose();}
- function add(medicine:CatalogMedicine){if(locked)return;const available=medicine.stocks.filter(s=>saleableStock(s)),stock=available[0];if(!medicine.isActive||!stock){setError('No saleable batch available.');return;}setError('');setLines(old=>{const found=old.find(l=>l.stock.id===stock.id);if(found)return old.map(l=>l.stock.id===stock.id?{...l,quantity:Math.min(l.stock.quantity,l.quantity+1)}:l);if(old.length>=50)return old;return [...old,{medicine,stock,quantity:1}];});setEditing(stock.id);setCart(true);}
+ function add(medicine:CatalogMedicine,openCart=true){if(saving||uncertain||scanGuard.current&&openCart)return;const available=medicine.stocks.filter(s=>saleableStock(s)),stock=available[0];if(!medicine.isActive||!stock){setError('No saleable batch available.');return;}setError('');setLines(old=>{const found=old.find(l=>l.stock.id===stock.id);if(found)return old.map(l=>l.stock.id===stock.id?{...l,quantity:Math.min(l.stock.quantity,l.quantity+1)}:l);if(old.length>=50)return old;return [...old,{medicine,stock,quantity:1}];});setEditing(stock.id);if(openCart)setCart(true);}
  function quantity(id:string,value:number){if(locked)return;setLines(old=>old.map(l=>l.stock.id===id?{...l,quantity:Math.max(1,Math.min(l.stock.quantity,Number.isInteger(value)?value:1))}:l));}
  function startCheckout(){if(!locked&&lines.length){setCheckout(true);setCart(false);setError('');}}
  let totals:{subtotal:number;discount:number;tax:number;total:number}|null=null;try{totals=posTotals(lines.map(l=>({price:Number(l.medicine.salePrice),quantity:l.quantity})),Number(discount),Number(vat));}catch{}
@@ -87,8 +112,8 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   if(!pending.current){try{let person=customer;if(person){const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}if(!discount.trim()||!vat.trim())throw new Error('Check the discount, VAT and total.');pending.current={body:buildPosDraft(context.tenant.id,branch.id,lines,Number(discount),Number(vat),note,person),key:crypto.randomUUID(),customerName:person?.name??t('Walk-in Customer')};}catch(cause){if(alive.current)setError(cause instanceof Error?cause.message:'Draft could not be saved.');return;}}
   const attempt=pending.current;if(attempt.body.status!=='pending')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosDraftResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Draft response could not be verified.',502);pending.current=null;setUncertain(false);setSavedDraft({invoiceNumber:result.invoiceNumber});setLines([]);setCheckout(false);setCart(false);setConfirmExit(false);
  }catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;setError(cause instanceof Error?cause.message:'Draft could not be saved.');}finally{guard.current=false;if(alive.current)setSaving(false);}}
- return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':''}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();if(showHeld)setShowHeld(false);else exit();}} onKeyDown={e=>{if(locked||calculator||receipt||savedDraft)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}}}>
-  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong></div><small>F2 {t('Search')} · F8 {t('Cart')} · F4 {t('Checkout')}</small>{!checkout&&!receipt&&!savedDraft&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={()=>searchInput.current?.focus()}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button>
+ return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':''}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();if(showHeld)setShowHeld(false);else if(scannerOpen&&!scanGuard.current)setScannerOpen(false);else exit();}} onKeyDown={e=>{if(locked||addingCustomer||calculator||receipt||savedDraft)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F3'&&!checkout){e.preventDefault();openScanner();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}}}>
+  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong></div><small>F2 {t('Search')} · F8 {t('Cart')} · F4 {t('Checkout')}</small>{!checkout&&!receipt&&!savedDraft&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={openScanner}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button>
    <button type="button" disabled={locked||!lines.length} onClick={holdCart}><Pause size={16}/>{t('Hold cart')}</button>
    <button type="button" disabled={locked} aria-expanded={showHeld} onClick={()=>setShowHeld(value=>!value)}>{t('Held carts')} ({heldCarts.length})</button>
   </div>}{!embedded&&<button disabled={locked} onClick={exit}>{t('Exit POS')}</button>}</header>
@@ -104,7 +129,7 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   {uncertain&&<div className="tenant-pos-error" role="alert"><p>{t('Sale result is unknown. Retry the same request before continuing.')}</p><button disabled={saving} onClick={()=>void(pending.current?.body.status==='pending'?saveDraft():complete())}>{t('Retry same request')}</button></div>}
   {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
   {!savedDraft&&(receipt?<CommittedReceipt receipt={receipt} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><div><h2>{t('Review & pay')}</h2><p>{customer?.name??t('Walk-in Customer')} · {lines.reduce((n,l)=>n+l.quantity,0)} {t('units')}</p></div><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);}}>{t('Back to cart')}</button></header><fieldset disabled={locked}>
-   <div className="pos-checkout-customer"><h3>{t('Customer')}</h3>{context.permissions.includes('customer:read')?<PosCustomerPicker tenantId={context.tenant.id} value={customer} disabled={locked} onChange={selectCustomer} onBusyChange={setCustomerBusy}/>:<p>{t('Customer read access is required.')} · {t('Walk-in Customer')}</p>}</div>
+   <div className="pos-checkout-customer"><div className="pos-customer-heading"><h3>{t('Customer')}</h3>{context.permissions.includes('customer:create')&&context.permissions.includes('customer:read')&&<button type="button" onClick={()=>setAddingCustomer(true)}><Plus size={16}/>{t('Add customer')}</button>}</div>{context.permissions.includes('customer:read')?<PosCustomerPicker tenantId={context.tenant.id} value={customer} disabled={locked} onChange={selectCustomer} onBusyChange={setCustomerBusy}/>:<p>{t('Customer read access is required.')} · {t('Walk-in Customer')}</p>}</div>
    <section><h3>{t('Order summary')}</h3><ul>{lines.map(l=><li key={l.stock.id}><span>{l.medicine.name} × {l.quantity}</span><strong>{money(Number(l.medicine.salePrice)*l.quantity)}</strong></li>)}</ul><div className="tenant-pos-fields"><label>{t('Discount amount')}<input type="number" min="0" step="0.01" required value={discount} onChange={e=>setDiscount(e.target.value)}/></label><label>{t('VAT (%)')}<input type="number" min="0" max="100" step="0.01" required value={vat} onChange={e=>setVat(e.target.value)}/></label></div><dl><div><dt>{t('Subtotal')}</dt><dd>{money(totals?.subtotal??0)}</dd></div><div><dt>{t('VAT')}</dt><dd>{money(totals?.tax??0)}</dd></div><div><dt>{t('Total payable')}</dt><dd>{money(totals?.total??0)}</dd></div></dl><button type="button" onClick={()=>setCalculator(true)}>{t('Calculator')}</button></section>
    <section><h3>{t('Payment')}</h3><p>{t(customer?'Enter the amount collected now. Enter zero for a fully due sale.':'Walk-in sales require full payment. No change or advance is recorded.')}</p>{!permissions&&<p role="alert">{t(!context.permissions.includes('account:read')?'Payment account read access is required for checkout.':'Cash register read access is required for cash checkout.')}</p>}
     <label>{t('Advance to apply')}<input type="number" min="0" step="0.01" value={advance} disabled={!customer||!canAdvance} onChange={e=>setAdvance(e.target.value)}/></label>{customer&&!canAdvance&&<p>{t('Advance use requires customer update permission.')}</p>}
@@ -120,11 +145,18 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
     <button type="button" ref={filterTrigger} className="pos-filter-toggle" aria-expanded={!!filters} onClick={()=>filters?closeFilters():setFilters({...query.filters})}><Filter size={16}/>{t('Filters')}</button>
     {filters&&<FilterPopover width={440} anchorRef={filterTrigger} onClose={closeFilters}>
      <div className="pos-catalog-filters">
-      {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)).map(ref=><div className="pos-reference-filter" key={ref.key}>
+      {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)&&ref.key==='categoryId').map(ref=><div className="pos-reference-filter" key={ref.key}>
        <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
       </div>)}
+      <label><span>{t('In stock only')}</span><input type="checkbox" checked={filters.registeredOnly!=='false'} onChange={e=>setFilters({...filters,registeredOnly:e.target.checked?'':'false'})}/></label>
+      <details className="pos-advanced-filters">
+       <summary>{t('More filters')}</summary>
+       {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)&&ref.key!=='categoryId').map(ref=><div className="pos-reference-filter" key={ref.key}>
+        <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
+       </div>)}
       <label>{t('Dosage form')}<input maxLength={80} value={filters.dosageForm??''} onChange={e=>setFilters({...filters,dosageForm:e.target.value})}/></label>
       <label>{t('Strength')}<input maxLength={80} value={filters.strength??''} onChange={e=>setFilters({...filters,strength:e.target.value})}/></label>
+      </details>
       <button type="button" onClick={()=>{setQuery({page:1,search,filters:Object.fromEntries(Object.entries(filters).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value))});closeFilters();}}>{t('Apply filters')}</button>
      </div>
     </FilterPopover>}
@@ -134,6 +166,15 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
      <button type="button" aria-label={t('List mode')} aria-pressed={mode==='list'} onClick={()=>{modeChosen.current=true;setMode('list');}}><List size={17}/><span>{t('List mode')}</span></button>
     </div>
    </form>
+   {scannerOpen&&<form className="tenant-pos-scanner" aria-label={t('Barcode scanner')} onSubmit={scan}>
+    <label>{t('Scan barcode')}<input ref={scanInput} value={scanValue} maxLength={200} autoComplete="off" onChange={e=>setScanValue(e.target.value)}/></label>
+    <button type="submit" disabled={locked||!scanValue.trim()}>{t(scanPending?'Loading…':'Add item')}</button>
+    <button type="button" disabled={scanPending} onClick={()=>{setScannerOpen(false);searchInput.current?.focus();}}>{t('Close barcode scanner')}</button>
+   </form>}
+   {!scannerOpen&&lines.some(line=>line.stock.id===editing)&&<section className="tenant-pos-quick" aria-label={t('Quick quantity')}>
+    {lines.filter(line=>line.stock.id===editing).map(line=><label key={line.stock.id}>{line.medicine.name}<input type="number" min="1" max={line.stock.quantity} value={line.quantity} onChange={e=>quantity(line.stock.id,Number(e.target.value))} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();searchInput.current?.focus();}}}/></label>)}
+    <button type="button" onClick={()=>searchInput.current?.focus()}>{t('Done · Enter')}</button>
+   </section>}
    <main className={`tenant-pos-catalog ${cart||embedded?'with-cart':''}${embedded?' pos-restored-cashier':''}${cart?' cart-open':''}`}><section className="tenant-pos-products" aria-label={t('POS medicines')}>{busy?<DataSkeleton rows={6}>{t('Loading…')}</DataSkeleton>:<><p className="tenant-pos-products-meta">{rows.length} {t('medicines')}</p><div className={`tenant-pos-medicines ${mode}`}>{rows.map((med,index)=>{
      const batches=med.stocks.filter(s=>saleableStock(s));
      const stock=batches.reduce((total,batch)=>total+batch.quantity,0);
@@ -151,6 +192,9 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
    </aside>}
    </main><footer className="tenant-pos-bottom"><button onClick={()=>setCart(v=>!v)}>{t('Cart')} ({lines.length}) · {money(totals?.subtotal??0)}</button><button disabled={!lines.length} onClick={startCheckout}>{t('Checkout')}</button></footer>
   </>)}
+  {addingCustomer&&<dialog ref={customerDialog} className="pos-add-customer-dialog" aria-label={t('Add customer')} onCancel={event=>{event.preventDefault();event.stopPropagation();}}>
+   <CustomerProfileForm context={context} before={null} quick onClose={()=>setAddingCustomer(false)} onReload={()=>{}} onSaved={record=>{selectCustomer(record);setAddingCustomer(false);}}/>
+  </dialog>}
   {calculator&&<PosCalculator onClose={()=>setCalculator(false)} onApply={checkout?(value)=>setPaymentAmount(String(value)):undefined}/>}
  </dialog>;
 }

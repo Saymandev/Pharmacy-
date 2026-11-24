@@ -229,3 +229,67 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
 .tenant-pos-header-actions button { display: inline-flex; align-items: center; gap: 6px; }
 .pos-held-carts { padding: 10px 16px; max-height: 30dvh; overflow: auto; }
 .pos-held-carts > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
+.tenant-pos-scanner, .tenant-pos-quick {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 16px 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.tenant-pos-scanner label, .tenant-pos-quick label { display: grid; gap: 4px; }
+.tenant-pos-quick input { width: 84px; }
+.tenant-pos-screen .tenant-pos-medicines.list { gap: 4px; }
+.tenant-pos-screen .tenant-pos-medicines.list .pos-product-card {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: 4px 8px;
+  min-height: 36px;
+}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-product-icon,
+.tenant-pos-screen .tenant-pos-medicines.list .pos-product-copy small,
+.tenant-pos-screen .tenant-pos-medicines.list .pos-product-price small { display: none; }
+.tenant-pos-medicines.list .pos-product-bottom { grid-row: auto; }
+.pos-advanced-filters { grid-column: 1 / -1; }
+.pos-advanced-filters > summary { cursor: pointer; font-weight: 650; margin-bottom: 8px; }
+.pos-advanced-filters > :not(summary) { margin-block: 8px; }
+.pos-customer-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pos-add-customer-dialog {
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.pos-add-customer-dialog::backdrop { background: #00160f99; }
+.tenant-pos-checkout fieldset > section,
+.tenant-pos-checkout .pos-checkout-customer {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+.tenant-pos-checkout .pos-checkout-customer { grid-column: 1 / -1; }
+.tenant-pos-checkout footer .pos-checkout-save-actions button[type="button"] {
+  background: var(--surface);
+  color: var(--ink);
+}
+.tenant-pos-checkout footer .pos-checkout-save-actions button[type="submit"] {
+  font-weight: 700;
+}
+@media (max-width: 520px) {
+  .tenant-pos-screen .tenant-pos-medicines.list .pos-add-icon { padding: 4px; }
+  .tenant-pos-screen .tenant-pos-medicines.list .pos-product-card { gap: 5px; }
+  .tenant-pos-checkout footer { flex-wrap: wrap; }
+  .tenant-pos-checkout footer .pos-checkout-save-actions { width: 100%; }
+}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-stock-badge { grid-column: 2; }
+.tenant-pos-screen .tenant-pos-medicines.list .pos-product-bottom {
+  grid-column: 3;
+  flex-wrap: nowrap;
+}
+.pos-catalog-filters input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--brand); }
