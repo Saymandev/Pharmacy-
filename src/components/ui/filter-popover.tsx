@@ -15,11 +15,15 @@ function FloatingFilters({ children, className = "", id, onClose,anchorRef,width
     const element = panel.current;
     if (!element) return;
     const trigger = anchorRef?.current??element.parentElement?.querySelector<HTMLButtonElement>('button.data-filter-button[aria-expanded="true"],button.data-filter-button');
-    const anchor = trigger?.getBoundingClientRect() ?? element.parentElement!.getBoundingClientRect();
     Object.assign(element.style,{width:`${Math.min(desiredWidth,window.innerWidth-24)}px`,bottom:'auto',maxHeight:'none'});
     element.showPopover();
-    const position=floatingPosition(anchor,{width:window.innerWidth,height:window.innerHeight},{width:desiredWidth,height:element.scrollHeight});
-    Object.assign(element.style,{left:`${position.left}px`,top:`${position.top}px`,maxHeight:`${position.maxHeight}px`});
+    function place() {
+      if (!element) return;
+      const anchor = trigger?.getBoundingClientRect() ?? element.parentElement!.getBoundingClientRect();
+      const position = floatingPosition(anchor, {width:window.innerWidth,height:window.innerHeight}, {width:desiredWidth,height:element.scrollHeight});
+      Object.assign(element.style,{left:`${position.left}px`,top:`${position.top}px`,maxHeight:`${position.maxHeight}px`});
+    }
+    place();
     element.querySelector<HTMLElement>('select:not(:disabled),input:not(:disabled),button[type="submit"]')?.focus({preventScroll:true});
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !element!.contains(event.target) && !trigger?.contains(event.target)) latest.current();
@@ -29,14 +33,13 @@ function FloatingFilters({ children, className = "", id, onClose,anchorRef,width
       event.preventDefault(); event.stopPropagation(); latest.current(); trigger?.focus();
     }
     function resize() { latest.current(); }
-    function scrollAway(event: Event) { if (event.target instanceof Node && !element!.contains(event.target)) latest.current(); }
+    function scroll(event: Event) { if (event.target instanceof Node && !element!.contains(event.target)) place(); }
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", key, true);
     window.addEventListener("resize", resize);
     window.visualViewport?.addEventListener("resize", resize);
-    document.addEventListener("scroll", scrollAway, true);
-    document.addEventListener("wheel", scrollAway, { capture: true, passive: true });
-    return () => { element.hidePopover(); document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", key, true); window.removeEventListener("resize", resize); window.visualViewport?.removeEventListener("resize", resize); document.removeEventListener("scroll", scrollAway, true); document.removeEventListener("wheel", scrollAway, true); };
+    document.addEventListener("scroll", scroll, true);
+    return () => { element.hidePopover(); document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", key, true); window.removeEventListener("resize", resize); window.visualViewport?.removeEventListener("resize", resize); document.removeEventListener("scroll", scroll, true); };
   }, [anchorRef,desiredWidth]);
   return <div ref={panel} id={id} popover="manual" className={`floating-filter ${className}`} role={role} aria-label={label??t("Filters")}><div className="floating-filter-heading"><strong><Filter size={16}/>{t("Filters")}</strong><button type="button" aria-label={t("Close filters")} onClick={onClose}><X size={17}/></button></div>{children}</div>;
 }
