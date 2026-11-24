@@ -126,6 +126,14 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.tenant-pos-search .pos-search-field input {
+  border: 0;
+  background: transparent;
 }
 .tenant-pos-search .tenant-pos-view-switch {
   display: inline-flex;
@@ -150,6 +158,28 @@
 .tenant-pos-search .pos-filter-toggle[aria-expanded="true"] {
   border-color: var(--brand);
   color: var(--brand-dark);
+}
+
+/* The dark palette uses a light accent; white-on-accent made POS actions unreadable. */
+.tenant-pos-screen { --pos-on-brand: #fff; }
+html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
+.tenant-pos-screen .tenant-pos-cart footer button,
+.tenant-pos-screen .tenant-pos-bottom > button:last-child,
+.tenant-pos-screen .tenant-pos-checkout footer button,
+.tenant-pos-screen .tenant-pos-view-switch button[aria-pressed="true"],
+.tenant-pos-screen .pos-product-card .pos-add-icon,
+.tenant-pos-screen .pos-catalog-filters button {
+  color: var(--pos-on-brand);
+}
+/* Only the outer search field gets the focus indication, not both nested borders. */
+.tenant-pos-screen .pos-search-field:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.tenant-pos-screen .pos-search-field input:focus,
+.tenant-pos-screen .pos-search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .tenant-pos-screen .tenant-pos-medicines .pos-product-card {
