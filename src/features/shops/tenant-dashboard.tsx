@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useState} from 'react';
-import {ArrowRight,AlertTriangle,ArrowDownLeft,ArrowUpRight,Boxes,CalendarDays,Clock3,MapPin,PackageCheck,Pill,RefreshCw,ShoppingBag,Wallet} from 'lucide-react';
+import {ArrowRight,AlertTriangle,ArrowDownLeft,ArrowUpRight,Boxes,CalendarDays,Clock3,PackageCheck,Pill,RefreshCw,ShoppingBag,Wallet} from 'lucide-react';
 import {useAuth} from '@/components/providers/auth-provider';
 import {DataSkeleton,SkeletonBar} from '@/components/ui/skeleton';
 import {useLanguage} from '@/lib/i18n/language-provider';
@@ -99,7 +99,7 @@ export function TenantDashboard({context,branch,onNavigate}:{context:WorkspaceBo
  ];
  return <section className="overview-page tenant-dashboard" aria-label={t('Shop dashboard')}>
   <div className="page-heading-row dashboard-welcome"><div><p className="eyebrow">{t('PHARMACY OVERVIEW')}</p><h1>{greeting}, {firstName}</h1><p className="page-subtitle">{t('Here’s what’s happening at your pharmacy today.')}</p></div>
-   <div className="overview-context"><div className="date-chip"><MapPin size={16}/><span>{branch.name}</span></div><div className="date-chip"><CalendarDays size={16}/><span>{dateLabel(now,locale)}</span></div><button type="button" className="date-chip tenant-overview-refresh" aria-label={t('Refresh')} disabled={loading} onClick={()=>setReload(value=>value+1)}><RefreshCw size={16}/></button></div>
+   <div className="overview-context"><div className="date-chip"><CalendarDays size={16}/><span>{dateLabel(now,locale)}</span></div><button type="button" className="date-chip tenant-overview-refresh" aria-label={t('Refresh')} disabled={loading} onClick={()=>setReload(value=>value+1)}><RefreshCw size={16}/></button></div>
   </div>
   {!canReport&&<div className="notice-card"><AlertTriangle size={18}/><p>{t('Reports are not available for your current permissions or shop subscription.')}</p></div>}
   {snapshot.reportError&&<div className="notice-card notice-error" role="alert"><AlertTriangle size={18}/><p>{t(snapshot.reportError)}</p><button className="text-button" type="button" onClick={()=>setReload(value=>value+1)}><RefreshCw size={14}/>{t('Try again')}</button></div>}

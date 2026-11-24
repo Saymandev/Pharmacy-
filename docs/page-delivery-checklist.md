@@ -122,10 +122,22 @@ with local API/database and browser evidence, a production build, checklist
 status and tested pushes as needed. Track hosted UAT separately.
 
 
+Shop page acceptance checks:
+
+- Finish missing workflows and supporting APIs, including theme and language
+  behavior. Check English and Banglish labels, validation, warnings and empty,
+  loading, error and permission states in both light and dark themes.
+- Use a compact, responsive layout with a clear primary action and grouped
+  secondary actions. Check inputs for labels, keyboard focus, sizing and
+  validation feedback across desktop and mobile.
+- Keep dialogs inside the viewport with reachable controls and internal scrolling
+  where needed. Anchor filter popups to their trigger, keep them inside the
+  viewport and verify outside-click, Escape, close control and nested selects.
+
 | Order | Page/workspace | Included workflows | Status |
 | --- | --- | --- | --- |
-| 1 | Dashboard & navigation | Same design standard, verified branch context, useful quick actions, accurate metrics/chart; branch changes only in Settings and valid initial-selection recovery | Planned; current styling is partial |
-| 2 | POS | Compact screen with medicine results in a card-style list, showing name, stock, price and Add. Use a distinct card background in both themes and keep enough rows visible on laptops. Place Filters beside search, with the popup anchored to its trigger, within the viewport, and dismissible outside or with Escape. Audit filter API support, keyboard search, cart/batch/quantity, checkout/payment/discount/VAT, calculator, hold/resume and receipts. | Planned; existing functionality to audit |
+| 1 | Dashboard & navigation | Same design standard, verified branch context, useful quick actions, accurate metrics/chart; working branch display and changes only in Settings, with valid initial-selection recovery; top bar retains shop switcher and Profile with one Theme and Language control each in Profile | Planned; current styling is partial |
+| 2 | POS | Keep Card grid and compact List view without table headers. Show name, stock, price and Add, with distinct item backgrounds in both themes. Fit the full browser viewport with Cart, Checkout and Exit visible and no outer horizontal overflow. Explain cart discard in a focused confirmation with clear keep/discard actions. Place anchored Filters beside search. Audit keyboard search, cart/batch/quantity, checkout/payment/discount/VAT, hold/resume, receipts and duplicate-safe retry. | Planned; existing functionality to audit |
 | 3 | Medicine catalog & masters | Search/filter/actions, add/edit/import and catalog-setting forms | Planned |
 | 4 | Inventory & stock history | Branch stock, batch adjustments, transfer/history/filter and related forms | Planned |
 | 5 | Purchases & suppliers | Purchase/receive/pay, returns/refunds, supplier search/profile/forms and history | Planned |
