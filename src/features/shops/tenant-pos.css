@@ -356,3 +356,24 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
   .tenant-pos-checkout fieldset { grid-template-columns: 1fr; }
   .tenant-pos-checkout .pos-checkout-payment-panel { grid-row: 1; }
 }
+
+.tenant-pos-header-actions .pos-auto-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+.tenant-pos-screen .pos-auto-print input { width: 16px; min-height: 16px; accent-color: var(--brand); }
+.tenant-pos-receipt .pos-receipt-brand { text-align: center; }
+.tenant-pos-receipt article > img { display: block; object-fit: contain; margin-inline: auto; }
+.tenant-pos-receipt .pos-receipt-meta {
+  border-block: 1px dashed #909090;
+  margin-block: 12px;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+.tenant-pos-receipt .pos-receipt-meta p { margin-block: 4px; }
+.tenant-pos-receipt .pos-receipt-column-labels { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px; }
+.tenant-pos-receipt .pos-receipt-grand { border-block: 1px dashed #909090; padding-block: 8px; font-size: 17px; font-weight: 800; }
+.tenant-pos-receipt .pos-receipt-note { border-top: 1px dashed #909090; margin-top: 12px; padding-top: 8px; text-align: center; }

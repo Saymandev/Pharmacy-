@@ -1,5 +1,6 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  'Auto-print receipt': 'রিসিট অটো প্রিন্ট',
   'Shop profile': 'দোকানের প্রোফাইল',
   'Upload shop logo': 'দোকানের লোগো আপলোড',
   'Save shop profile': 'দোকানের প্রোফাইল সেভ করুন',

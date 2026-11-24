@@ -36,6 +36,17 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
  const [addingCustomer,setAddingCustomer]=useState(false);
  const customerDialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(addingCustomer)customerDialog.current?.showModal();},[addingCustomer]);
+ const autoPrintKey=`pharmacy.pos.autoPrint.${context.tenant.id}.${context.userId}`;
+ const [autoPrint,setAutoPrint]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  queueMicrotask(()=>{if(active){try{setAutoPrint(localStorage.getItem(autoPrintKey)==='1');}catch{setAutoPrint(false);}}});
+  return()=>{active=false;};
+ },[autoPrintKey]);
+ function changeAutoPrint(enabled:boolean){
+  setAutoPrint(enabled);
+  try{localStorage.setItem(autoPrintKey,enabled?'1':'0');}catch{/* The toggle still applies to this sale. */}
+ }
  const [savedDraft,setSavedDraft]=useState<{invoiceNumber:string}|null>(null);
  const [customer,setCustomer]=useState<PosCustomer|null>(null),[customerBusy,setCustomerBusy]=useState(false),[paymentAmount,setPaymentAmount]=useState(''),[advance,setAdvance]=useState('0'),[receiptCustomerName,setReceiptCustomerName]=useState(''),[receiptAdvance,setReceiptAdvance]=useState(0);
  const selectCustomer=useCallback((value:PosCustomer|null)=>{setCustomer(value);setPaymentAmount('');setAdvance('0');},[]);
@@ -149,6 +160,7 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong></div><small>F2 {t('Search')} · F8 {t('Cart')} · F4 {t('Checkout')}</small>{!checkout&&!receipt&&!savedDraft&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={openScanner}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button>
    <button type="button" disabled={locked||!lines.length} onClick={holdCart}><Pause size={16}/>{t('Hold cart')}</button>
    <button type="button" disabled={locked} aria-expanded={showHeld} onClick={()=>setShowHeld(value=>!value)}>{t('Held carts')} ({heldCarts.length})</button>
+   <label className="pos-auto-print"><input type="checkbox" checked={autoPrint} onChange={event=>changeAutoPrint(event.target.checked)}/>{t('Auto-print receipt')}</label>
   </div>}{!embedded&&<button disabled={locked} onClick={exit}>{t('Exit POS')}</button>}</header>
   {showHeld&&<section className="pos-held-carts" aria-label={t('Held carts')}>
    <p>{t('Held carts stay in this tab until you leave or refresh. They do not reserve stock.')}</p>
@@ -161,7 +173,7 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   {error&&<div className="tenant-pos-error" role="alert">{t(error)}</div>}
   {uncertain&&<div className="tenant-pos-error" role="alert"><p>{t('Sale result is unknown. Retry the same request before continuing.')}</p><button disabled={saving} onClick={()=>void(pending.current?.body.status==='pending'?saveDraft():complete())}>{t('Retry same request')}</button></div>}
   {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
-  {!savedDraft&&(receipt?<CommittedReceipt receipt={receipt} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><div><h2>{t('Review & pay')}</h2><p>{customer?.name??t('Walk-in Customer')} · {lines.reduce((n,l)=>n+l.quantity,0)} {t('units')}</p></div><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);}}>{t('Back to cart')}</button></header><fieldset disabled={locked}>
+  {!savedDraft&&(receipt?<CommittedReceipt key={receipt.invoiceNumber} receipt={receipt} autoPrint={autoPrint} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><div><h2>{t('Review & pay')}</h2><p>{customer?.name??t('Walk-in Customer')} · {lines.reduce((n,l)=>n+l.quantity,0)} {t('units')}</p></div><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);}}>{t('Back to cart')}</button></header><fieldset disabled={locked}>
    <div className="pos-checkout-review"><div className="pos-checkout-customer"><div className="pos-customer-heading"><h3>{t('Customer')}</h3>{context.permissions.includes('customer:create')&&context.permissions.includes('customer:read')&&<button type="button" onClick={()=>setAddingCustomer(true)}><Plus size={16}/>{t('Add customer')}</button>}</div>{context.permissions.includes('customer:read')?<PosCustomerPicker tenantId={context.tenant.id} value={customer} disabled={locked} onChange={selectCustomer} onBusyChange={setCustomerBusy}/>:<p>{t('Customer read access is required.')} · {t('Walk-in Customer')}</p>}</div>
    <section><h3>{t('Order summary')}</h3><ul>{lines.map(l=><li key={l.stock.id}><span>{l.medicine.name} × {l.quantity}</span><strong>{money(Number(l.medicine.salePrice)*l.quantity)}</strong></li>)}</ul><div className="tenant-pos-fields"><label>{t('Discount amount')}<input type="number" min="0" step="0.01" required value={discount} onChange={e=>setDiscount(e.target.value)}/></label><label>{t('VAT (%)')}<input type="number" min="0" max="100" step="0.01" required value={vat} onChange={e=>setVat(e.target.value)}/></label></div><dl><div><dt>{t('Subtotal')}</dt><dd>{money(totals?.subtotal??0)}</dd></div><div><dt>{t('VAT')}</dt><dd>{money(totals?.tax??0)}</dd></div><div><dt>{t('Total payable')}</dt><dd>{money(totals?.total??0)}</dd></div></dl><button type="button" onClick={()=>setCalculator(true)}>{t('Calculator')}</button></section></div>
    <section className="pos-checkout-payment-panel"><h3>{t('Payment')}</h3><p>{t(customer?'Enter the amount collected now. Enter zero for a fully due sale.':'Walk-in sales require full payment. No change or advance is recorded.')}</p>{!permissions&&<p role="alert">{t(!context.permissions.includes('account:read')?'Payment account read access is required for checkout.':'Cash register read access is required for cash checkout.')}</p>}
@@ -239,16 +251,71 @@ function DiscardCartDialog({items,held,onKeep,onDiscard}:{items:number;held:numb
  </dialog>;
 }
 type ReceiptView=Pick<PosReceipt,'invoiceNumber'|'createdAt'|'paymentStatus'|'totalPrice'|'discountAmount'|'taxAmount'|'netPrice'|'paidAmount'|'dueAmount'>&{status?:string;saleItems:(PosReceipt['saleItems'][number]&{discountAmount?:number|string})[];returnTotal?:number|string;returnDueReduction?:number|string};
-export function CommittedReceipt({receipt,branch,tenantName,customerName,advance,onNew,actionLabel='New sale'}:{receipt:ReceiptView;branch:WorkspaceBranch;tenantName:string;customerName:string;advance:number;onNew:()=>void;actionLabel?:string}){
- const {t}=useLanguage(),content=useRef<HTMLElement>(null);
- function print(){const frame=document.createElement('iframe');frame.style.cssText='position:fixed;width:0;height:0;border:0';document.body.append(frame);const doc=frame.contentDocument;if(!doc){frame.remove();return;}doc.title=receipt.invoiceNumber;const style=doc.createElement('style');style.textContent='body{font:12px Arial;color:#000;padding:8mm;max-width:80mm;margin:auto;overflow-wrap:anywhere}h2{font-size:18px}li,dl>div{display:flex;justify-content:space-between;gap:12px;margin:10px 0}ul,dl{padding:0}dd{margin:0}button{display:none}.pos-due-stamp{color:#b42318;border:2px dashed #b42318;padding:10px;text-align:center;font-size:24px;font-weight:900;letter-spacing:3px;margin:20px 0}.pos-receipt-due{color:#b42318;font-size:18px;font-weight:900}[data-template=compact]{font-size:11px}[data-template=compact] li,[data-template=compact] dl>div{margin:5px 0}[data-template=compact] p{margin:5px 0}small{display:block}@page{margin:4mm}';doc.head.append(style);if(content.current)doc.body.append(content.current.cloneNode(true));setTimeout(()=>{frame.contentWindow?.focus();frame.contentWindow?.print();setTimeout(()=>frame.remove(),1000);},100);}
+export function CommittedReceipt({receipt,branch,tenantName,customerName,advance,onNew,actionLabel='New sale',autoPrint=false}:{receipt:ReceiptView;branch:WorkspaceBranch;tenantName:string;customerName:string;advance:number;onNew:()=>void;actionLabel?:string;autoPrint?:boolean}){
+ const {t,language}=useLanguage(),content=useRef<HTMLElement>(null);
+ const printFrame=useRef<HTMLIFrameElement|null>(null),autoPrinted=useRef(false);
+ const print=useCallback(()=>{
+  if(!content.current||printFrame.current)return;
+  const frame=document.createElement('iframe');
+  frame.title='Receipt print document';
+  frame.style.cssText='position:fixed;width:0;height:0;border:0';
+  document.body.append(frame);
+  const doc=frame.contentDocument,win=frame.contentWindow;
+  if(!doc||!win){frame.remove();return;}
+  printFrame.current=frame;
+  const remove=()=>{frame.remove();if(printFrame.current===frame)printFrame.current=null;};
+  doc.title=receipt.invoiceNumber;
+  doc.documentElement.lang=language;
+  const style=doc.createElement('style');
+  style.textContent=receiptPrintStyles;
+  doc.head.append(style);
+  doc.body.append(content.current.cloneNode(true));
+  win.addEventListener('afterprint',remove,{once:true});
+  const images=Array.from(doc.images);
+  void Promise.allSettled(images.map(image=>image.decode())).then(()=>{
+   if(!frame.isConnected)return;
+   win.focus();win.print();
+   setTimeout(remove,30000);
+  }).catch(remove);
+ },[receipt.invoiceNumber,language]);
  const due=Number(receipt.dueAmount)>0;
  const raw=receipt as ReceiptView&{id?:string;tenantId?:string;receiptSnapshot?:unknown};
  const snapshot=receiptSnapshot(raw.receiptSnapshot,raw.tenantId??'',branch.id);
  const [logoReady,setLogoReady]=useState(false);
- return <main className="tenant-pos-receipt"><article ref={content} data-due={due} data-template={snapshot?.template??'standard'}>{snapshot?.logo&&raw.id&&raw.tenantId&&<ReceiptLogo key={raw.id} tenantId={raw.tenantId} saleId={raw.id} onReady={()=>setLogoReady(true)}/>}<h2>{snapshot?.name??tenantName}</h2><p>{snapshot?.branchName??branch.name}</p>{snapshot?.address&&<p>{snapshot.address}</p>}{snapshot?.phone&&<p>{snapshot.phone}</p>}{snapshot?.footer&&<p>{snapshot.footer}</p>}<strong>{receipt.invoiceNumber}</strong><p>{new Date(receipt.createdAt).toLocaleString()}</p><p>{customerName} · {t(receipt.paymentStatus==='paid'?'Paid':receipt.paymentStatus==='partial'?'Partial payment':'Unpaid')}</p>
+ const ready=!snapshot?.logo||logoReady;
+ useEffect(()=>{
+  if(!autoPrint||!ready||autoPrinted.current)return;
+  autoPrinted.current=true;
+  print();
+ },[autoPrint,ready,print]);
+ return <main className="tenant-pos-receipt"><article ref={content} data-due={due} data-template={snapshot?.template??'standard'}>{snapshot?.logo&&raw.id&&raw.tenantId&&<ReceiptLogo key={raw.id} tenantId={raw.tenantId} saleId={raw.id} onReady={()=>setLogoReady(true)}/>}<header className="pos-receipt-brand"><h2>{snapshot?.name??tenantName}</h2><p>{snapshot?.branchName??branch.name}</p>{snapshot?.address&&<p>{snapshot.address}</p>}{snapshot?.phone&&<p>{snapshot.phone}</p>}</header><section className="pos-receipt-meta"><strong>{receipt.invoiceNumber}</strong><p>{new Date(receipt.createdAt).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka'})}</p><p>{customerName} · {t(receipt.paymentStatus==='paid'?'Paid':receipt.paymentStatus==='partial'?'Partial payment':'Unpaid')}</p></section>
   {receipt.status==='returned'&&<p><strong>{t('Returned invoice')}</strong></p>}{due&&<div className="pos-due-stamp">{t('DUE')}</div>}
+  <div className="pos-receipt-column-labels"><span>{t('Item')}</span><span>{t('Amount')}</span></div>
   <ul>{receipt.saleItems.map(l=><li key={l.id}><span>{l.itemName}<small>{l.quantity} {l.unit} × {money(l.price)}</small>{Number(l.discountAmount)>0&&<small>{t('Line discount')}: {money(l.discountAmount!)}</small>}</span><strong>{money(l.totalPrice)}</strong></li>)}</ul>
-  <dl>{[['Subtotal',receipt.totalPrice],['Discount',receipt.discountAmount],['VAT',receipt.taxAmount],['Total',receipt.netPrice],[advance>0?'Paid incl. advance':'Paid',receipt.paidAmount],...(advance>0?[['Advance applied',advance] as const]:[]),...(Number(receipt.returnTotal)>0?[['Returns total',receipt.returnTotal!] as const]:[]),...(Number(receipt.returnDueReduction)>0?[['Due reduced by returns',receipt.returnDueReduction!] as const]:[])].map(([label,value])=><div key={label}><dt>{t(String(label))}</dt><dd>{money(value)}</dd></div>)}{due&&<div className="pos-receipt-due"><dt>{t('Outstanding due')}</dt><dd>{money(receipt.dueAmount)}</dd></div>}</dl>
- </article><div><button disabled={!!snapshot?.logo&&!logoReady} onClick={print}>{t('Print receipt')}</button><button onClick={onNew}>{t(actionLabel)}</button></div></main>;
+  <dl>{[['Subtotal',receipt.totalPrice],['Discount',receipt.discountAmount],['VAT',receipt.taxAmount],['Total',receipt.netPrice],[advance>0?'Paid incl. advance':'Paid',receipt.paidAmount],...(advance>0?[['Advance applied',advance] as const]:[]),...(Number(receipt.returnTotal)>0?[['Returns total',receipt.returnTotal!] as const]:[]),...(Number(receipt.returnDueReduction)>0?[['Due reduced by returns',receipt.returnDueReduction!] as const]:[])].map(([label,value])=><div key={label} className={label==='Total'?'pos-receipt-grand':undefined}><dt>{t(String(label))}</dt><dd>{money(value)}</dd></div>)}{due&&<div className="pos-receipt-due"><dt>{t('Outstanding due')}</dt><dd>{money(receipt.dueAmount)}</dd></div>}</dl>
+ {snapshot?.footer&&<footer className="pos-receipt-note">{snapshot.footer}</footer>}
+ </article><div><button disabled={!ready} onClick={print}>{t('Print receipt')}</button><button onClick={onNew}>{t(actionLabel)}</button></div></main>;
 }
+
+const receiptPrintStyles=`
+ @page { size: portrait; margin: 3mm; }
+ * { box-sizing: border-box; }
+ body { width: 72mm; max-width: 100%; margin: 0 auto; color: #111; font: 10pt/1.35 system-ui, sans-serif; overflow-wrap: anywhere; }
+ article > img { display: block; object-fit: contain; max-block-size: 18mm; margin: 0 auto 2mm; }
+ h2 { font-size: 15pt; margin: 0 0 1mm; }
+ p { margin: .6mm 0; }
+ .pos-receipt-brand { text-align: center; }
+ .pos-receipt-meta { margin: 2mm 0; padding: 2mm 0; border-top: 1px dashed; border-bottom: 1px dashed; font-size: 9pt; }
+ .pos-receipt-column-labels, li, dl > div { display: flex; justify-content: space-between; gap: 3mm; break-inside: avoid; }
+ .pos-receipt-column-labels, .pos-receipt-grand { font-weight: 800; }
+ ul, dl, dd { padding: 0; margin: 0; }
+ li, dl > div { margin: 1.2mm 0; }
+ li > strong, dd { white-space: nowrap; }
+ small { display: block; font-size: 8pt; }
+ dl { margin-top: 2mm; padding-top: 1mm; border-top: 1px dashed; }
+ .pos-receipt-grand, .pos-receipt-due { font-size: 12pt; font-weight: 800; }
+ .pos-due-stamp { text-align: center; border: 2px solid; margin: 2mm 0; padding: 1mm; font-weight: 800; }
+ .pos-receipt-note { text-align: center; border-top: 1px dashed; margin-top: 2mm; padding-top: 2mm; }
+ [data-template=compact] li, [data-template=compact] dl > div { margin-block: .7mm; }
+ button { display: none; }
+`;

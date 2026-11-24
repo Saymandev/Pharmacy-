@@ -585,6 +585,22 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   }
   if(posMode){
    await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'}),search=pos.getByRole('textbox',{name:'Search POS medicines'});
+   await pos.getByRole('checkbox',{name:'Auto-print receipt'}).check();
+   await page.evaluate(()=>{
+    window.receiptPrints=[];
+    const append=document.body.append.bind(document.body);
+    document.body.append=(...nodes)=>{
+     append(...nodes);
+     for(const node of nodes){
+      if(!(node instanceof HTMLIFrameElement)||node.title!=='Receipt print document')continue;
+      const frameWindow=node.contentWindow;
+      frameWindow.print=()=>{
+       window.receiptPrints.push(node.contentDocument.body.innerText);
+       frameWindow.dispatchEvent(new Event('afterprint'));
+      };
+     }
+    };
+   });
    const filters=pos.getByRole('button',{name:'Filters',exact:true});
    await filters.click();
    const filterPanel=pos.getByRole('region',{name:'Filters',exact:true});
@@ -651,6 +667,12 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await pos.getByRole('button',{name:'Calculator',exact:true}).click();await page.getByRole('dialog',{name:'Calculator',exact:true}).getByRole('button',{name:'Close calculator'}).click();
    await pos.getByRole('button',{name:'Complete sale',exact:true}).click();await pos.getByRole('alert').getByText('Insufficient unreserved stock',{exact:true}).waitFor();assert.equal(posWrites,0);await pos.getByRole('button',{name:'Complete sale',exact:true}).click();await pos.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(posWrites,1);assert.equal(await pos.getByRole('button',{name:'Exit POS'}).isDisabled(),true);
    foreignPosReply=true;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('alert').getByText('Sale response could not be verified.',{exact:true}).waitFor();assert.equal(await pos.getByRole('button',{name:'New sale'}).count(),0);foreignPosReply=false;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('button',{name:'New sale',exact:true}).waitFor();assert.equal(posWrites,1);assert.equal(stockQuantityA,3);assert.equal(await pos.getByText('SHOULD-NOT-BE-ON-RECEIPT').count(),0);await pos.getByText('BDT 30.45',{exact:true}).first().waitFor();
+   await page.waitForFunction(()=>window.receiptPrints.length===1);
+   const printed=await page.evaluate(()=>window.receiptPrints[0]);
+   assert.match(printed,/Main medicine/);
+   assert.match(printed,/BDT 30\.45/);
+   await pos.getByRole('button',{name:'Print receipt',exact:true}).click();
+   await page.waitForFunction(()=>window.receiptPrints.length===2);
    const writes=upstream.filter(x=>x.path==='/api/v1/sales');assert.equal(writes.length,4);assert.notEqual(writes[0].key,writes[1].key);assert.equal(writes[1].key,writes[2].key);assert.deepEqual(writes[1].body,writes[3].body);assert.ok(writes.every(x=>x.tenant==='a'&&x.authorization==='Bearer fixture-http-only'));
    await page.setViewportSize({width:390,height:844});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-pos-receipt-mobile.png')});await pos.getByRole('button',{name:'New sale',exact:true}).click();await pos.getByRole('button',{name:'Exit POS',exact:true}).click();await page.getByRole('button',{name:'Profile',exact:true}).click();await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.keyboard.press('Escape');await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();await pos.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).waitFor();await page.screenshot({path:path.resolve('../outputs/tenant-pos-dark-mobile.png')});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));assert.deepEqual(errors,[]);
    console.log('PASS tenant POS actual Next BFF: backend barcode search, keyboard cart/quantity, list mode, focus preservation, register/account checkout, calculator, discount/VAT, stock conflict, ambiguous retry once, foreign receipt rejection, print receipt content, mobile light/dark.');return;
