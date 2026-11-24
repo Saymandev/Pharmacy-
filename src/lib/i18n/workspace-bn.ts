@@ -59,6 +59,7 @@ export const workspaceBangla: Record<string, string> = {
   "Switch shop": "শপ পরিবর্তন করুন",
   "WORKSPACE OVERVIEW": "ওয়ার্কস্পেস ওভারভিউ",
   "Quick actions": "দ্রুত কাজ",
+  "Active filters": "সক্রিয় ফিল্টার",
   "Menu": "মেনু",
   "Go to": "যান",
   "Change branch": "শাখা পরিবর্তন করুন",

@@ -445,3 +445,33 @@
   background: var(--brand-wash);
   color: var(--brand-dark);
 }
+
+.tenant-catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tenant-catalog-actions:empty { display: none; }
+.tenant-catalog .tenant-catalog-actions > button { margin: 0; }
+.tenant-catalog .tenant-catalog-actions > button[data-primary],
+.tenant-catalog .tenant-catalog-search > button[data-active] {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+  color: var(--ink);
+}
+.tenant-filter-count {
+  min-width: 1.45em;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  text-align: center;
+}
+.tenant-legacy-shell .tenant-catalog .tenant-catalog-search > label:focus-within {
+  border-color: var(--brand);
+  outline: 1px solid var(--brand);
+}
+.tenant-legacy-shell .tenant-catalog .tenant-catalog-search > label > input:focus {
+  outline: none;
+}
