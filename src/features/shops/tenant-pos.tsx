@@ -9,7 +9,7 @@ import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {barcodeError,barcodeValue,exactBarcodeMatch} from '@/features/pos/barcode-policy';
 import {PosCalculator} from '@/features/pos/pos-calculator';
-import {Barcode,Calculator,Filter,LayoutGrid,List,Package,Pause,Plus,Search,ShoppingBag} from 'lucide-react';
+import {AlertTriangle,Barcode,Calculator,Filter,LayoutGrid,List,Package,Pause,Plus,Search,ShoppingBag} from 'lucide-react';
 import {type ShopContext} from './shop-contract';
 import {type WorkspaceBranch} from './workspace-contract';
 import {createWorkspaceClient,WorkspaceError} from './workspace-client';
@@ -170,8 +170,14 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
    </div>)}
   </section>}
   {confirmExit&&<DiscardCartDialog items={lines.length} held={heldCarts.length} onKeep={()=>setConfirmExit(false)} onDiscard={()=>{if(!guard.current&&!locked)onClose();}}/>}
-  {error&&<div className="tenant-pos-error" role="alert">{t(error)}</div>}
-  {uncertain&&<div className="tenant-pos-error" role="alert"><p>{t('Sale result is unknown. Retry the same request before continuing.')}</p><button disabled={saving} onClick={()=>void(pending.current?.body.status==='pending'?saveDraft():complete())}>{t('Retry same request')}</button></div>}
+  {(error||uncertain)&&<div className="tenant-pos-error" role="alert">
+   <AlertTriangle size={19} aria-hidden="true"/>
+   <div className="tenant-pos-error-copy">
+    {uncertain&&<strong>{t('Sale result is unknown. Retry the same request before continuing.')}</strong>}
+    {error&&<p>{t(error)}</p>}
+   </div>
+   {uncertain&&<button type="button" disabled={saving} onClick={()=>void(pending.current?.body.status==='pending'?saveDraft():complete())}>{t('Retry same request')}</button>}
+  </div>}
   {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
   {!savedDraft&&(receipt?<CommittedReceipt key={receipt.invoiceNumber} receipt={receipt} autoPrint={autoPrint} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><div><h2>{t('Review & pay')}</h2><p>{customer?.name??t('Walk-in Customer')} · {lines.reduce((n,l)=>n+l.quantity,0)} {t('units')}</p></div><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);}}>{t('Back to cart')}</button></header><fieldset disabled={locked}>
    <div className="pos-checkout-review"><div className="pos-checkout-customer"><div className="pos-customer-heading"><h3>{t('Customer')}</h3>{context.permissions.includes('customer:create')&&context.permissions.includes('customer:read')&&<button type="button" onClick={()=>setAddingCustomer(true)}><Plus size={16}/>{t('Add customer')}</button>}</div>{context.permissions.includes('customer:read')?<PosCustomerPicker tenantId={context.tenant.id} value={customer} disabled={locked} onChange={selectCustomer} onBusyChange={setCustomerBusy}/>:<p>{t('Customer read access is required.')} · {t('Walk-in Customer')}</p>}</div>
