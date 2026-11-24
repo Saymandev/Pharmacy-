@@ -17,3 +17,14 @@ export function validFinancePostingResult(value:unknown,tenantId:string,kind:'in
  const tx:unknown=value.transactions[0];
  return isRecord(tx)&&tx.txnType===kind&&tx.flowType===(kind==='income'?'in':'out')&&tx.paymentMethod===body.paymentMethod&&Number(tx.amount)===body.amount;
 }
+
+export const financeAccountTypes=['cash','bank','mfs','asset','liability','equity','income','expense'] as const;
+export type FinanceAccountProfile={name:string;type:string;description:string|null;isActive:boolean;openingBalance?:number};
+export function validFinanceAccountProfile(value:unknown,creating:boolean):value is FinanceAccountProfile{
+ if(!isRecord(value)||Object.keys(value).some(key=>!['name','type','description','isActive',...(creating?['openingBalance']:[])].includes(key)))return false;
+ const amount=value.openingBalance;
+ return typeof value.name==='string'&&value.name.trim().length>0&&value.name.length<=150
+  &&financeAccountTypes.some(type=>type===value.type)&&typeof value.isActive==='boolean'
+  &&(value.description===null||typeof value.description==='string'&&value.description.length<=2000)
+  &&(!creating||typeof amount==='number'&&Number.isFinite(amount)&&amount>=0&&amount<=99999999.99&&/^\d+(\.\d{1,2})?$/.test(String(amount)));
+}
