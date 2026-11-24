@@ -2,7 +2,7 @@
 .tenant-pos-screen:not([open]){display:none}.tenant-pos-screen::backdrop{background:#00160fee}.tenant-pos-screen>header{min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface)}.tenant-pos-screen>header>div{display:flex;gap:14px;align-items:center;flex:1;min-width:0}.tenant-pos-screen>header span{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tenant-pos-screen button{min-height:36px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}.tenant-pos-screen button:disabled{opacity:.45;cursor:default}.tenant-pos-screen button:focus-visible,.tenant-pos-screen input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .tenant-pos-search{display:flex;gap:8px;padding:10px 16px}.tenant-pos-search input{flex:1;min-width:0}.tenant-pos-screen input,.tenant-pos-screen textarea{min-height:38px;width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink);font:inherit}.tenant-pos-screen textarea{min-height:65px;resize:vertical}.tenant-pos-screen .app-select{min-width:0}.tenant-pos-catalog{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 16px 10px}.tenant-pos-catalog.with-cart{grid-template-columns:minmax(0,1fr) 340px}.tenant-pos-products{min-height:0;overflow:auto}.tenant-pos-medicines.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}.tenant-pos-medicines button{background:var(--pos-tone);text-align:left;display:grid;gap:8px;padding:14px;min-height:130px;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}.tenant-pos-medicines button>span{font-size:12px;color:var(--ink-soft)}.tenant-pos-medicines.list{display:grid;gap:6px}.tenant-pos-medicines.list button{min-height:50px;grid-template-columns:2fr 1fr 1fr auto;align-items:center;padding:10px 14px}.tenant-pos-screen nav{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 0}
 .tenant-pos-cart{display:flex;flex-direction:column;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.tenant-pos-cart header,.tenant-pos-cart article>div,.tenant-pos-cart footer,.tenant-pos-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}.tenant-pos-cart header{padding:10px 12px;border-bottom:1px solid var(--line)}.tenant-pos-cart h2{margin:0;font-size:16px}.tenant-pos-cart-lines{flex:1;min-height:0;overflow:auto}.tenant-pos-cart article{padding:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}.tenant-pos-cart article>div:first-child strong{font-size:13px}.tenant-pos-cart article .ui-select{font-size:12px}.tenant-pos-cart .tenant-pos-quantity{display:grid;grid-template-columns:30px 55px 30px 1fr;gap:5px}.tenant-pos-quantity input{height:32px;min-height:32px;padding:4px;text-align:center}.tenant-pos-quantity button{min-height:32px;padding:4px}.tenant-pos-quantity strong{font-size:13px;text-align:right}.tenant-pos-cart footer{padding:12px;border-top:1px solid var(--line);flex-wrap:wrap}.tenant-pos-cart footer button,.tenant-pos-bottom>button:last-child,.tenant-pos-checkout footer button{background:var(--brand);color:white}.tenant-pos-bottom{min-height:52px;padding:8px 16px;border-top:1px solid var(--line);background:var(--surface)}
-.tenant-pos-checkout{flex:1;min-height:0;overflow:auto;padding:18px}.tenant-pos-checkout form{max-width:1000px;margin:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.tenant-pos-checkout form>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px}.tenant-pos-checkout h2{margin:0;font-size:21px}.tenant-pos-checkout p{font-size:13px;color:var(--ink-soft);line-height:1.5}.tenant-pos-checkout fieldset{border:0;padding:0 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;min-width:0}.tenant-pos-checkout section{min-width:0;display:grid;align-content:start;gap:12px}.tenant-pos-checkout h3{margin:0;font-size:15px}.tenant-pos-checkout label{display:grid;gap:6px;font-size:13px}.tenant-pos-checkout ul,.tenant-pos-receipt ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}.tenant-pos-checkout li,.tenant-pos-checkout dl>div,.tenant-pos-receipt li,.tenant-pos-receipt dl>div{display:flex;justify-content:space-between;gap:12px}.tenant-pos-checkout dd,.tenant-pos-receipt dd{margin:0;font-weight:700}.tenant-pos-checkout dl{display:grid;gap:10px;margin:0}.tenant-pos-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tenant-pos-checkout footer{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:16px;align-items:center;background:var(--surface);border-top:1px solid var(--line);padding:14px 16px}.tenant-pos-checkout footer>strong{font-size:21px}.tenant-pos-account-search{display:flex;gap:8px;align-items:end}.tenant-pos-account-search label{flex:1}.tenant-pos-error,.tenant-pos-exit{padding:12px 16px;background:var(--surface);color:var(--ink);border-bottom:2px solid #b5685a}.tenant-pos-error p{margin:0 0 8px}.tenant-pos-receipt{flex:1;min-height:0;overflow:auto;padding:20px}.tenant-pos-receipt article{max-width:450px;margin:0 auto 16px;padding:24px;background:#fff;color:#111;border-radius:8px;box-shadow:0 3px 24px #0001}.tenant-pos-receipt article h2{font-size:21px}.tenant-pos-receipt article small{display:block;font-size:12px;margin-top:5px}.tenant-pos-receipt article li{border-bottom:1px dashed #bbb;padding:10px 0}.tenant-pos-receipt>div{display:flex;justify-content:center;gap:10px}
+.tenant-pos-checkout{flex:1;min-height:0;overflow:auto;padding:18px}.tenant-pos-checkout form{max-width:1000px;margin:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.tenant-pos-checkout form>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px}.tenant-pos-checkout h2{margin:0;font-size:21px}.tenant-pos-checkout p{font-size:13px;color:var(--ink-soft);line-height:1.5}.tenant-pos-checkout fieldset{border:0;padding:0 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;min-width:0}.tenant-pos-checkout section{min-width:0;display:grid;align-content:start;gap:12px}.tenant-pos-checkout h3{margin:0;font-size:15px}.tenant-pos-checkout label{display:grid;gap:6px;font-size:13px}.tenant-pos-checkout ul,.tenant-pos-receipt ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}.tenant-pos-checkout li,.tenant-pos-checkout dl>div,.tenant-pos-receipt li,.tenant-pos-receipt dl>div{display:flex;justify-content:space-between;gap:12px}.tenant-pos-checkout dd,.tenant-pos-receipt dd{margin:0;font-weight:700}.tenant-pos-checkout dl{display:grid;gap:10px;margin:0}.tenant-pos-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tenant-pos-checkout footer{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:16px;align-items:center;background:var(--surface);border-top:1px solid var(--line);padding:14px 16px}.tenant-pos-checkout footer>strong{font-size:21px}.tenant-pos-account-search{display:flex;gap:8px;align-items:end}.tenant-pos-account-search label{flex:1}.tenant-pos-error{padding:12px 16px;background:var(--surface);color:var(--ink);border-bottom:2px solid #b5685a}.tenant-pos-error p{margin:0 0 8px}.tenant-pos-receipt{flex:1;min-height:0;overflow:auto;padding:20px}.tenant-pos-receipt article{max-width:450px;margin:0 auto 16px;padding:24px;background:#fff;color:#111;border-radius:8px;box-shadow:0 3px 24px #0001}.tenant-pos-receipt article h2{font-size:21px}.tenant-pos-receipt article small{display:block;font-size:12px;margin-top:5px}.tenant-pos-receipt article li{border-bottom:1px dashed #bbb;padding:10px 0}.tenant-pos-receipt>div{display:flex;justify-content:center;gap:10px}
 [data-theme=dark] .tenant-pos-screen{--pos-tone-0:#18392c;--pos-tone-1:#20314c;--pos-tone-2:#3b3220;--pos-tone-3:#352841;--pos-tone-4:#1b363a}
 .tenant-pos-receipt article{overflow-wrap:anywhere}.tenant-pos-screen .tenant-pos-medicines button strong{overflow-wrap:anywhere}
 .tenant-pos-draft-saved{margin:auto;padding:28px;max-width:560px;text-align:center;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:16px}.tenant-pos-draft-saved h2{font-size:24px;font-weight:750;margin-bottom:12px}.tenant-pos-draft-saved p{margin:14px 0;color:var(--ink-soft);line-height:1.6}.tenant-pos-draft-saved>div,.pos-checkout-save-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.tenant-pos-checkout footer small{display:block;font-size:12px;max-width:280px;margin-top:5px}.tenant-pos-screen .tenant-pos-checkout .pos-checkout-save-actions>button[type=button]{background:var(--surface);color:var(--ink);border-color:var(--brand)}
@@ -229,7 +229,7 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
 .tenant-pos-header-actions button { display: inline-flex; align-items: center; gap: 6px; }
 .pos-held-carts { padding: 10px 16px; max-height: 30dvh; overflow: auto; }
 .pos-held-carts > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
-.tenant-pos-scanner, .tenant-pos-quick {
+.tenant-pos-scanner {
   display: flex;
   align-items: end;
   flex-wrap: wrap;
@@ -240,8 +240,7 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
   border-radius: 10px;
   background: var(--surface);
 }
-.tenant-pos-scanner label, .tenant-pos-quick label { display: grid; gap: 4px; }
-.tenant-pos-quick input { width: 84px; }
+.tenant-pos-scanner label { display: grid; gap: 4px; }
 .tenant-pos-screen .tenant-pos-medicines.list { gap: 4px; }
 .tenant-pos-screen .tenant-pos-medicines.list .pos-product-card {
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -327,3 +326,33 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
   background: var(--brand-wash);
 }
 .tenant-pos-screen .pos-reference-filter { min-width: 0; }
+
+.tenant-pos-screen .tenant-pos-discard-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 24px));
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.tenant-pos-discard-dialog::backdrop { background: #00160f99; }
+.tenant-pos-discard-dialog h2 { margin: 0; font-size: 20px; }
+.tenant-pos-discard-dialog p { line-height: 1.5; }
+.tenant-pos-discard-dialog ul { padding: 0; list-style: none; }
+.tenant-pos-discard-dialog li { display: flex; justify-content: space-between; padding: 8px 0; }
+.tenant-pos-discard-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.tenant-pos-discard-dialog footer button:last-child { background: #a62323; color: #fff; border-color: #a62323; }
+.tenant-pos-checkout form { max-width: 1120px; }
+.tenant-pos-checkout fieldset { align-items: start; gap: 12px; }
+.pos-checkout-review { display: grid; gap: 12px; min-width: 0; }
+.tenant-pos-checkout .pos-checkout-review > section,
+.tenant-pos-checkout .pos-checkout-customer { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+.tenant-pos-checkout .pos-checkout-payment-panel { gap: 9px; }
+.pos-checkout-payment-panel p { margin: 0; }
+.pos-payment-options summary { cursor: pointer; color: var(--brand-dark); }
+.pos-payment-options[open] > :not(summary) { margin-top: 6px; }
+@media (max-width: 700px) {
+  .tenant-pos-checkout fieldset { grid-template-columns: 1fr; }
+  .tenant-pos-checkout .pos-checkout-payment-panel { grid-row: 1; }
+}

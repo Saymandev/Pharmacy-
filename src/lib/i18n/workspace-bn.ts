@@ -1,5 +1,8 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  'Leave POS without saving?': 'সেভ না করে POS থেকে বের হবেন?',
+  'If you leave now, your unsaved cart will be cleared.': 'এখন বের হলে সেভ না করা কার্ট মুছে যাবে।',
+  'Items in cart': 'কার্টে আইটেম',
   'Mark all as read': 'সবগুলো পঠিত করুন',
   'Mark as read': 'পঠিত করুন',
   'Search notifications': 'নোটিফিকেশন সার্চ',
