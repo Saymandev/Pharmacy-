@@ -475,3 +475,31 @@
 .tenant-legacy-shell .tenant-catalog .tenant-catalog-search > label > input:focus {
   outline: none;
 }
+
+.tenant-supplier-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.tenant-supplier-toolbar > form { flex: 1 1 320px; margin: 0; }
+.tenant-supplier-toolbar > button,
+.tenant-supplier-form-actions > button[type="submit"]:not([data-delete]) {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+}
+.tenant-supplier-form h3,
+.tenant-supplier-form > p,
+.tenant-supplier-form-actions { grid-column: 1 / -1; }
+.tenant-supplier-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tenant-supplier-dialog td { overflow-wrap: anywhere; }
+.tenant-purchase-status-note {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+}
+.tenant-purchase-status-note[data-receives-stock] {
+  border-inline-start: 3px solid var(--brand);
+  background: var(--brand-wash);
+}
