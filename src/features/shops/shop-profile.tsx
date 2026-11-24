@@ -76,7 +76,7 @@ export function ShopProfile({tenantId,canEdit,canUpload,onSaved}:{tenantId:strin
     {file&&<p>{file.name}</p>}
     {(file||profile.logoMediaId)&&<button type="button" onClick={()=>{clearFile();setProfile({...profile,logoMediaId:null});}}>{t('Remove logo')}</button>}
    </fieldset>
-   {canEdit&&<button disabled={saving} type="submit">{t(saving?'Saving…':'Save shop profile')}</button>}
+   {canEdit&&<button className="tenant-profile-save" disabled={saving} type="submit">{t(saving?'Saving…':'Save shop profile')}</button>}
   </form>}
   {error&&!saving&&<button type="button" onClick={()=>setReload(value=>value+1)}>{t('Reload shop profile')}</button>}
  </section>;

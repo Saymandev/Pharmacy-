@@ -97,8 +97,8 @@ export function ShopNotifications({context}:{context:ShopContext}){
   </form>
   {saveError&&<p role="alert">{t(saveError)}</p>}
   {error?<p role="alert">{t(error)}</p>:loading?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:rows.length?<ul className="tenant-notification-list">{rows.map(row=><li key={row.id}>
-   <article><header><strong>{row.title}</strong><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString(languageTag,{timeZone:'Asia/Dhaka'})}</time></header>
-   <p>{row.message}</p>{!row.isRead&&<span>{t('Unread')}</span>}{!row.isRead&&canUpdate&&<button type="button" disabled={working} onClick={()=>void markRead(row.id)}>{t('Mark as read')}</button>}</article>
+   <article data-unread={!row.isRead||undefined}><header><strong>{row.title}</strong><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString(languageTag,{timeZone:'Asia/Dhaka'})}</time></header>
+   <p>{row.message}</p>{!row.isRead&&<span className="tenant-notification-unread">{t('Unread')}</span>}{!row.isRead&&canUpdate&&<button type="button" disabled={working} onClick={()=>void markRead(row.id)}>{t('Mark as read')}</button>}</article>
   </li>)}</ul>:<p role="status">{t('No notifications found.')}</p>}
   {meta&&<nav className="tenant-catalog-pages" aria-label={t('Results pages')}><button disabled={!meta.hasPreviousPage} onClick={()=>setQuery(current=>({...current,page:current.page-1}))}>{t('Previous')}</button><button disabled={!meta.hasNextPage} onClick={()=>setQuery(current=>({...current,page:current.page+1}))}>{t('Next')}</button></nav>}
  </section>;
