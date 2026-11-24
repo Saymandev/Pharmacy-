@@ -83,10 +83,18 @@ existing manual-payment flow as a live gateway integration.
 
 ## Shop workspace — after Super Admin
 
+Complete and verify one page at a time in the order below. Audit its existing
+workflows and API first, implement missing backend behavior, then polish the
+page's layout, buttons, filters and feedback. Verify English and Banglish,
+light and dark themes, and compact desktop and touch layouts. Close each page
+with local API/database and browser evidence, a production build, checklist
+status and tested pushes as needed. Track hosted UAT separately.
+
+
 | Order | Page/workspace | Included workflows | Status |
 | --- | --- | --- | --- |
 | 1 | Dashboard & navigation | Same design standard, verified branch context, useful quick actions, accurate metrics/chart; branch changes only in Settings and valid initial-selection recovery | Planned; current styling is partial |
-| 2 | POS | Compact screen, list/card modes, search/keyboard, cart/batch/quantity, checkout/payment/discount/VAT, calculator, hold/resume and receipts | Planned; existing functionality to audit |
+| 2 | POS | Compact screen with medicine results in a card-style list, showing name, stock, price and Add. Use a distinct card background in both themes and keep enough rows visible on laptops. Place Filters beside search, with the popup anchored to its trigger, within the viewport, and dismissible outside or with Escape. Audit filter API support, keyboard search, cart/batch/quantity, checkout/payment/discount/VAT, calculator, hold/resume and receipts. | Planned; existing functionality to audit |
 | 3 | Medicine catalog & masters | Search/filter/actions, add/edit/import and catalog-setting forms | Planned |
 | 4 | Inventory & stock history | Branch stock, batch adjustments, transfer/history/filter and related forms | Planned |
 | 5 | Purchases & suppliers | Purchase/receive/pay, returns/refunds, supplier search/profile/forms and history | Planned |
