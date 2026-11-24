@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {FilterPopover} from '@/components/ui/filter-popover';
 import {DataSkeleton} from '@/components/ui/skeleton';
+import {FinanceMovementDialog} from './finance-movement-dialog';
 import {Select} from '@/components/ui/select';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
@@ -35,6 +36,8 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
  const canAccounts=context.allBranches&&context.permissions.includes('account:read');
  const canLedger=context.permissions.includes('transaction:read');
  const [view,setView]=useState<View>(canAccounts?'accounts':'ledger');
+ const [movement,setMovement]=useState<'transfer'|'withdraw'|null>(null);
+ function closeMovement(){setMovement(null);onOpenChange(false);}
  const [accountForm,setAccountForm]=useState<FinanceRow|null|undefined>(undefined);
  function closeAccountForm(){setAccountForm(undefined);onOpenChange(false);}
  const canCreateAccount=writesEnabled&&canAccounts&&context.permissions.includes('account:create');
@@ -76,6 +79,8 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
   {view==='accounts'&&canCreateAccount&&<button className="tenant-catalog-add" onClick={()=>{onOpenChange(true);setAccountForm(null);}}>{t('Add account')}</button>}
   {accountForm!==undefined&&<FinanceAccountEditor tenantId={context.tenant.id} account={accountForm} onClose={closeAccountForm} onSaved={()=>{closeAccountForm();setReload(count=>count+1);setNotice('Account saved.');}}/>}
   {canRecord&&<button className="tenant-catalog-add" onClick={()=>{setNotice('');onOpenChange(true);setRecording(true);}}>{t(view==='income'?'Record income':'Record expense')}</button>}
+  {view==='accounts'&&writesEnabled&&canAccounts&&(['transfer','withdraw'] as const).filter(kind=>context.permissions.includes(`transaction:${kind}`)).map(kind=><button key={kind} className="tenant-catalog-add" onClick={()=>{setNotice('');setMovement(kind);onOpenChange(true);}}>{t(kind==='transfer'?'Transfer funds':'Withdraw funds')}</button>)}
+  {movement&&<FinanceMovementDialog context={context} branchId={branchId} kind={movement} onClose={closeMovement} onSaved={()=>{closeMovement();setReload(count=>count+1);setNotice('Finance entry recorded.');}}/>}
   {notice&&<p role="status">{t(notice)}</p>}
   {recording&&canRecord&&(view==='income'||view==='expense')&&<FinanceEntry context={context} branchId={branchId} kind={view} onClose={closeRecording} onSaved={()=>{closeRecording();setReload(count=>count+1);setNotice('Finance entry recorded.');}}/>}
   {view==='accounts'&&<p className="tenant-catalog-context">{t('Account balances cover all branches.')}</p>}

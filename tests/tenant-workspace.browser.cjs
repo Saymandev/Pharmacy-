@@ -4,7 +4,7 @@ const a1='11111111-1111-4111-8111-111111111111',a2='22222222-2222-4222-8222-2222
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));return server.address().port;}
 (async()=>{
- const financeMode=process.env.TENANT_FINANCE_TEST==='1';let financePosts=0,financeAccount=null;
+ const financeMode=process.env.TENANT_FINANCE_TEST==='1';let financePosts=0,financeAccount=null,movementPosts=0;
  const catalogMode=process.env.TENANT_CATALOG_TEST==='1';
  const teamFixture=process.env.TENANT_HR_TEST==='1'?require('./tenant-hr.fixture.cjs')({branchId:a1,secondBranch:b1}):process.env.TENANT_TEAM_INVITATIONS_TEST==='1'?require('./team-invitations.fixture.cjs')({branchId:a1,secondBranch:a2}):process.env.TENANT_TEAM_TEST==='1'?require('./tenant-team.fixture.cjs')({branchId:a1,secondBranch:a2}):null;
  const mediaFixture=process.env.TENANT_MEDIA_TEST==='1'?require('./tenant-media.fixture.cjs')({branchId:a1}):null;
@@ -40,7 +40,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
  let browser,child,logs='',revoked=false,late=false,release,releaseCatalog,denyCatalog=false,foreignCatalog=false;const upstream=[];
  const shop=id=>({tenant:{id,name:id==='a'?'Main Pharmacy':'Second Pharmacy',slug:id},membershipId:'member-'+id,userId:'u',role:{id:'role-'+id,name:id==='a'?'Manager':'Cashier'},permissions:id==='a'?['sale:read','report:read','stock:read',...(reportMode&&!reportFixture.readOnly?['report:export']:[]),...(saleReturnMode?['sale-return:read',...(saleReturnFixture.readOnly?[]:['sale-return:create','sale-return:update'])]:[]),...(catalogMode?['medicine:read']:[]),...(stockMode||transferMode?['stock:create','stock:update']:[]),...(bulkMode?['medicine-category:create','medicine-category:update','medicine-category:delete']:[]),...(formMode||bulkMode?['medicine:create','medicine:update',...['category','generic','group','manufacturer','unit'].map(name=>`medicine-${name}:read`)]:[])]:['stock:read'],allBranches:id==='a',branchIds:id==='a'?[]:[b1],homeBranchId:id==='a'?a1:null});
  const row=(tenant,id,name)=>({id,tenantId:tenant,name,isActive:true});
- const supplierContext=id=>{const value=shop(id);if(financeMode)value.permissions.push('account:read','transaction:read','account:create','account:update','expense:create','expense-category:read');if(process.env.TENANT_HR_TEST==='1'&&id==='a')value.permissions.push(...teamFixture.hrCaps);if(teamFixture&&id==='a')value.permissions.push('user:read','role:read',...(teamFixture.readOnly?[]:['user:update','user:delete','role:create','role:update','role:delete']));if(mediaFixture&&id==='a')value.permissions.push('media:read',...(mediaFixture.readOnly?[]:['media:create','media:update','media:delete']));if(salesMode&&id==='a'&&!historyReadOnly&&(!draftMode||draftCompletionAccess))value.permissions.push('sale:update','account:read','cash-register:read');if(customerMode&&id==='a')value.permissions.push('customer:read',...(customerReadOnly?[]:['customer:create','customer:update','account:read','cash-register:read']));if(posCreditMode&&id==='a')value.permissions.push('customer:create');if((posCreditMode||pendingMode)&&id==='a')value.permissions.push('customer:read',...(noAdvancePermission?[]:['customer:update']));if(posMode&&id==='a')value.permissions.push('medicine:read','sale:create',...(!draftMode?['account:read','cash-register:read']:[]));if(registerMode&&id==='a')value.permissions.push('cash-register:read','cash-register:create','cash-register:update');if(bulkMode&&id==='a')value.permissions.push('supplier:read','supplier:create','supplier:update','supplier:delete','purchase:create','purchase:read','purchase:update','account:read');if(customizationFixture&&id==='a')value.permissions.push('settings:read','settings:update');return value;};
+ const supplierContext=id=>{const value=shop(id);if(financeMode)value.permissions.push('account:read','transaction:read','account:create','account:update','transaction:transfer','transaction:withdraw','expense:create','expense-category:read');if(process.env.TENANT_HR_TEST==='1'&&id==='a')value.permissions.push(...teamFixture.hrCaps);if(teamFixture&&id==='a')value.permissions.push('user:read','role:read',...(teamFixture.readOnly?[]:['user:update','user:delete','role:create','role:update','role:delete']));if(mediaFixture&&id==='a')value.permissions.push('media:read',...(mediaFixture.readOnly?[]:['media:create','media:update','media:delete']));if(salesMode&&id==='a'&&!historyReadOnly&&(!draftMode||draftCompletionAccess))value.permissions.push('sale:update','account:read','cash-register:read');if(customerMode&&id==='a')value.permissions.push('customer:read',...(customerReadOnly?[]:['customer:create','customer:update','account:read','cash-register:read']));if(posCreditMode&&id==='a')value.permissions.push('customer:create');if((posCreditMode||pendingMode)&&id==='a')value.permissions.push('customer:read',...(noAdvancePermission?[]:['customer:update']));if(posMode&&id==='a')value.permissions.push('medicine:read','sale:create',...(!draftMode?['account:read','cash-register:read']:[]));if(registerMode&&id==='a')value.permissions.push('cash-register:read','cash-register:create','cash-register:update');if(bulkMode&&id==='a')value.permissions.push('supplier:read','supplier:create','supplier:update','supplier:delete','purchase:create','purchase:read','purchase:update','account:read');if(customizationFixture&&id==='a')value.permissions.push('settings:read','settings:update');return value;};
  const branches={a:[row('a',a1,'Main counter'),row('a',a2,'Rear counter')],b:[row('b',b1,'Second counter')]};
  const stub=http.createServer(async(req,res)=>{
   const chunks=[];for await(const chunk of req)chunks.push(chunk);const raw=Buffer.concat(chunks),multipart=String(req.headers['content-type']??'').startsWith('multipart/form-data'),body=raw.length&&!multipart&&String(req.headers['content-type']??'').includes('application/json')?JSON.parse(raw.toString()):undefined;
@@ -56,6 +56,18 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   if(financeMode&&url.pathname.startsWith('/api/v1/finance/accounts')&&['POST','PATCH'].includes(req.method)){
    financeAccount={...financeAccount,...body,id:referenceId,tenantId:tenant,currentBalance:body.openingBalance??financeAccount?.currentBalance??0};
    res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:financeAccount}));return;
+  }
+  if(financeMode&&req.method==='POST'&&url.pathname.startsWith('/api/v1/finance/transactions/')){
+   const base={id:referenceId,tenantId:tenant,branchId:body.branchId,amount:body.amount};
+   const transfer=url.pathname.endsWith('/transfer');
+   const data=transfer?{transferId:referenceId,transferOut:{...base,accountId:body.fromAccountId,flowType:'out',txnType:'transfer',transferId:referenceId},transferIn:{...base,id:cashAccountId,accountId:body.toAccountId,flowType:'in',txnType:'transfer',transferId:referenceId}}:
+    {...base,txnType:'withdraw',flowType:'out',accountId:body.accountId,paymentMethod:body.paymentMethod};
+   if(++movementPosts===1){res.writeHead(503,{'content-type':'application/json'});res.end(JSON.stringify({success:false,message:'Response lost'}));return;}
+   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data}));return;
+  }
+  if(financeMode&&url.pathname==='/api/v1/finance/accounts'&&url.searchParams.get('isActive')==='true'){
+   const data=[{id:referenceId,tenantId:tenant,name:'Bank',type:'bank',isActive:true},{id:cashAccountId,tenantId:tenant,name:'Till',type:'cash',isActive:true}];
+   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data,meta:{page:1,pageSize:20,totalItems:2,totalPages:1,hasPreviousPage:false,hasNextPage:false}}));return;
   }
   if(financeMode&&['/api/v1/finance/accounts','/api/v1/finance/transactions'].includes(url.pathname)){
    const kind=url.searchParams.get('txnType');
@@ -321,6 +333,26 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await editAccount.getByRole('button',{name:'Save',exact:true}).click();
    await finance.getByText('Inactive',{exact:false}).waitFor();
    assert.equal(financeAccount.currentBalance,350);
+   await finance.getByRole('button',{name:'Transfer funds'}).click();
+   const transfer=page.getByRole('dialog',{name:'Transfer funds'});
+   await transfer.getByLabel('From account').selectOption(referenceId);
+   await transfer.getByLabel('To account').selectOption(cashAccountId);
+   await transfer.getByLabel('Amount').fill('25.50');
+   await transfer.getByLabel('Note').fill('Fund till');
+   await transfer.getByRole('button',{name:'Save',exact:true}).click();
+   await transfer.getByRole('button',{name:'Retry same request'}).click();
+   await finance.getByText('Finance entry recorded.').waitFor();
+   const sent=upstream.filter(record=>record.path.endsWith('/transactions/transfer'));
+   assert.equal(sent.length,2);assert.equal(sent[0].key,sent[1].key);assert.deepEqual(sent[0].body,sent[1].body);
+   await finance.getByRole('button',{name:'Withdraw funds'}).click();
+   const withdraw=page.getByRole('dialog',{name:'Withdraw funds'});
+   await withdraw.getByLabel('From account').selectOption(cashAccountId);
+   await withdraw.getByLabel('Amount').fill('12.50');
+   await withdraw.getByLabel('Note').fill('Cash collected');
+   await withdraw.getByRole('button',{name:'Save',exact:true}).click();
+   await finance.getByText('Finance entry recorded.').waitFor();
+   assert.ok(upstream.some(record=>record.path.endsWith('/transactions/withdraw')&&record.body.branchId===a1));
+
 
    await finance.getByRole('button',{name:'Ledger',exact:true}).click();
    await finance.getByRole('cell',{name:'TX-1'}).waitFor();

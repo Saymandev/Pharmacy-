@@ -1,5 +1,8 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
+  'Check the accounts, amount and note.': 'অ্যাকাউন্ট, পরিমাণ ও নোট চেক করুন।',
+  'Finance entry recorded.': 'ফিন্যান্স এন্ট্রি সেভ হয়েছে।',
+
   'Account balances cover all branches.': 'অ্যাকাউন্ট ব্যালেন্সে সব ব্রাঞ্চ অন্তর্ভুক্ত।',
   'Finance views': 'ফিন্যান্স ভিউ',
   'Finance records could not be verified.': 'ফিন্যান্স রেকর্ড যাচাই করা যায়নি।',
