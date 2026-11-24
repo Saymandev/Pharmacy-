@@ -7,6 +7,7 @@ import { sessionBoundary } from "@/lib/api/session-boundary";
 import { createCommercialClient } from "./commercial-client";
 import { PlatformError } from "./platform-client";
 import {PlatformRoles,type RoleTarget} from "./platform-roles";
+import {GlobalSuperAdminDialog,type AdminTarget} from "./global-super-admin-dialog";
 import {OperatorInvitations} from "./operator-invitations";
 import "./platform-access.css";
 
@@ -76,7 +77,7 @@ export function PlatformAccess({ session, writesEnabled, onRefresh }: {
 }
 
 type OperatorPage = {
-  items: { id: string; status: "ACTIVE" | "DISABLED"; identityActive: boolean; capabilities: string[]; updatedAt?: string; platformRoleId?: string }[];
+  items: { id: string; status: "ACTIVE" | "DISABLED"; identityActive: boolean; capabilities: string[]; updatedAt?: string; platformRoleId?: string; isGlobalAdmin?: boolean }[];
   hasNext: boolean;
 };
 
@@ -105,6 +106,7 @@ function OperatorDirectory({ session, canManage,onAssignRole }: { session: Platf
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [page, setPage] = useState(1);
+  const [adminTarget,setAdminTarget]=useState<AdminTarget|null>(null);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     page: number; attempt: number; data?: OperatorPage; denied?: boolean;
@@ -189,6 +191,9 @@ function OperatorDirectory({ session, canManage,onAssignRole }: { session: Platf
         {canManage && <button type="button" className="shops-primary-action"
           onClick={() => openEditor(undefined, "create")}>{t("Add operator")}</button>}
       </header>
+      {adminTarget&&<GlobalSuperAdminDialog target={adminTarget} onClose={()=>setAdminTarget(null)} onSaved={()=>{
+        setAdminTarget(null);setAttempt(value=>value+1);setNotice('Administrator access updated.');
+      }}/>}
       {notice && <p role="status">{t(notice)}</p>}
       {message && <p role="alert">{t(message)}</p>}
       <dialog ref={dialog} aria-labelledby="operator-status-title" onCancel={event => { if (busy) event.preventDefault(); }}>
@@ -241,6 +246,7 @@ function OperatorDirectory({ session, canManage,onAssignRole }: { session: Platf
           <li key={operator.id}>
             <div>
               <code>{operator.id}</code>
+              {operator.isGlobalAdmin&&<p>{t("Global Super Admin")}</p>}
               {operator.id === operatorId && <p>{t("Your account")}</p>}
               <p>{t(operator.identityActive && operator.status === "ACTIVE" ? "Active" : "Disabled")}</p>
             </div>
@@ -248,6 +254,11 @@ function OperatorDirectory({ session, canManage,onAssignRole }: { session: Platf
               <summary>{t("Permissions")} ({operator.capabilities.length})</summary>
               <ul>{operator.capabilities.map(capability => <li key={capability}><code>{capability}</code></li>)}</ul>
             </details>
+            {canManage&&session.isGlobalAdmin&&operator.id!==operatorId&&operator.updatedAt&&
+              operator.identityActive&&operator.status==="ACTIVE"&&!operator.platformRoleId&&
+              <button type="button" onClick={()=>operator.updatedAt&&setAdminTarget({
+                id:operator.id,updatedAt:operator.updatedAt,isGlobalAdmin:operator.isGlobalAdmin,
+              })}>{t(operator.isGlobalAdmin?"Remove Global Super Admin access":"Appoint Global Super Admin")}</button>}
             {canManage && operator.id !== operatorId && operator.updatedAt &&
               (operator.status === "ACTIVE" || operator.identityActive) &&
               !operator.capabilities.includes("platform:operators:manage") &&

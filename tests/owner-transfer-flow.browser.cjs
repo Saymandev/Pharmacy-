@@ -27,6 +27,8 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
   const consents = new Map(), traffic = [], errors = [];
   let selfService = null, platformInvite = null, platformRole = null;
   const scopedOperator={id:'scoped-operator',status:'ACTIVE',identityActive:true,capabilities:['platform:shops:read'],updatedAt:createdAt};
+  const eligibleAdmin={id:'eligible-operator',status:'ACTIVE',identityActive:true,capabilities:['platform:shops:read'],updatedAt:createdAt,isGlobalAdmin:false};
+
   const upstream = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://upstream');
     const actor = tokens[(req.headers.authorization || '').replace(/^Bearer /, '')];
@@ -44,6 +46,14 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     if (url.pathname.startsWith('/api/v1/platform-operator-registration/')) {
       if (body?.email !== platformInvite?.recipientEmail || body?.requestId !== platformInvite?.id) return send(403,null,'Registration unavailable.');
       return send(200,url.pathname.endsWith('/start')?{status:'CODE_SENT',expiresAt}:{requiresSignIn:true});
+    }
+    if (url.pathname==='/api/v1/auth/global-admin/'+eligibleAdmin.id) {
+      if(actor!=='operator-a')return send(403,null,'Global Super Admin required');
+      if(body.currentPassword!=='fixture-global-password')return send(401,null,'Invalid password');
+      if(body.expectedUpdatedAt!==eligibleAdmin.updatedAt)return send(409,null,'Stale administrator');
+      eligibleAdmin.isGlobalAdmin=body.appoint;
+      eligibleAdmin.updatedAt=new Date().toISOString();
+      return send(200,{operatorId:eligibleAdmin.id,isGlobalAdmin:body.appoint});
     }
     if (url.pathname==='/api/v1/platform/roles') {
       if (actor!=='operator-a')return send(403,null,'Operator management required');
@@ -89,8 +99,8 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     const platform = url.pathname.startsWith('/api/v1/platform/');
     if (!actor) return send(401, null, 'Sign in');
     if (platform && !actor.startsWith('operator-')) return send(403, null, 'Platform operator required');
-    if (url.pathname === '/api/v1/platform/session') return send(200, { operatorId: actor, userId: actor, capabilities:actor==='operator-a'?[...capabilities,'platform:operators:read','platform:operators:manage']:capabilities });
-    if (url.pathname === '/api/v1/platform/operators') return send(200,{items:[scopedOperator],hasNext:false});
+    if (url.pathname === '/api/v1/platform/session') return send(200, { operatorId: actor, userId: actor, isGlobalAdmin:actor==='operator-a', capabilities:actor==='operator-a'?[...capabilities,'platform:operators:read','platform:operators:manage']:capabilities });
+    if (url.pathname === '/api/v1/platform/operators') return send(200,{items:[scopedOperator,eligibleAdmin],hasNext:false});
     if (url.pathname === '/api/v1/platform/shops') return send(200, { data: [shop], pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false } });
     if (url.pathname === '/api/v1/platform/shops/' + shop.id && req.method === 'GET') return send(200, shop);
     if (url.pathname === '/api/v1/platform/audit') return send(200, { data: [], pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false } });
@@ -300,7 +310,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await roleEditor.getByLabel('Reason',{exact:true}).fill('Create the support reader role');
     await roleEditor.getByRole('button',{name:'Confirm',exact:true}).click();
     await adminA.getByRole('region',{name:'Platform roles',exact:true}).getByText('Shop reviewer',{exact:true}).waitFor();
-    await adminA.getByRole('button',{name:'Assign platform role',exact:true}).click();
+    await adminA.getByRole('listitem').filter({hasText:'scoped-operator'}).getByRole('button',{name:'Assign platform role',exact:true}).click();
     const assignment=adminA.getByRole('dialog',{name:'Assign platform role'});
     await assignment.getByLabel('Platform role',{exact:true}).selectOption({label:'Shop reviewer'});
     await assignment.getByLabel('Reason',{exact:true}).fill('Assign scoped operator role');
@@ -339,6 +349,26 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await platformRecipient.getByRole('heading',{name:'Invitation accepted',exact:true}).waitFor();
     assert.ok(platformInvite.acceptedAt);
     await platformRecipient.screenshot({path:'/workspace/outputs/platform-invitation-mobile.png'});
+    const eligibleRow=adminA.getByRole('listitem').filter({hasText:'eligible-operator'});
+    await eligibleRow.getByRole('button',{name:'Appoint Global Super Admin',exact:true}).click();
+    const appointment=adminA.getByRole('dialog',{name:'Appoint Global Super Admin'});
+    await appointment.getByLabel('Reason',{exact:true}).fill('Appoint verified platform administrator');
+    await appointment.getByLabel('Current password',{exact:true}).fill('invalid-fixture-password');
+    await appointment.getByRole('checkbox').check();
+    await appointment.getByRole('button',{name:'Confirm',exact:true}).click();
+    await appointment.getByRole('alert').filter({hasText:'Check your current password'}).waitFor();
+    assert.equal(await appointment.getByLabel('Current password',{exact:true}).inputValue(),'');
+    await appointment.getByLabel('Current password',{exact:true}).fill('fixture-global-password');
+    await appointment.getByRole('button',{name:'Confirm',exact:true}).click();
+    await eligibleRow.getByText('Global Super Admin',{exact:true}).waitFor();
+    await eligibleRow.getByRole('button',{name:'Remove Global Super Admin access',exact:true}).click();
+    const removal=adminA.getByRole('dialog',{name:'Remove Global Super Admin access'});
+    await removal.screenshot({path:'/workspace/outputs/global-admin-dialog.png'});
+    await removal.getByLabel('Reason',{exact:true}).fill('End temporary platform administrator appointment');
+    await removal.getByLabel('Current password',{exact:true}).fill('fixture-global-password');
+    await removal.getByRole('checkbox').check();
+    await removal.getByRole('button',{name:'Confirm',exact:true}).click();
+    await eligibleRow.getByRole('button',{name:'Appoint Global Super Admin',exact:true}).waitFor();
     assert.deepEqual(errors, []);
     console.log('PASS four-account desktop flow: creator proposes, both owners consent, current owner confirms password, creator blocked, independent operator finalizes through real Next UI/BFF.');
   } catch (err) { console.error(logs); throw err; }

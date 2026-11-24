@@ -1,4 +1,13 @@
 export const platformBangla:Record<string,string>={
+"Global Super Admin":"গ্লোবাল সুপার অ্যাডমিন",
+"Appoint Global Super Admin":"গ্লোবাল সুপার অ্যাডমিন করুন",
+"Remove Global Super Admin access":"গ্লোবাল সুপার অ্যাডমিন অ্যাক্সেস সরান",
+"This grants all platform permissions.":"এতে প্ল্যাটফর্মের সব পারমিশন দেওয়া হবে।",
+"This restores the operator’s previous permissions.":"এতে অপারেটরের আগের পারমিশন ফিরে আসবে।",
+"I confirm this administrator change.":"আমি এই অ্যাডমিন পরিবর্তন কনফার্ম করছি।",
+"Check your current password or sign in again.":"বর্তমান পাসওয়ার্ড চেক করুন অথবা আবার সাইন ইন করুন।",
+"Administrator access updated.":"অ্যাডমিন অ্যাক্সেস আপডেট হয়েছে।",
+"Administrator record changed. Recheck access.":"অ্যাডমিন রেকর্ড বদলেছে। অ্যাক্সেস আবার চেক করুন।",
 "Platform roles":"প্ল্যাটফর্ম রোল",
 "Platform role":"প্ল্যাটফর্ম রোল",
 "Create platform role":"প্ল্যাটফর্ম রোল তৈরি করুন",
