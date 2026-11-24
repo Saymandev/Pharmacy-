@@ -24,7 +24,7 @@ import { TenantCatalog } from './tenant-catalog';
 import {RegisterWorkspace} from './register-workspace';
 import {TenantPos} from './tenant-pos';
 import {CustomerWorkspace} from './customer-workspace';
-import {SalesWorkspace} from './sales-workspace';
+import {SalesManager,SalesWorkspace} from './sales-workspace';
 import {TenantReports} from './tenant-reports';
 import {WorkspaceAppearance} from './workspace-appearance';
 import {TenantCustomizationEditor} from '../admin/tenant-customization-editor';
@@ -35,6 +35,7 @@ const accessLabels=[['medicine:read','Medicine catalog'],['stock:read','Inventor
 type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'settings';
 type Client=ReturnType<typeof createWorkspaceClient>;
 export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabled=false,onSwitchShop}:{selected:ShopContext;writesEnabled?:boolean;ownerTransferEnabled?:boolean;onSwitchShop:()=>void}){
+ const [pendingSalesOpen,setPendingSalesOpen]=useState(false);
  const {language,setLanguage,t}=useLanguage(),{resolvedTheme:theme,setTheme}=useTheme(),{user,logout}=useAuth();
  const [sidebarCollapsed,setSidebarCollapsed]=useBrowserPreference<boolean>('pharmacy.sidebar-collapsed',false);
  const [profileOpen,setProfileOpen]=useState(false),profileMenuRef=useRef<HTMLDivElement>(null);
@@ -223,7 +224,8 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
    {view!=='dashboard'&&view!=='settings'&&<header className="tenant-module-heading"><div><span>{t('SHOP WORKSPACE')}</span><h2>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</h2><p>{selected.tenant.name}</p></div></header>}
    {['catalog','inventory','stock-history'].includes(view)&&canCatalog&&<TenantCatalog key={`${view}:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} initialTab={view==='catalog'?'medicines':view==='stock-history'?'history':'stocks'} writesEnabled={feature('catalog')&&feature('inventory')}/>}
    {view==='purchases'&&<TenantPurchases context={context} branch={branch} writesEnabled={feature('purchases')} onOpenChange={open=>{posOpen.current=open;}}/>}
-   {view==='pos'&&<TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} onLeave={()=>navigate('dashboard')}/>}
+   {view==='pos'&&<TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} onLeave={()=>navigate('dashboard')} onResume={context.permissions.includes('sale:read')?()=>{posOpen.current=true;setPendingSalesOpen(true);}:undefined}/>}
+   {view==='pos'&&pendingSalesOpen&&<SalesManager context={context} branch={branch} writesEnabled={feature('pos')} duesOnly={false} pendingOnly onClose={()=>{setPendingSalesOpen(false);posOpen.current=false;}}/>}
    {view==='customers'&&<CustomerWorkspace key={`customers:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('customers')} onOpenChange={open=>{posOpen.current=open;}}/>}
    {view==='sales'&&<SalesWorkspace key={`sales:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}}/>}
    {view==='register'&&<div className="tenant-module-launch"><p>{t('Open, review and close your current cash register session.')}</p><RegisterWorkspace key={`register:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')}/></div>}
