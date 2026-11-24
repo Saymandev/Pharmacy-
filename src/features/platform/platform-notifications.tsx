@@ -6,6 +6,7 @@ import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {DataSkeleton} from '@/components/ui/skeleton';
 import {createCommercialClient} from './commercial-client';
+import {PlatformAnnouncementDialog} from './platform-announcement-dialog';
 import './platform-notifications.css';
 
 type DeliveryStatus='PENDING'|'RETRY'|'SENDING'|'SENT'|'FAILED'|'CANCELED';
@@ -13,7 +14,7 @@ type Reminder={id:string;targetTenantId:string;targetTenant:{name:string};stage:
 type InvitationEmail={enabled:boolean;counts:Partial<Record<DeliveryStatus,number>>};
 type Directory={invitationEmail?:InvitationEmail;deliveryEnabled?:boolean;items:Reminder[];total:number;page:number;limit:number;statusCounts:Partial<Record<DeliveryStatus,number>>};
 const statuses:readonly DeliveryStatus[]=['PENDING','RETRY','SENDING','SENT','FAILED','CANCELED'];
-const stages:Record<string,string>={INVOICE_ISSUED:'Invoice issued',INVOICE_SETTLED:'Invoice settled',TRIAL_7D:'Trial ends in 7 days',TRIAL_1D:'Trial ends tomorrow',RENEWAL_7D:'Renewal in 7 days',RENEWAL_1D:'Renewal tomorrow',GRACE_1D:'Grace period ends tomorrow'};
+const stages:Record<string,string>={ANNOUNCEMENT:'Announcement',INVOICE_ISSUED:'Invoice issued',INVOICE_SETTLED:'Invoice settled',TRIAL_7D:'Trial ends in 7 days',TRIAL_1D:'Trial ends tomorrow',RENEWAL_7D:'Renewal in 7 days',RENEWAL_1D:'Renewal tomorrow',GRACE_1D:'Grace period ends tomorrow'};
 function validInvitationEmail(value:unknown):value is InvitationEmail{
  if(!value||typeof value!=='object')return false;
  const candidate=value as InvitationEmail;
@@ -30,6 +31,8 @@ export function PlatformNotifications({canManage,blocked}:{canManage:boolean;blo
  const {t,language}=useLanguage(),client=useRef<ReturnType<typeof createCommercialClient>|null>(null),alive=useRef(false),guard=useRef(false);
  const [filter,setFilter]=useState<DeliveryStatus|''>(''),[page,setPage]=useState(1),[revision,setRevision]=useState(0),[data,setData]=useState<Directory|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const [reason,setReason]=useState(''),[showScan,setShowScan]=useState(false),[retryId,setRetryId]=useState<string|null>(null),[retryReason,setRetryReason]=useState('');
+ const [showAnnouncement,setShowAnnouncement]=useState(false);
+ const [queued,setQueued]=useState<number|null>(null);
  const locked=blocked||busy;
  const refresh=useCallback(()=>setRevision(x=>x+1),[]);
  useEffect(()=>{const transport=createCommercialClient(sessionBoundary.capture().signal);client.current=transport;alive.current=true;return()=>{alive.current=false;transport.dispose();client.current=null;};},[]);
@@ -49,10 +52,14 @@ export function PlatformNotifications({canManage,blocked}:{canManage:boolean;blo
  }
  const date=(value:string)=>new Date(value).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'});
  return <section className="platform-notifications" aria-label={t('Notifications & operations')}>
-  <header className="platform-notifications-header"><div><p className="platform-notifications-eyebrow"><BellRing size={17}/>{t('OPERATIONS')}</p><h2>{t('Notifications & operations')}</h2><p>{t('Subscription reminders, billing notices and delivery history across shops.')}</p></div><div className="platform-notifications-actions"><button type="button" disabled={locked||loading} onClick={refresh}><RefreshCw size={16}/>{t('Refresh')}</button>{canManage&&<button type="button" className="shops-primary-action" disabled={locked} onClick={()=>setShowScan(value=>!value)}><Send size={16}/>{t('Generate reminders')}</button>}</div></header>
+  <header className="platform-notifications-header"><div><p className="platform-notifications-eyebrow"><BellRing size={17}/>{t('OPERATIONS')}</p><h2>{t('Notifications & operations')}</h2><p>{t('Subscription reminders, billing notices and delivery history across shops.')}</p></div><div className="platform-notifications-actions"><button type="button" disabled={locked||loading} onClick={refresh}><RefreshCw size={16}/>{t('Refresh')}</button>{canManage&&<button type="button" disabled={locked} onClick={()=>setShowScan(value=>!value)}><Send size={16}/>{t('Generate reminders')}</button>}{canManage&&<button type="button" className="shops-primary-action" disabled={locked} onClick={()=>setShowAnnouncement(true)}>{t('Send announcement')}</button>}</div></header>
   <aside className="platform-notifications-help"><ShieldCheck size={18}/><span>{t('Only shops with an administrative contact can receive reminders. Sending requires the backend worker and email provider to be configured.')}</span></aside>
   {data?.deliveryEnabled!==undefined&&<p role="status" className="platform-notifications-help">{t(data.deliveryEnabled?'Automatic email delivery is enabled.':'Automatic email delivery is off. Reminders are not being sent.')}</p>}
   {showScan&&canManage&&<form className="platform-notifications-reason" onSubmit={event=>void submit('scan',event)}><label>{t('Reason for generating reminders')}<textarea required minLength={5} maxLength={1000} value={reason} onChange={event=>setReason(event.target.value)} placeholder={t('Example: Scheduled daily subscription reminder scan')}/></label><div><button type="button" disabled={busy} onClick={()=>setShowScan(false)}>{t('Cancel')}</button><button type="submit" disabled={locked||reason.trim().length<5}>{t(busy?'Working…':'Run reminder scan')}</button></div></form>}
+  {showAnnouncement&&<PlatformAnnouncementDialog onClose={()=>setShowAnnouncement(false)} onQueued={count=>{
+   setShowAnnouncement(false);setQueued(count);refresh();
+  }}/>}
+  {queued!==null&&<p role="status">{t('Announcement queued')}: {queued}</p>}
   {notice&&<p role="status" className="platform-notifications-success">{t(notice)}</p>}
   {error&&<p role="alert" className="platform-notifications-error">{t(error)}</p>}
   {data&&<div className="platform-notifications-stats" aria-label={t('Delivery status overview')}>{(['PENDING','RETRY','SENT','FAILED'] as const).map(status=><div key={status}><small>{t(status)}</small><strong>{data.statusCounts[status]??0}</strong></div>)}</div>}

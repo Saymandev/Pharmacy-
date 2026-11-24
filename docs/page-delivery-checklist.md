@@ -23,7 +23,23 @@ User deployment and hosted verification are separate from local fixture evidence
 | 7 | Themes & templates | Platform catalog, audience/eligibility, versions, preview/publish/retire and shop compatibility | Locally verified; hosted UAT pending — [evidence](themes-page-verification.md) |
 | 8 | Security activity | Global audit browsing/filtering, readable events and shop drilldowns | Locally verified; hosted UAT pending — [evidence](security-page-verification.md) |
 | 9 | Platform access & support | Operator/capability lifecycle; platform user invitations and named roles; Global Super Admin lifecycle; timed, revocable and audited support grants | Locally verified; hosted UAT pending. Operators can inspect and recheck their permissions, including explicit Notifications read/manage status. The Chromium/Next BFF Notifications fixture verifies read-only queue access and missing manage status. The read-only operator directory lists operator IDs, access status and capabilities behind `platform:operators:read`. Scoped operator disable/re-enable uses a reason, fresh directory version, exact retry and atomic audit. Scoped permission editing shares the version and replay guards and records before/after permissions. Operators can delegate only capabilities they hold, excluding operator management. Authorized managers can add a scoped operator using an existing verified SaaS username and an audited permission selection. Shop detail includes timed and revocable read-only setup diagnostics with shop/operator binding and grant/view/revoke audits. Platform user invitations, reusable roles and Global Super Admin appointment have local API, database and browser evidence. Hosted operator management and support access UAT are pending. |
-| 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, failure/recovery visibility; remaining agreed lifecycle workflow | Locally verified; hosted UAT pending. Reminder and invitation outboxes and operations UI integrated and locally tested. Hosted queue read access has been observed. The UI reports whether automatic email delivery is enabled. Invoice-issued and invoice-settled notices use the same deduplicated outbox and show up in delivery history. Hosted email delivery and full expiry lifecycle verification remain open. |
+| 10 | Notifications & operations | Delivery/outbox, expiry/billing notices, targeted announcements and failure/recovery visibility | Locally verified; hosted UAT pending. Reminder and invitation outboxes and operations UI integrated and locally tested. Hosted queue read access has been observed. The UI reports whether automatic email delivery is enabled. Invoice-issued and invoice-settled notices use the same deduplicated outbox and show up in delivery history. Hosted email delivery and full expiry lifecycle verification remain open. |
+
+### Shop announcements
+
+Notifications & operations supports **Send announcement** for operators with
+operations management and enabled platform writes. Preview and confirm all
+active shops or a searched selection. The server resolves administrative
+contacts, counts skipped shops and checks the same recipient snapshot at
+confirmation. Exact retry queues one message per eligible shop. The existing
+email worker and delivery history handle sending, retry and cancellation when
+a shop or its contact changes. Sending requires configured platform email.
+
+Hosted rollout applies `20261124_zzz_platform_announcements_expand`, then
+`prisma/rollout/platform-announcements.sql` after the billing-notices rollout.
+It reuses the existing platform email configuration. Locally verified with
+PostgreSQL/API, a captured sender and the Chromium preview/queue flow. Hosted
+email delivery remains pending.
 
 ### Platform user and role management
 

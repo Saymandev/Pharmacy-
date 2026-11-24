@@ -49,6 +49,17 @@ function validPlatformRole(value:unknown){
  return role&&(body.action==='create'&&size===5||body.action==='edit'&&size===6&&validRevision)&&typeof body.name==='string'&&
   body.name.trim().length>=1&&body.name.length<=100&&validOperatorCreateCommand({username:'role',capabilities:body.capabilities,reason:body.reason});
 }
+function validAnnouncementCommand(action:string,value:unknown){
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ const body=value as Record<string,unknown>;
+ const send=action==='announcements';
+ return Object.keys(body).length===(send?5:4)&&
+  Array.isArray(body.shopIds)&&body.shopIds.every(id=>typeof id==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id))&&
+  (body.audience==='ALL'&&body.shopIds.length===0||body.audience==='SELECTED'&&body.shopIds.length>0)&&
+  typeof body.subject==='string'&&body.subject.trim().length>0&&body.subject.length<=150&&
+  typeof body.message==='string'&&body.message.trim().length>0&&body.message.length<=4000&&
+  (!send||typeof body.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(body.fingerprint));
+}
 const validProvision = (value: unknown) =>
   !!value &&
   typeof value === "object" &&
@@ -168,8 +179,8 @@ async function proxy(request: Request, context: Context) {
       body = await request.text();
       const value = JSON.parse(body);
       if (
-        new TextEncoder().encode(body).byteLength > 8192 ||
-        !(path[0]==='roles'?validPlatformRole(value):path[0]==='operator-invitations'?validOperatorInvitation(path,value):path[2]==='support-access'?validSupportCommand(path[3],value):path[0]==='operators'?(path.length===1?validOperatorCreateCommand(value):path[2]==='capabilities'?validOperatorCapabilitiesCommand(value):validOperatorStatusCommand(value)):path[0]==='operations'?validNotificationCommand(value):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
+        new TextEncoder().encode(body).byteLength > (path[0]==='operations'&&['announcement-preview','announcements'].includes(path[2])?32768:8192) ||
+        !(path[0]==='roles'?validPlatformRole(value):path[0]==='operator-invitations'?validOperatorInvitation(path,value):path[2]==='support-access'?validSupportCommand(path[3],value):path[0]==='operators'?(path.length===1?validOperatorCreateCommand(value):path[2]==='capabilities'?validOperatorCapabilitiesCommand(value):validOperatorStatusCommand(value)):path[0]==='operations'?(['announcement-preview','announcements'].includes(path[2])?validAnnouncementCommand(path[2],value):validNotificationCommand(value)):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?validBillingReview(value):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
           ? validBillingBody(path, value)
           : path[0] === "plans" || path[2] === "subscription"
             ? validCommercialBody(path, value)

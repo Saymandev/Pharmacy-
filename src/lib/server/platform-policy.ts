@@ -17,7 +17,7 @@ export function platformTarget(path:string[],method:string,config={enabled:proce
  const customizationRead=method==='GET'&&path.length===1&&path[0]==='customization-catalog';
  const customizationWrite=config.writes==='true'&&method==='POST'&&(path.length===1&&path[0]==='customization-catalog'||path.length===3&&path[0]==='customization-catalog'&&id(path[1])&&path[2]==='status');
  const operationsRead=method==='GET'&&path.length===2&&path[0]==='operations'&&path[1]==='notifications';
- const operationsWrite=config.writes==='true'&&method==='POST'&&path[0]==='operations'&&path[1]==='notifications'&&(path.length===3&&path[2]==='scan'||path.length===4&&id(path[2])&&path[3]==='retry');
+ const operationsWrite=config.writes==='true'&&method==='POST'&&path[0]==='operations'&&path[1]==='notifications'&&(path.length===3&&['scan','announcement-preview','announcements'].includes(path[2])||path.length===4&&id(path[2])&&path[3]==='retry');
  const support=path[0]==='shops'&&id(path[1])&&path[2]==='support-access'&&(
   method==='GET'&&(path.length===3||path.length===5&&id(path[3])&&path[4]==='diagnostics')||
   config.writes==='true'&&method==='POST'&&path.length===4&&['grant','revoke'].includes(path[3])

@@ -43,6 +43,15 @@ module.exports=function createFixture(){
   }
   if(!url.pathname.includes('/operations/notifications'))return false;
   const path=url.pathname,method=req.method;
+  if(path.endsWith('/announcement-preview')&&method==='POST'){
+   if(body.audience!=='ALL'&&!(body.audience==='SELECTED'&&body.shopIds.includes('a')))return send(422,null,'Invalid audience');
+   return send(200,{eligible:body.audience==='ALL'?3:1,skipped:0,deliveryEnabled:true,fingerprint:'a'.repeat(64)});
+  }
+  if(path.endsWith('/announcements')&&method==='POST'){
+   if(body.fingerprint!=='a'.repeat(64)||body.audience!=='SELECTED')return send(409,null,'Recipients changed. Preview again.');
+   items.unshift(record('dddddddd-dddd-4ddd-8ddd-dddddddddddd','Main Pharmacy','PENDING','ANNOUNCEMENT'));
+   return send(200,{queued:1,skipped:0});
+  }
   if(path.endsWith('/scan')&&method==='POST'){if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');items.unshift(record('cccccccc-cccc-4ccc-8ccc-cccccccccccc','New Pharmacy','PENDING','RENEWAL_7D'));return send(200,{created:1,eligible:1,missingContact:0});}
   if(path.endsWith('/retry')&&method==='POST'){const row=items.find(r=>path.includes('/'+r.id+'/'));if(!row||row.status!=='FAILED')return send(409,null,'Only failed deliveries can be retried');if(!body?.reason||body.reason.trim().length<5)return send(422,null,'A reason is required');row.status='RETRY';row.attempts=0;row.lastFailure=null;return send(200,{id:row.id,status:'RETRY'});}
   if(method==='GET'){
@@ -76,6 +85,23 @@ module.exports=function createFixture(){
   await invitationSummary.getByText('Automatic invitation email is on.',{exact:true}).waitFor();
   assert.equal(await invitationSummary.locator('dd').allTextContents().then(values=>values.join(',')),'2,0,0,4,1,0');
   await invitationSummary.screenshot({path:'/workspace/outputs/invitation-email-summary.png'});
+  await panel.getByRole('button',{name:'Send announcement',exact:true}).click();
+  const announcement=page.getByRole('dialog',{name:'Send announcement',exact:true});
+  await announcement.getByLabel('Recipients',{exact:true}).selectOption('ALL');
+  await announcement.getByLabel('Subject',{exact:true}).fill('Maintenance window');
+  await announcement.getByLabel('Message',{exact:true}).fill('Maintenance starts at 10 PM.');
+  await announcement.getByRole('button',{name:'Preview recipients'}).click();
+  await announcement.getByRole('region',{name:'Recipient preview'}).getByText('3',{exact:true}).waitFor();
+  await announcement.getByRole('button',{name:'Edit announcement'}).click();
+  await announcement.getByLabel('Recipients',{exact:true}).selectOption('SELECTED');
+  await announcement.getByLabel('Find shops').fill('Main');
+  await announcement.getByRole('button',{name:'Search',exact:true}).click();
+  await announcement.getByRole('checkbox',{name:'Main Pharmacy',exact:true}).check();
+  await announcement.getByRole('button',{name:'Preview recipients'}).click();
+  await announcement.getByRole('region',{name:'Recipient preview'}).getByText('1',{exact:true}).waitFor();
+  await announcement.screenshot({path:'/workspace/outputs/platform-announcement.png'});
+  await announcement.getByRole('button',{name:'Queue announcement'}).click();
+  await panel.getByRole('status').filter({hasText:'Announcement queued: 1'}).waitFor();
   await panel.getByLabel('Filter notification status').selectOption('FAILED');await panel.getByText('Main Pharmacy',{exact:true}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),1);
   await panel.getByRole('button',{name:'Retry failed delivery'}).click();await panel.getByLabel('Retry reason').fill('Provider outage has been reviewed');await panel.getByRole('button',{name:'Confirm retry'}).click();await panel.getByRole('status').filter({hasText:'queued for retry'}).waitFor();assert(requests.some(r=>r.path.endsWith('/retry')&&r.body?.reason==='Provider outage has been reviewed'));
   await panel.getByLabel('Filter notification status').selectOption('');await panel.getByRole('button',{name:'Generate reminders'}).click();await panel.getByLabel('Reason for generating reminders').fill('Daily renewal reminder schedule');await panel.getByRole('button',{name:'Run reminder scan'}).click();await panel.getByText('New Pharmacy',{exact:true}).waitFor();assert(requests.some(r=>r.path.endsWith('/scan')&&r.body?.reason==='Daily renewal reminder schedule'));

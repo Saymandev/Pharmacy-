@@ -47,3 +47,10 @@
 .platform-invitation-email-summary dl{display:flex;gap:10px 16px;flex-wrap:wrap;margin:8px 0 0}
 .platform-invitation-email-summary dt{font-size:12px;color:var(--ink-soft)}
 .platform-invitation-email-summary dd{margin:2px 0 0;font-weight:650}
+
+.platform-announcement-preview .announcement-message-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 210px;
+  overflow: auto;
+}
