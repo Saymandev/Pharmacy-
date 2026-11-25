@@ -624,7 +624,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
      }
     };
    });
-   const filters=pos.getByRole('button',{name:/^Filters(?: F6)?$/});
+   const filters=pos.locator('button.pos-filter-toggle');
    await filters.click();
    const filterPanel=page.getByRole('dialog',{name:'Filters',exact:true});
    assert.deepEqual(await pos.evaluate(node=>{
