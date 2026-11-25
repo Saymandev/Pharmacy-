@@ -19,8 +19,9 @@ test('server pagination must match the requested page and bounded backend metada
 });
 test('resource transport keeps metadata, fixes branch identity and rejects caller scope overrides',async()=>{
  const calls=[],client=createWorkspaceClient('a',new AbortController().signal,async(url)=>{calls.push(new URL(url,'http://fixture'));return Response.json({success:true,data:[],meta:{page:2}});});
- const result=await client.medicines(id,2,{search:'A&B',hasStock:'false',isActive:'true'});
+ const result=await client.medicines(id,2,{search:'A&B',hasStock:'false',isActive:'true',registeredOnly:'false',nameBangla:'নাপা',genericName:'Paracetamol',sortBy:'salePrice',sortOrder:'asc'});
  assert.equal(result.meta.page,2);assert.equal(calls[0].pathname,'/api/backend/tenant-workspace/a/pharmacy/medicines');assert.equal(calls[0].searchParams.get('branchId'),id);assert.equal(calls[0].searchParams.get('search'),'A&B');
+ assert.equal(calls[0].searchParams.get('registeredOnly'),'false');assert.equal(calls[0].searchParams.get('nameBangla'),'নাপা');assert.equal(calls[0].searchParams.get('genericName'),'Paracetamol');assert.equal(calls[0].searchParams.get('sortBy'),'salePrice');assert.equal(calls[0].searchParams.get('sortOrder'),'asc');
  assert.throws(()=>client.stocks(id,1,{branchId:'foreign'}));assert.throws(()=>client.medicines(id,1,{tenantId:'b'}));assert.throws(()=>client.stocks(id,0));client.dispose();
 });
 test('resource proxy explicitly permits only fixed list/detail GET routes',()=>{
