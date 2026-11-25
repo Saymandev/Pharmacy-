@@ -468,8 +468,15 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.ok(upstream.some(record=>record.path.endsWith('/transactions')&&record.query.branchId===a1&&record.query.txnType==='expense'));
    await page.setViewportSize({width:390,height:844});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   const financeCards=finance.locator('.tenant-finance-responsive-table tbody tr');
+   assert.ok(await financeCards.count()>0);
+   assert.equal(await financeCards.first().locator('td[data-label="Reference"]').count(),1);
+   assert.equal(await financeCards.first().locator('td[data-label="Amount"]').count(),1);
+   assert.equal(await finance.locator('.tenant-finance-responsive-table').evaluate(node=>getComputedStyle(node).overflowX),'visible');
+   assert.equal(await financeCards.first().evaluate(node=>getComputedStyle(node).display),'block');
+   assert.equal(await finance.locator('.tenant-finance-search').evaluate(node=>node.scrollWidth<=node.clientWidth),true);
    assert.deepEqual(errors,[]);
-   console.log('PASS tenant finance: account balances, branch ledger, income and expense filters, mobile width.');
+   console.log('PASS tenant finance: account balances, branch ledger, income and expense filters, responsive cards without nested horizontal scrolling.');
    return;
   }
   if(saleReturnFixture||salesMode&&!draftMode||pendingMode)await go('Sales history');
