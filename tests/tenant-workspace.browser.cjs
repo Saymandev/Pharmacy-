@@ -677,6 +677,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.equal(await qty.inputValue(),'2');
    await qty.press('Enter');
    await page.keyboard.press('F8');await qty.waitFor();assert.equal(await qty.inputValue(),'2');await page.keyboard.press('F8');await page.screenshot({path:path.resolve('../outputs/tenant-pos-redesign-card-desktop.png')});await pos.getByRole('button',{name:'List mode',exact:true}).click();assert.equal(await pos.locator('.tenant-pos-medicines.list').count(),1);
+   assert.equal(await pos.getByRole('button',{name:'List mode',exact:true}).getAttribute('aria-pressed'),'true');
+   assert.equal(await pos.getByRole('button',{name:'Card mode',exact:true}).getAttribute('aria-pressed'),'false');
    assert.equal(await page.evaluate(()=>localStorage.getItem('pharmacy.pos.view:a:u:11111111-1111-4111-8111-111111111111')),'list');
    await page.screenshot({path:path.resolve('../outputs/tenant-pos-redesign-list-desktop.png')});
    await page.evaluate(()=>dispatchEvent(new Event('focus')));assert.equal(await pos.count(),1);await page.keyboard.press('F4');await pos.getByRole('heading',{name:'Review & pay'}).waitFor();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');
