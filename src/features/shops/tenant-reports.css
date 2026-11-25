@@ -15,3 +15,77 @@
   background: var(--canvas);
   color: var(--ink);
 }
+
+/* Shop report UX: the dataset and export validation remain wholly server-backed. */
+.tenant-reports-dialog .tenant-report-toolbar {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--canvas);
+}
+.tenant-reports-dialog .tenant-report-toolbar > label { flex: 1 1 190px; }
+.tenant-reports-dialog .tenant-report-toolbar > button { white-space: nowrap; }
+.tenant-reports-dialog .tenant-report-toolbar > button:is(:focus-visible,:hover):not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+}
+.tenant-reports-dialog .tenant-report-metrics article { background: linear-gradient(140deg,var(--brand-wash),var(--surface)); }
+.tenant-reports-dialog .tenant-report-metrics strong { font-variant-numeric: tabular-nums; }
+.tenant-reports-dialog .tenant-report-responsive-table { background: var(--surface); }
+.tenant-reports-dialog .tenant-report-responsive-table tbody tr:hover { background: var(--brand-wash); }
+.tenant-reports-dialog .tenant-report-responsive-table [data-direction="out"] { color: var(--danger); }
+.tenant-reports-dialog .tenant-report-responsive-table [data-direction="in"] { color: var(--success); }
+.tenant-reports-dialog .tenant-report-responsive-table:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tenant-reports-dialog .tenant-report-filters { overscroll-behavior: contain; }
+@media (max-width: 720px) {
+  .tenant-reports-dialog .tenant-report-toolbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tenant-reports-dialog .tenant-report-toolbar > label { grid-column: 1/-1; }
+  .tenant-reports-dialog .tenant-report-toolbar > button { min-width: 0; white-space: normal; }
+  .tenant-reports-dialog .tenant-report-toolbar > button:last-child { grid-column: 1/-1; }
+  .tenant-reports-dialog .tenant-report-responsive-table { overflow: visible; border: 0; background: transparent; }
+  .tenant-reports-dialog .tenant-report-responsive-table :is(table,tbody,tr,td) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .tenant-reports-dialog .tenant-report-responsive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .tenant-reports-dialog .tenant-report-responsive-table caption {
+    display: block;
+    padding: 10px 4px 14px;
+    color: var(--ink-soft);
+  }
+  .tenant-reports-dialog .tenant-report-responsive-table tbody { display: grid; gap: 12px; }
+  .tenant-reports-dialog .tenant-report-responsive-table tbody tr {
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tenant-reports-dialog .tenant-report-responsive-table td {
+    display: grid;
+    grid-template-columns: minmax(90px,36%) minmax(0,1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 10px 0;
+    border: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .tenant-reports-dialog .tenant-report-responsive-table td + td { border-top: 1px solid var(--line); }
+  .tenant-reports-dialog .tenant-report-responsive-table td::before {
+    content: attr(data-label);
+    text-align: start;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--ink-soft);
+  }
+}
