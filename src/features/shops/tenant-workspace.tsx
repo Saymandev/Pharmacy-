@@ -86,7 +86,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
  const [context,setContext]=useState<WorkspaceBootstrap|null>(null),[branches,setBranches]=useState<WorkspaceBranch[]>([]),[cursor,setCursor]=useState<string|null>(null);
  const [branch,setBranch]=useState<WorkspaceBranch|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[settings,setSettings]=useState(false),[billing,setBilling]=useState(false),[media,setMedia]=useState(false),[team,setTeam]=useState(false);
  const [activeNav,setActiveNav]=useState<View>('dashboard'),[mobileNav,setMobileNav]=useState(false),[navLoading,setNavLoading]=useState(false);
- const [detailId,setDetailId]=useState<string|null>(null),[pendingAction,setPendingAction]=useState<{kind:'nav';view:View}|{kind:'branch';id:string}|null>(null),[posCounts,setPosCounts]=useState({items:0,held:0}),[urlReady,setUrlReady]=useState(false),[posFullscreenRequest,setPosFullscreenRequest]=useState(0);
+ const [detailId,setDetailId]=useState<string|null>(null),[pendingAction,setPendingAction]=useState<{kind:'nav';view:View}|{kind:'branch';id:string}|null>(null),[posCounts,setPosCounts]=useState({items:0,held:0}),[urlReady,setUrlReady]=useState(false);
  const client=useRef<Client|null>(null),revision=useRef(0),posOpen=useRef(false),loadingWorkspace=useRef(true),posExitBypass=useRef(false),urlInitDone=useRef(false);
  const invalidate=useCallback(()=>{revision.current++;},[]);
  const forget=useCallback(()=>{try{sessionStorage.removeItem(workspaceBranchKey(selected));}catch{}},[selected]);
@@ -234,7 +234,6 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
  useEffect(()=>{if(!navLoading)return;const timer=window.setTimeout(()=>setNavLoading(false),350);return()=>window.clearTimeout(timer);},[activeNav,navLoading]);
  const doNavigate=(next:View)=>{if(view!==next)setNavLoading(true);setActiveNav(next);setDetailId(null);setMobileNav(false);window.scrollTo({top:0,behavior:'instant'});};
  const navigate=(next:string)=>{if(!navItems.some(([id])=>id===next))return;const target=next as View;
-  if(target==='pos')setPosFullscreenRequest(count=>count+1);
   if(posExitBypass.current){posExitBypass.current=false;setPosCounts({items:0,held:0});doNavigate(target);return;}
   if(view==='pos'&&(posCounts.items>0||posCounts.held>0)&&target!=='pos'){setPendingAction({kind:'nav',view:target});return;}
   doNavigate(target);};
@@ -293,7 +292,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
    {view!=='dashboard'&&view!=='settings'&&<header className="tenant-module-heading"><div><span>{t('SHOP WORKSPACE')}</span><h2>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</h2><p>{context?.tenant.name??selected.tenant.name}</p></div></header>}
    {['catalog','inventory','stock-history'].includes(view)&&canCatalog&&<TenantCatalog key={`${view}:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} initialTab={view==='catalog'?'medicines':view==='stock-history'?'history':'stocks'} writesEnabled={feature('catalog')&&feature('inventory')} detailId={detailId} onDetailChange={handleDetailChange}/>}
    {view==='purchases'&&<TenantPurchases context={context} branch={branch} writesEnabled={feature('purchases')} onOpenChange={open=>{posOpen.current=open;}} detailId={detailId} onDetailChange={handleDetailChange}/>}
-   {view==='pos'&&<TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} onCartCounts={handleCartCounts} fullscreenRequest={posFullscreenRequest} onLeave={()=>{posExitBypass.current=true;navigate('dashboard');}} onResume={context.permissions.includes('sale:read')?()=>{posOpen.current=true;setPendingSalesOpen(true);}:undefined}/>}
+   {view==='pos'&&<TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} onCartCounts={handleCartCounts} onLeave={()=>{posExitBypass.current=true;navigate('dashboard');}} onResume={context.permissions.includes('sale:read')?()=>{posOpen.current=true;setPendingSalesOpen(true);}:undefined}/>}
    {view==='pos'&&pendingSalesOpen&&<SalesManager context={context} branch={branch} writesEnabled={feature('pos')} duesOnly={false} pendingOnly onClose={()=>{setPendingSalesOpen(false);posOpen.current=false;}}/>}
    {view==='customers'&&<CustomerWorkspace key={`customers:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('customers')} onOpenChange={open=>{posOpen.current=open;}} detailId={detailId} onDetailChange={handleDetailChange}/>}
    {view==='sales'&&<SalesWorkspace key={`sales:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} detailId={detailId} onDetailChange={handleDetailChange}/>}
