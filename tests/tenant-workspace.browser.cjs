@@ -629,8 +629,10 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    const moreTools=pos.locator('.tenant-pos-more-tools > summary');
    await pos.locator('.tenant-pos-medicines.cards .pos-card-cell').first().waitFor();
    assert.equal(await pos.locator('header small kbd').count(),0,'the shortcut legend belongs in the modal, not the POS title bar');
-   const toolbarPositions=await pos.locator('.tenant-pos-search').evaluate(bar=>['.pos-search-field','.tenant-pos-search-submit','.pos-filter-toggle','.tenant-pos-sort','.tenant-pos-view-switch','.tenant-pos-header-actions'].map(selector=>Math.round(bar.querySelector(selector).getBoundingClientRect().top)));
-   assert.ok(Math.max(...toolbarPositions)-Math.min(...toolbarPositions)<=3,'desktop search, filters, sort, views and tools stay in one row');
+   const toolbarLayout=await pos.locator('.tenant-pos-search').evaluate(bar=>({wrap:getComputedStyle(bar).flexWrap,overflow:bar.scrollWidth>bar.clientWidth+1,centers:['.pos-search-field','.tenant-pos-search-submit','.pos-filter-toggle','.tenant-pos-sort','.tenant-pos-view-switch','.tenant-pos-header-actions'].map(selector=>{const rect=bar.querySelector(selector).getBoundingClientRect();return Math.round(rect.top+rect.height/2);})}));
+   assert.equal(toolbarLayout.wrap,'nowrap','desktop POS search toolbar must not wrap');
+   assert.equal(toolbarLayout.overflow,false,'desktop POS search toolbar must fit the viewport');
+   assert.ok(Math.max(...toolbarLayout.centers)-Math.min(...toolbarLayout.centers)<=4,`desktop POS controls must share a row: ${JSON.stringify(toolbarLayout)}`);
    assert.equal(await pos.locator('.tenant-pos-medicines.cards .pos-card-cell').first().evaluate(cell=>{const footer=cell.querySelector('.pos-product-footer');const outer=cell.getBoundingClientRect(),inside=footer.getBoundingClientRect();return inside.bottom<=outer.bottom+1&&inside.top>=outer.top;}),true,'View details is inside its tinted product card');
    await page.screenshot({path:path.resolve('../outputs/tenant-pos-compact-toolbar-desktop.png')});
    await moreTools.click();
