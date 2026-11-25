@@ -132,3 +132,43 @@
  .app-frame .pos-page.pos-focus-mode .pos-workspace{max-width:none}
  .app-frame .pos-page.pos-focus-mode .pos-product-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 }
+
+/* Single-line POS toolbar: search + barcode + filter + view switch + register
+   menu + full screen + hold + held share one row (wraps below 900px). */
+.app-frame .pos-page .pos-search-row{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
+.app-frame .pos-page .pos-search-row .pos-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-left:auto}
+.app-frame .pos-page .pos-search-row .pos-header-actions .pos-pending-button{white-space:nowrap}
+.app-frame .pos-page .pos-shortcut-hints{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-left:8px;color:var(--ux-muted);font-size:11px}
+.app-frame .pos-page .pos-shortcut-hints kbd,.app-frame .pos-page .pos-filter-button kbd{padding:2px 6px;border:1px solid var(--ux-line);border-bottom-width:2px;border-radius:6px;background:var(--ux-surface);color:var(--ux-muted);font-size:11px;font-family:inherit}
+.app-frame .pos-page .pos-filter-button{display:inline-flex;align-items:center;gap:7px}
+@media(max-width:900px){.app-frame .pos-page .pos-search-row{flex-wrap:wrap}.app-frame .pos-page .pos-search-row .pos-header-actions{margin-left:0;flex-wrap:wrap}}
+/* Bigger product display (cards): larger cards and name/price text. */
+.app-frame .pos-page .pos-product-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.app-frame .pos-page .pos-product-card{min-height:168px;padding:16px}
+.app-frame .pos-page .pos-product-card .pos-product-copy strong{font-size:16px;line-height:1.3}
+.app-frame .pos-page .pos-product-card .pos-product-copy small{font-size:13px}
+.app-frame .pos-page .pos-product-card .pos-product-bottom strong{font-size:18px}
+.app-frame .pos-page .pos-product-card .pos-product-icon{width:44px;height:44px}
+/* Clarified list mode: dense full-width rows, no gaps, icon left, name +
+   category badge + pack size, generic muted below, stock + bold taka
+   price right. Theme tokens only (light + dark via --ux-* variables). */
+.app-frame .pos-page .pos-catalog-list{display:grid;gap:0}
+.app-frame .pos-page .pos-catalog-list li{display:flex;align-items:stretch;gap:0;border-bottom:1px solid var(--ux-line);border-radius:0}
+.app-frame .pos-page .pos-catalog-list-row{flex:1;display:flex;align-items:center;gap:14px;min-height:68px;padding:12px 16px;border:0;border-radius:0;background:var(--ux-surface);text-align:left}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid var(--ux-line);border-radius:10px;background:var(--brand-wash);color:var(--brand-dark)}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-main{display:grid;gap:3px;flex:1;min-width:0}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-title strong{font-size:16px;font-weight:700;color:var(--ux-text);overflow-wrap:anywhere}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-badge{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--brand-wash);color:var(--brand-dark);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-pack{font-size:12px;font-weight:600;color:var(--ux-muted);white-space:nowrap}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-main small{font-size:13px;color:var(--ux-muted)}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-right{display:grid;gap:3px;justify-items:end;flex:0 0 auto;text-align:right}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-stock{font-size:13px;font-weight:600;white-space:nowrap}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-stock.is-in{color:var(--success)}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-stock.is-out{color:var(--danger)}
+.app-frame .pos-page .pos-catalog-list-row .pos-list-price{font-size:18px;font-weight:800;color:var(--ux-text);white-space:nowrap}
+.app-frame .pos-page .pos-catalog-list .pos-product-detail-trigger{border:0;border-left:1px solid var(--ux-line);border-radius:0}
+@media(max-width:768px){
+  .app-frame .pos-page .pos-catalog-list-row .pos-list-icon{display:none}
+  .app-frame .pos-page .pos-catalog-list-row{padding:10px 12px;gap:10px}
+}
