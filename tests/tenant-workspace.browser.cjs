@@ -498,6 +498,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
     assert.equal(light.length,2);
     assert.equal(new Set(light).size,2);
     assert.ok(light.every(color=>color.startsWith('linear-gradient')));
+    await page.screenshot({path:path.resolve('../outputs/tenant-pos-cards-desktop.png')});
     const originalTheme=await workspace.getAttribute('data-theme');
     const originalRootTheme=await page.locator('html').getAttribute('data-theme');
     await page.evaluate(()=>{
@@ -516,6 +517,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
     },[originalTheme,originalRootTheme]);
     await inline.getByRole('button',{name:'List mode',exact:true}).click();
     assert.equal(new Set(await backgrounds()).size,2);
+    await page.screenshot({path:path.resolve('../outputs/tenant-pos-list-desktop.png')});
     await inline.getByRole('button',{name:'Card mode',exact:true}).click();
    }
    assert.equal(await inline.getByRole('complementary',{name:'Current sale'}).isVisible(),true);
