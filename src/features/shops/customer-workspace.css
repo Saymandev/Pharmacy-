@@ -69,3 +69,20 @@
  .tenant-customer-dialog .tenant-customer-balance{grid-column:2;text-align:left}
 }
 @media(prefers-reduced-motion:reduce){.tenant-customer-dialog .tenant-customer-list button{transition:none}}
+
+/* Customer profile: focused sales/ledger sections and explicit cash-flow direction. */
+.tenant-customer-detail-dialog{width:min(900px,calc(100vw - 24px))}
+.customer-detail-tabs{display:flex;gap:5px;padding:5px;margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+.tenant-customer-dialog .customer-detail-tabs button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;border-color:transparent;background:transparent;font-weight:650}
+.tenant-customer-dialog .customer-detail-tabs button[aria-selected=true]{border-color:var(--line);background:var(--surface);color:var(--brand-dark);box-shadow:0 2px 7px color-mix(in srgb,var(--ink) 8%,transparent)}
+.customer-ledger-scope{font-size:12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--brand-wash)}
+.customer-ledger-event-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.customer-ledger-event-top>strong{margin-left:auto;white-space:nowrap}
+.customer-ledger-direction{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:750;padding:5px 9px;border:1px solid currentColor;border-radius:999px}
+.customer-ledger-event-kind{color:var(--ink-soft);font-size:13px;font-weight:650}
+.customer-ledger-event-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:12px 0 0}
+.customer-ledger-event-info>div{display:grid;gap:4px;min-width:0}
+.customer-ledger-event-info dt{font-size:11px;color:var(--ink-soft)}
+.customer-ledger-event-info dd{margin:0;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.customer-ledger-event-note{font-size:12px;margin:12px 0 0}
+@media(max-width:480px){.customer-detail-tabs{flex-wrap:wrap}.tenant-customer-dialog .customer-detail-tabs button{font-size:12px;padding:8px 6px}.customer-ledger-event-info{grid-template-columns:1fr}.customer-ledger-event-top>strong{width:100%;margin-left:0}}
