@@ -1,0 +1,534 @@
+/* Shop-only experience layer. Every colour comes from the active tenant/theme
+   tokens; nothing here changes the platform/Super Admin appearance. */
+.tenant-workspace {
+  --shop-nav: color-mix(in srgb, var(--ink) 91%, var(--brand));
+  --shop-nav-ink: var(--canvas);
+  --shop-nav-muted: color-mix(in srgb, var(--shop-nav-ink) 69%, var(--shop-nav));
+  --shop-nav-line: color-mix(in srgb, var(--shop-nav-ink) 17%, transparent);
+  --shop-accent: var(--brand);
+  --shop-on-accent: var(--on-brand);
+  --shop-radius: 16px;
+  --shop-radius-sm: 11px;
+  --shop-border: var(--line);
+  --shop-subtle: color-mix(in srgb, var(--brand) 5%, var(--surface));
+  --shop-hover: color-mix(in srgb, var(--brand) 9%, var(--surface));
+  --shop-shadow: 0 5px 24px color-mix(in srgb, var(--ink) 5%, transparent);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+}
+html[data-theme="dark"] .tenant-workspace {
+  --shop-nav: color-mix(in srgb, var(--canvas) 86%, var(--brand));
+  --shop-nav-ink: var(--ink);
+  --shop-subtle: color-mix(in srgb, var(--brand) 6%, var(--surface));
+}
+.tenant-workspace > .sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  height: 100dvh;
+  min-height: 0;
+  width: 264px;
+  min-width: 264px;
+  flex: 0 0 264px;
+  padding: 22px 12px 16px;
+  background: var(--shop-nav);
+  color: var(--shop-nav-ink);
+  border-inline-end: 1px solid var(--shop-nav-line);
+  overflow: hidden;
+}
+.tenant-workspace .sidebar .brand {
+  min-height: 54px;
+  padding: 0 10px;
+  margin-bottom: 18px;
+  color: var(--shop-nav-ink);
+  text-align: start;
+}
+.tenant-workspace .sidebar .brand-mark {
+  color: var(--shop-on-accent);
+  background: var(--shop-accent);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 32%, transparent);
+}
+.tenant-workspace .sidebar .brand-copy strong {
+  color: var(--shop-nav-ink);
+  font-weight: 850;
+  font-size: 19px;
+  letter-spacing: -.8px;
+}
+.tenant-workspace .sidebar .brand-copy strong span {
+  color: color-mix(in srgb, var(--brand) 66%, var(--shop-nav-ink));
+}
+.tenant-workspace .sidebar .brand-copy small {
+  color: var(--shop-nav-muted);
+  font-size: 10px;
+  letter-spacing: 1.15px;
+}
+.tenant-workspace .shop-workspace-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 10px);
+  min-height: 68px;
+  margin: 0 5px 14px;
+  padding: 11px;
+  border: 1px solid var(--shop-nav-line);
+  border-radius: var(--shop-radius-sm);
+  background: color-mix(in srgb, var(--shop-nav-ink) 8%, transparent);
+  color: var(--shop-nav-ink);
+  text-align: left;
+}
+.tenant-workspace .shop-workspace-switch:hover {
+  background: color-mix(in srgb, var(--shop-nav-ink) 13%, transparent);
+}
+.tenant-workspace .shop-workspace-switch > span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.tenant-workspace .shop-workspace-switch strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tenant-workspace .shop-workspace-switch small {
+  overflow: hidden;
+  color: var(--shop-nav-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tenant-workspace .shop-workspace-switch > svg:last-child {color: var(--shop-nav-muted)}
+.tenant-workspace .side-navigation {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 3px;
+  padding-inline-end: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--shop-nav-line) transparent;
+}
+.tenant-workspace .sidebar .nav-caption {
+  margin: 0 12px 5px;
+  color: var(--shop-nav-muted);
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+.tenant-workspace .sidebar .nav-caption-spaced {margin-block-start: 17px}
+.tenant-workspace .sidebar .nav-link {
+  min-height: 43px;
+  padding: 0 12px;
+  gap: 11px;
+  background: transparent;
+  color: var(--shop-nav-muted);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 590;
+}
+.tenant-workspace .sidebar .nav-link svg {flex: 0 0 18px}
+.tenant-workspace .sidebar .nav-link:hover:not(:disabled),
+.tenant-workspace .sidebar .nav-link:focus-visible {
+  color: var(--shop-nav-ink);
+  background: color-mix(in srgb, var(--shop-nav-ink) 9%, transparent);
+}
+.tenant-workspace .sidebar .nav-link-active,
+.tenant-workspace .sidebar .nav-link-active:hover:not(:disabled) {
+  position: relative;
+  background: color-mix(in srgb, var(--brand) 57%, var(--shop-nav));
+  color: var(--shop-nav-ink);
+  font-weight: 750;
+}
+.tenant-workspace .sidebar .nav-link-active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--shop-nav-ink);
+}
+.tenant-workspace .sidebar .nav-link-active svg {color: var(--shop-nav-ink)}
+.tenant-workspace .sidebar-bottom {
+  flex: 0 0 auto;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--shop-nav-line);
+}
+.tenant-workspace .sidebar-footer {
+  display: flex;
+  align-items: center;
+  margin: 0 8px 10px;
+  padding: 0;
+  border: 0;
+  color: var(--shop-nav-muted);
+  font-size: 11px;
+}
+.tenant-workspace .sidebar-footer .online-dot {
+  background: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent);
+}
+.tenant-workspace .shop-sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 62px;
+  padding: 10px;
+  border-radius: var(--shop-radius-sm);
+  background: color-mix(in srgb, var(--shop-nav-ink) 7%, transparent);
+}
+.tenant-workspace .shop-sidebar-user > span:nth-child(2) {min-width: 0;flex: 1}
+.tenant-workspace .shop-sidebar-user strong,
+.tenant-workspace .shop-sidebar-user small {display: block;overflow: hidden;text-overflow: ellipsis;white-space: nowrap}
+.tenant-workspace .shop-sidebar-user strong {font-size: 12px}
+.tenant-workspace .shop-sidebar-user small {margin-top: 2px;font-size: 11px;color: var(--shop-nav-muted)}
+.tenant-workspace .shop-sidebar-user button {
+  display: grid;place-items: center;flex: 0 0 34px;height: 34px;
+  border: 0;border-radius: 8px;background: transparent;color: var(--shop-nav-muted);
+}
+.tenant-workspace .shop-sidebar-user button:hover {background: color-mix(in srgb, var(--shop-nav-ink) 11%, transparent);color: var(--shop-nav-ink)}
+
+.tenant-workspace .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 72px;
+  min-height: 72px;
+  padding: 0 clamp(16px, 2.5vw, 34px);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border-color: var(--line);
+  backdrop-filter: blur(14px);
+}
+.tenant-workspace .topbar-actions {gap: 12px}
+.tenant-workspace .breadcrumb {font-size: 13px}
+.tenant-workspace .breadcrumb strong {color: var(--ink);font-weight: 750}
+.tenant-workspace .topbar-menu-button {
+  display: inline-grid;place-items: center;min-width: 40px;min-height: 40px;
+  border-radius: 10px;border: 1px solid transparent;color: var(--ink-soft);
+}
+.tenant-workspace .topbar-menu-button:hover {border-color: var(--line);background: var(--shop-hover)}
+.tenant-workspace .shop-quick-search-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: clamp(195px, 25vw, 320px);
+  min-height: 39px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--ink-muted);
+  font-size: 12px;
+  text-align: left;
+}
+.tenant-workspace .shop-quick-search-button > span {flex: 1;overflow: hidden;text-overflow: ellipsis;white-space: nowrap}
+.tenant-workspace .shop-quick-search-button kbd,
+.tenant-workspace .shop-command-input kbd {
+  padding: 3px 5px;border: 1px solid var(--line);border-radius: 5px;
+  background: var(--surface);color: var(--ink-muted);font-size: 10px;font-family: inherit;white-space: nowrap;
+}
+.tenant-workspace .shop-quick-search-button:hover {border-color: var(--brand)}
+.tenant-workspace .shop-access-switch {
+  min-height: 39px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+.tenant-workspace .shop-topbar-notifications {
+  display: grid;place-items: center;min-width: 40px;min-height: 40px;
+  border: 0;border-radius: 10px;background: transparent;color: var(--ink-soft);
+}
+.tenant-workspace .shop-topbar-notifications:hover {background: var(--shop-hover);color: var(--brand)}
+.tenant-workspace .profile-trigger {border-radius: 11px}
+.tenant-workspace .profile-dropdown {
+  border-color: var(--line);border-radius: 14px;
+  background: var(--surface);box-shadow: var(--shop-shadow);
+}
+.tenant-workspace .tenant-workspace-content.workspace-content {
+  width: min(100%, 1600px);
+  padding: 30px clamp(16px, 2.5vw, 38px) 45px;
+}
+.tenant-workspace .workspace-footer {color: var(--ink-muted);font-size: 12px}
+.tenant-workspace .tenant-module-heading {margin-bottom: 22px}
+.tenant-workspace .tenant-module-heading span {color: var(--brand);font-size: 11px;font-weight: 800;letter-spacing: 1.1px}
+.tenant-workspace .tenant-module-heading h2 {color: var(--ink);font-size: clamp(23px, 2.35vw, 30px);font-weight: 820;letter-spacing: -.7px}
+.tenant-workspace .tenant-module-heading p {color: var(--ink-soft);font-size: 13px}
+
+/* Reusable surfaces across real API-backed shop modules. */
+.tenant-workspace :is(.tenant-inline-panel,.tenant-settings-panel,.tenant-inline-toolbar,.overview-quick-actions,.metric-card,.tenant-dashboard .panel) {
+  border: 1px solid var(--shop-border);
+  border-radius: var(--shop-radius);
+  background: var(--surface);
+  box-shadow: var(--shop-shadow);
+  color: var(--ink);
+}
+.tenant-workspace .tenant-dashboard {gap: 19px}
+.tenant-workspace .tenant-dashboard .dashboard-welcome {
+  border: 0;border-radius: 0;background: transparent;box-shadow: none;
+  padding: 0;margin: 0 0 5px;
+}
+.tenant-workspace .tenant-dashboard .page-heading-row h1 {font-weight: 830;font-size: clamp(25px, 2.6vw, 32px);color: var(--ink)}
+.tenant-workspace .tenant-dashboard .eyebrow {color: var(--brand);font-size: 11px}
+.tenant-workspace .tenant-dashboard .date-chip {background: var(--surface);color: var(--ink-soft);border-color: var(--line)}
+.tenant-workspace .tenant-dashboard .metric-grid {gap: 16px}
+.tenant-workspace .tenant-dashboard .metric-card {min-height: 160px;padding: 19px}
+.tenant-workspace .tenant-dashboard .metric-card::before {display: none}
+.tenant-workspace .tenant-dashboard .metric-value {color: var(--ink);font-weight: 850}
+.tenant-workspace .tenant-dashboard .metric-label {color: var(--ink-soft)}
+.tenant-workspace .tenant-dashboard .metric-icon {color: var(--brand);background: var(--brand-wash)}
+.tenant-workspace .tenant-dashboard .overview-quick-actions {padding: 21px}
+.tenant-workspace .tenant-dashboard .overview-quick-grid {grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr))}
+.tenant-workspace .tenant-dashboard .overview-quick-grid button {
+  border: 1px solid var(--line);border-radius: 12px;
+  background: var(--canvas);color: var(--ink);
+}
+.tenant-workspace .tenant-dashboard .overview-quick-grid button:hover {background: var(--shop-hover);border-color: var(--brand)}
+.tenant-workspace .tenant-dashboard .panel {padding: 22px}
+.tenant-workspace .tenant-dashboard .cash-panel {
+  background: linear-gradient(110deg, var(--brand-wash), var(--surface));
+  border-color: color-mix(in srgb, var(--brand) 18%, var(--line));
+}
+.tenant-workspace :is(.tenant-stock-table,.tenant-report-table) {background: var(--surface);border-radius: 13px;overflow: hidden}
+.tenant-workspace :is(.tenant-stock-table,.tenant-report-table) thead {background: var(--shop-subtle)}
+.tenant-workspace :is(.tenant-stock-table,.tenant-report-table) tbody tr:hover {background: var(--shop-hover)}
+.tenant-workspace :is(input,select,textarea,button):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 40%, transparent);
+  outline-offset: 2px;
+}
+.tenant-workspace :is(input,select,textarea):focus:not(:focus-visible) {outline: none}
+.tenant-workspace :is(.tenant-inline-toolbar,.tenant-catalog-search,.tenant-pos-tools) {border-radius: 13px}
+.tenant-workspace .tenant-inline-toolbar button {border-radius: 10px}
+.tenant-workspace :is(.tenant-catalog-search,.tenant-pos-search) input:focus {box-shadow: none}
+
+/* Shared interaction polish for every Shop dialog, filter, picker and form.
+   Preserve each module's sizing, destructive actions and permission logic. */
+.tenant-workspace :is(button,[role="button"]) {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.tenant-workspace :is(button,[role="button"]):disabled {cursor: not-allowed}
+.tenant-workspace :is(input,select,textarea) {accent-color: var(--brand)}
+.tenant-workspace dialog:modal:not(.tenant-pos-screen):not(.shop-command-dialog) {
+  border-color: var(--shop-border);
+  border-radius: var(--shop-radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 22px 60px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.tenant-workspace dialog:modal:not(.tenant-pos-screen)::backdrop {
+  background: color-mix(in srgb, var(--ink) 49%, transparent);
+  backdrop-filter: blur(4px);
+}
+.tenant-workspace :is(.filter-modal-dialog,.tenant-filter-modal) {
+  border-color: var(--line);
+  border-radius: var(--shop-radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+.tenant-workspace .filter-modal-dialog {overflow: hidden}
+.tenant-workspace .filter-modal-dialog .filter-modal {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: min(640px, calc(100dvh - 32px));
+  min-height: 0;
+  overflow: hidden;
+}
+.tenant-workspace .filter-modal-dialog .filter-modal-fields {min-height: 0;overflow-y: auto;overscroll-behavior: contain}
+.tenant-workspace .filter-modal-dialog .filter-modal > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.tenant-workspace .filter-modal-dialog .filter-modal > footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.tenant-workspace :is(.tenant-reference-anchored:popover-open,[popover]:popover-open) {
+  border: 1px solid var(--shop-border);
+  border-radius: var(--shop-radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shop-shadow);
+}
+.tenant-workspace :is(.tenant-customer-list,.tenant-sales-list,.tenant-media-grid) button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand) 36%, var(--line));
+}
+@media (prefers-reduced-motion: reduce) {
+  .tenant-workspace :is(button,[role="button"]) {transition: none}
+}
+
+/* Search palette respects the user's existing permission-filtered navigation. */
+.tenant-workspace .shop-command-dialog {
+  width: min(550px, calc(100vw - 28px));
+  max-height: min(620px, calc(100dvh - 32px));
+  margin: min(15dvh, 110px) auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 22px 65px color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.tenant-workspace .shop-command-dialog::backdrop {background: color-mix(in srgb, var(--ink) 44%, transparent);backdrop-filter: blur(3px)}
+.tenant-workspace .shop-command-dialog > header {display: flex;align-items: flex-start;justify-content: space-between;padding: 18px 20px 14px;border-bottom: 1px solid var(--line)}
+.tenant-workspace .shop-command-dialog h2 {margin: 0;font-size: 18px;font-weight: 800}
+.tenant-workspace .shop-command-dialog p {margin: 4px 0 0;font-size: 12px;color: var(--ink-soft)}
+.tenant-workspace .shop-command-dialog > header button {display: grid;place-items: center;width: 35px;height: 35px;border: 0;border-radius: 8px;background: transparent;color: var(--ink-soft)}
+.tenant-workspace .shop-command-input {display: flex;align-items: center;gap: 10px;margin: 16px 20px 7px;padding: 0 13px;border: 1px solid var(--line);border-radius: 10px;background: var(--canvas);color: var(--ink-soft)}
+.tenant-workspace .shop-command-input:focus-within {border-color: var(--brand);box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 15%, transparent)}
+.tenant-workspace .shop-command-input input {min-width: 0;flex: 1;min-height: 47px;background: transparent;border: 0;outline: none;color: var(--ink)}
+.tenant-workspace .shop-command-results {max-height: 310px;overflow-y: auto;padding: 8px 12px 14px}
+.tenant-workspace .shop-command-results button {display: flex;align-items: center;gap: 13px;width: 100%;min-height: 44px;padding: 9px 12px;border: 0;border-radius: 9px;background: transparent;color: var(--ink);text-align: left;font-size: 13px}
+.tenant-workspace .shop-command-results button:hover {background: var(--shop-hover);color: var(--brand-dark)}
+.tenant-workspace .shop-command-results > p {padding: 14px}
+.tenant-workspace .shop-command-dialog > footer {padding: 12px 20px;border-top: 1px solid var(--line);color: var(--ink-muted);font-size: 11px}
+
+/* The existing cashier, cart, real checkout, receipt and fullscreen dialog
+   remain one stateful instance. Styling is shared across card/list views. */
+.tenant-workspace .tenant-pos-screen {
+  --pos-tone: var(--surface);
+  --pos-on-brand: var(--shop-on-accent);
+  background: var(--canvas);
+  color: var(--ink);
+}
+.tenant-workspace .tenant-pos-screen::backdrop {background: color-mix(in srgb, var(--ink) 75%, transparent)}
+.tenant-workspace .tenant-pos-screen > header {background: var(--surface);border-bottom: 1px solid var(--line);min-height: 62px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-search {gap: 10px;padding-block: 13px;flex-wrap: wrap}
+.tenant-workspace .tenant-pos-screen .pos-search-field {min-height: 46px;background: var(--surface);border-radius: 11px;border: 1px solid var(--line)}
+.tenant-workspace .tenant-pos-screen .pos-search-field:focus-within {border-color: var(--brand);box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 13%, transparent)}
+.tenant-workspace .tenant-pos-screen .pos-search-field input {outline: none;border: 0;box-shadow: none;background: transparent}
+.tenant-workspace .tenant-pos-screen .tenant-pos-sort {display: inline-flex;flex: 0 0 auto;align-items: center;gap: 8px;max-width: 100%;padding: 0;border: 0;background: transparent;color: var(--ink-soft);font-size: 12px;font-weight: 650;white-space: nowrap}
+.tenant-workspace .tenant-pos-screen .tenant-pos-sort .ui-select {flex: 0 1 190px;width: 190px;max-width: min(190px, 100%)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-sort select {min-height: 40px;max-width: 200px;border: 1px solid var(--line);border-radius: 10px;background: var(--surface);color: var(--ink);font-size: 12px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-view-switch {flex: 0 0 auto;border-color: var(--line);background: var(--surface);border-radius: 11px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-view-switch button[aria-pressed="true"] {background: var(--brand-wash);color: var(--brand-dark);border-radius: 8px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-search .tenant-pos-header-actions {display: flex;flex: 1 1 100%;width: 100%;min-width: 0;flex-wrap: wrap;justify-content: flex-start;gap: 8px;margin-left: 0}
+.tenant-workspace .tenant-pos-screen .tenant-pos-products {background: var(--surface);border-color: var(--line);border-radius: 13px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards {gap: 12px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-product-cell {gap: 5px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-product-cell button.pos-product-card {
+  min-height: 190px;
+  padding: 15px;
+  background: linear-gradient(152deg, var(--shop-card-tint, var(--brand-wash)), var(--surface) 84%);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--ink) 3%, transparent);
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="0"] {--shop-card-tint: var(--pos-tint-0)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="1"] {--shop-card-tint: var(--pos-tint-1)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="2"] {--shop-card-tint: var(--pos-tint-2)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="3"] {--shop-card-tint: var(--pos-tint-3)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="4"] {--shop-card-tint: var(--pos-tint-4)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="5"] {--shop-card-tint: var(--pos-tint-5)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-product-cell button.pos-product-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--brand) 44%, var(--line));
+  box-shadow: var(--shop-shadow);
+}
+.tenant-workspace .tenant-pos-screen .pos-product-icon {background: var(--brand-wash);color: var(--brand-dark);border-radius: 10px;border: 0}
+.tenant-workspace .tenant-pos-screen .pos-product-card .pos-product-copy strong {color: var(--ink);font-size: 15px;font-weight: 780}
+.tenant-workspace .tenant-pos-screen .pos-product-card .pos-product-bottom strong {color: var(--ink);font-size: 17px}
+.tenant-workspace .tenant-pos-screen .pos-product-card .pos-stock-badge {background: var(--brand-wash);color: var(--brand-dark);border-radius: 7px}
+.tenant-workspace .tenant-pos-screen .pos-product-card .pos-add-icon {background: var(--brand-wash);color: var(--brand-dark);border-radius: 9px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell button.pos-list-row {background: linear-gradient(90deg, color-mix(in srgb, var(--shop-card-tint, var(--brand-wash)) 36%, var(--surface)), var(--surface) 72%)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell:hover button.pos-list-row {background: var(--shop-hover)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell .pos-list-actions button.pos-list-add {background: var(--brand);color: var(--shop-on-accent)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-cart {border-color: var(--line);background: var(--surface);border-radius: 13px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-cart footer button,
+.tenant-workspace .tenant-pos-screen .tenant-pos-bottom > button:last-child,
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout footer button[type="submit"] {
+  background: var(--brand);
+  color: var(--shop-on-accent);
+  border-color: var(--brand);
+  font-weight: 750;
+}
+.tenant-workspace .tenant-pos-screen .tenant-pos-cart .tenant-pos-empty-cart {color: var(--ink-soft)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout form {border-color: var(--line);border-radius: 15px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout-error {
+  display: flex;flex: 0 0 auto;align-items: center;gap: 10px;
+  margin: 0 16px 12px;padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+  color: var(--ink);font-size: 13px;line-height: 1.5;
+}
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout-error > svg {flex: 0 0 auto;color: var(--danger)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout .pos-checkout-review > section {background: var(--shop-subtle)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout :is(input,select,textarea):focus {border-color: var(--brand)}
+.tenant-workspace .tenant-pos-screen .pos-catalog-filters {gap: 13px}
+.tenant-workspace .tenant-pos-screen .pos-catalog-filters label {color: var(--ink-soft);font-size: 13px}
+.tenant-workspace .tenant-pos-screen .pos-catalog-filters input {border-radius: 9px}
+
+/* Mobile: overlay sidebar, finger-sized actions, 2-up product cards and
+   full-width cart. Tables scroll horizontally instead of clipping data. */
+@media (max-width: 1150px) {
+  .tenant-workspace .shop-quick-search-button {width: 44px;justify-content: center}
+  .tenant-workspace .shop-quick-search-button > span,
+  .tenant-workspace .shop-quick-search-button > kbd {display: none}
+}
+@media (max-width: 800px) {
+  .tenant-workspace > .sidebar:not(.sidebar-mobile-open) {position: fixed;transform: translateX(-110%)}
+  .tenant-workspace > .sidebar.sidebar-mobile-open,
+  .tenant-workspace.sidebar-collapsed > .sidebar.sidebar-mobile-open {
+    display: flex;position: fixed;inset: 0 auto 0 0;transform: none;
+    width: min(310px, calc(100vw - 42px));min-width: 0;flex-basis: auto;
+    background: var(--shop-nav);color: var(--shop-nav-ink);overflow: hidden;
+  }
+  .tenant-workspace .sidebar.sidebar-mobile-open .brand-copy,
+  .tenant-workspace .sidebar.sidebar-mobile-open .shop-workspace-switch > span,
+  .tenant-workspace .sidebar.sidebar-mobile-open .shop-sidebar-user > span:nth-child(2),
+  .tenant-workspace .sidebar.sidebar-mobile-open .shop-sidebar-user > button {display: flex}
+  .tenant-workspace .sidebar.sidebar-mobile-open .shop-workspace-switch > span,
+  .tenant-workspace .sidebar.sidebar-mobile-open .shop-sidebar-user > span:nth-child(2) {flex-direction: column}
+  .tenant-workspace .sidebar.sidebar-mobile-open .side-navigation {overflow-y: auto}
+  .tenant-workspace .sidebar.sidebar-mobile-open .nav-link {justify-content: flex-start;padding-inline: 12px}
+  .tenant-workspace .sidebar.sidebar-mobile-open .nav-link span {display: inline}
+  .tenant-workspace .sidebar.sidebar-mobile-open .nav-caption {display: block}
+  .tenant-workspace .sidebar-mobile-close {color: var(--shop-nav-ink);background: transparent}
+  .tenant-workspace .tenant-workspace-content.workspace-content {padding: 22px 16px 35px}
+  .tenant-workspace .tenant-dashboard .dashboard-grid {grid-template-columns: 1fr}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-catalog.with-cart {grid-template-columns: 1fr}
+}
+@media (max-width: 620px) {
+  .tenant-workspace .topbar {height: 62px;min-height: 62px;padding-inline: 12px}
+  .tenant-workspace .topbar-actions {gap: 5px}
+  .tenant-workspace .topbar .breadcrumb {font-size: 12px}
+  .tenant-workspace .topbar .breadcrumb > span:not(.breadcrumb-slash) {display: none}
+  .tenant-workspace .shop-quick-search-button {width: 38px;min-height: 38px;padding: 0}
+  .tenant-workspace .shop-access-switch {min-width: 38px;padding-inline: 8px}
+  .tenant-workspace .shop-access-switch > span {display: none}
+  .tenant-workspace .shop-topbar-notifications {min-width: 38px;min-height: 38px}
+  .tenant-workspace .topbar .user-menu-copy {display: none}
+  .tenant-workspace .tenant-dashboard .metric-grid {grid-template-columns: repeat(2, minmax(0, 1fr));gap: 10px}
+  .tenant-workspace .tenant-dashboard .metric-card {min-height: 145px;padding: 14px}
+  .tenant-workspace .tenant-dashboard .overview-quick-grid {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards {grid-template-columns: repeat(2, minmax(0, 1fr));gap: 9px}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-product-cell button.pos-product-card {min-height: 170px;padding: 10px}
+  .tenant-workspace .tenant-pos-screen .pos-product-card .pos-product-copy strong {font-size: 14px}
+  .tenant-workspace .tenant-pos-screen .pos-product-card .pos-product-bottom strong {font-size: 15px}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell {flex-wrap: wrap}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell button.pos-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    width: 100%;
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-main {display: grid;min-width: 0}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-right {justify-items: end}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell .pos-list-actions {width: 100%;padding: 0 12px 8px;justify-content: flex-end}
+  .tenant-workspace .tenant-pos-screen .pos-list-actions button {min-height: 40px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .tenant-workspace .tenant-pos-screen .pos-product-card,
+  .tenant-workspace .sidebar .nav-link {transition: none}
+}

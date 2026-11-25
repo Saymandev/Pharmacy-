@@ -1,5 +1,6 @@
 /* eslint @typescript-eslint/no-require-imports: "off" */
 const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
 const {setPlatformLanguage,togglePlatformTheme,directoryAction}=require('./platform-ui.helpers.cjs');
 module.exports=function createFixture(){
  const now='2026-11-23T12:00:00.000Z';
@@ -61,6 +62,7 @@ module.exports=function createFixture(){
   return send(404,null,'Not found');
  }
  async function verify(page,requests,errors,recheckReadOnly){
+  const outputDir=path.resolve('../outputs');fs.mkdirSync(outputDir,{recursive:true});
   const nav=page.getByRole('navigation',{name:'Platform navigation'});
   await page.getByRole('button',{name:'Open shop Main Pharmacy',exact:true}).click();
   await page.getByRole('button',{name:'Support access',exact:true}).click();
@@ -84,7 +86,7 @@ module.exports=function createFixture(){
   await invitationSummary.locator('summary').click();
   await invitationSummary.getByText('Automatic invitation email is on.',{exact:true}).waitFor();
   assert.equal(await invitationSummary.locator('dd').allTextContents().then(values=>values.join(',')),'2,0,0,4,1,0');
-  await invitationSummary.screenshot({path:'/workspace/outputs/invitation-email-summary.png'});
+  await invitationSummary.screenshot({path:path.join(outputDir,'invitation-email-summary.png')});
   await panel.getByRole('button',{name:'Send announcement',exact:true}).click();
   const announcement=page.getByRole('dialog',{name:'Send announcement',exact:true});
   await announcement.getByLabel('Recipients',{exact:true}).selectOption('ALL');
@@ -99,7 +101,7 @@ module.exports=function createFixture(){
   await announcement.getByRole('checkbox',{name:'Main Pharmacy',exact:true}).check();
   await announcement.getByRole('button',{name:'Preview recipients'}).click();
   await announcement.getByRole('region',{name:'Recipient preview'}).getByText('1',{exact:true}).waitFor();
-  await announcement.screenshot({path:'/workspace/outputs/platform-announcement.png'});
+  await announcement.screenshot({path:path.join(outputDir,'platform-announcement.png')});
   await announcement.getByRole('button',{name:'Queue announcement'}).click();
   await panel.getByRole('status').filter({hasText:'Announcement queued: 1'}).waitFor();
   await panel.getByLabel('Filter notification status').selectOption('FAILED');await panel.getByText('Main Pharmacy',{exact:true}).waitFor();assert.equal(await panel.locator('.platform-notifications-list>li').count(),1);

@@ -67,3 +67,18 @@ jobs:
         run: |
           node tests/appearance.browser.cjs
           node tests/receipts.browser.cjs
+      - name: Collect Shop UI smoke-test screenshots
+        if: always()
+        run: |
+          mkdir -p shop-ui-qa-screenshots
+          if [ -d ../outputs ]; then
+            find ../outputs -maxdepth 1 -name '*.png' -exec cp {} shop-ui-qa-screenshots/ \;
+          fi
+      - name: Upload Shop UI smoke-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shop-ui-qa-screenshots
+          path: shop-ui-qa-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7

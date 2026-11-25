@@ -28,3 +28,15 @@ test('session revocation rejects a late response and never retries against legac
  const pending=client.bootstrap();await Promise.resolve();controller.abort();release({success:true,data:{shop:'b'}});
  await assert.rejects(pending,error=>error.status===409);assert.equal(calls,1);
 });
+test('POS medicine requests carry backend-supported filters and server pagination sorting only',async()=>{
+ const calls=[],branchId='11111111-1111-4111-8111-111111111111';
+ const client=createWorkspaceClient('a',new AbortController().signal,async(url,options)=>{calls.push({url,options});return Response.json({success:true,data:[],meta:{page:2,totalItems:0}});});
+ const filters={name:'Napa',nameBangla:'নাপা',genericName:'Paracetamol',genericNameBangla:'প্যারাসিটামল',barcode:'00123',unit:'Pcs',registeredOnly:'false',dosageForm:'Tablet',strength:'500mg',sortBy:'name',sortOrder:'asc'};
+ assert.throws(()=>client.posMedicines(branchId,2,'para',{...filters,injected:'do not send'}),error=>error.status===400);
+ await client.posMedicines(branchId,2,'para',filters);
+ const url=new URL(calls[0].url,'https://local.test');
+ for(const [key,value] of Object.entries({branchId,page:'2',search:'para',name:'Napa',nameBangla:'নাপা',genericName:'Paracetamol',genericNameBangla:'প্যারাসিটামল',barcode:'00123',unit:'Pcs',registeredOnly:'false',dosageForm:'Tablet',strength:'500mg',sortBy:'name',sortOrder:'asc'}))assert.equal(url.searchParams.get(key),value,`missing ${key}`);
+ assert.equal(url.searchParams.has('injected'),false);
+ assert.equal(calls[0].options.method,'GET');
+ client.dispose();
+});
