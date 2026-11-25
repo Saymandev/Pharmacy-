@@ -26,12 +26,44 @@
   --ux-soft: var(--surface-soft);
   --ux-accent: #168263;
   --ux-shadow: 0 5px 18px rgb(22 66 41 / 4%);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --shadow-sm: 0 3px 10px rgb(16 42 60 / 4%);
+  --shadow-md: 0 8px 24px rgb(16 42 60 / 8%);
+  --danger: #a62323;
+  --danger-strong: #8c1d1d;
+  --warning: #b97a1d;
+  --success: #16775f;
+  --on-brand: #fff;
+  --pos-card-bg: var(--brand-wash);
+  --pos-card-border: var(--line);
+  --pos-tone: var(--brand-wash);
+  --pos-tint-0: color-mix(in srgb, var(--brand-wash) 72%, var(--surface));
+  --pos-tint-1: color-mix(in srgb, var(--brand) 11%, var(--surface));
+  --pos-tint-2: color-mix(in srgb, var(--brand) 17%, var(--brand-wash));
+  --pos-tint-3: color-mix(in srgb, var(--brand-dark) 9%, var(--surface));
+  --pos-tint-4: color-mix(in srgb, var(--brand-wash) 55%, var(--canvas));
+  --pos-tint-5: color-mix(in srgb, var(--brand) 7%, var(--canvas));
+  --density-gap: 12px;
+  --density-pad: 14px;
 }
 html[data-tenant-palette="ocean"] { --brand:#147c9f; --brand-dark:#07536e; --brand-wash:#e8f5fa; }
 html[data-tenant-palette="violet"] { --brand:#7350b8; --brand-dark:#4d2d8b; --brand-wash:#f2edfc; }
 html[data-tenant-palette="slate"] { --brand:#3c6975; --brand-dark:#27464f; --brand-wash:#eaf1f3; }
 html[data-tenant-font="rounded"] { --font-ui:Nunito, "Segoe UI", Arial, sans-serif; }
 html[data-tenant-font="compact"] { --font-ui:"Arial Narrow", "Segoe UI", Arial, sans-serif; }
+html[data-tenant-density="compact"] { --density-gap: 8px; --density-pad: 10px; }
+html[data-theme="dark"] { --on-brand: #102018; }
+html[data-theme="dark"][data-tenant-palette="ocean"] { --brand:#82d7f0; --brand-dark:#c2edfa; --brand-wash:#183a47; }
+html[data-theme="dark"][data-tenant-palette="violet"] { --brand:#c8acff; --brand-dark:#e7d8ff; --brand-wash:#362647; }
+html[data-theme="dark"][data-tenant-palette="slate"] { --brand:#a3ced9; --brand-dark:#d0e7ed; --brand-wash:#263d44; }
 
 @theme inline {
   --color-background: var(--canvas);

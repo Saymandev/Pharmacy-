@@ -108,8 +108,14 @@
  .app-frame .pos-page .pos-filter-button { min-height:34px; padding:6px 10px; font-size:12px; }
  .app-frame .pos-page .pos-results-meta { margin:10px 0; font-size:11px; }
  .app-frame .pos-page .pos-product-grid { gap:10px; }
- .app-frame .pos-page .pos-product-card { min-height:170px; padding:13px; background:hsl(var(--medicine-hue) 58% 96%) !important; border-color:hsl(var(--medicine-hue) 35% 83%) !important; }
- .app-frame[data-theme=dark] .pos-page .pos-product-card { background:hsl(var(--medicine-hue) 24% 17%) !important; border-color:hsl(var(--medicine-hue) 25% 31%) !important; }
+ .app-frame .pos-page .pos-product-card { min-height:170px; padding:13px; background:var(--pos-tint-0) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="0"] { background:var(--pos-tint-0) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="1"] { background:var(--pos-tint-1) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="2"] { background:var(--pos-tint-2) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="3"] { background:var(--pos-tint-3) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="4"] { background:var(--pos-tint-4) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="5"] { background:var(--pos-tint-5) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+
  .app-frame .pos-page .pos-product-icon { width:30px; height:30px; border-radius:8px; }
  .app-frame .pos-page .pos-product-copy { margin-top:8px; }
  .app-frame .pos-page .pos-product-bottom { padding-top:9px; }
@@ -168,3 +174,26 @@
 .btn--danger:hover:not(:disabled) { background: #8c1d1d; border-color: #8c1d1d; }
 .btn--sm { min-height: 38px; padding: 0 12px; font-size: 13px; }
 .btn--block { width: 100%; }
+
+/* Shared filter popup modal (filter-modal.tsx): centred dialog, theme
+   variables only. Works in light + dark via --surface/--ink/--line/--brand. */
+.filter-modal-dialog{width:min(560px,calc(100vw - 24px));max-height:min(640px,calc(100vh - 32px));margin:auto;padding:0;border:1px solid var(--line,var(--ux-line));border-radius:16px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));box-shadow:0 24px 60px rgb(7 28 38 / 28%)}
+.filter-modal-dialog::backdrop{background:rgb(0 22 15 / 55%)}
+.filter-modal{display:grid;gap:0;max-height:inherit}
+.filter-modal>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line,var(--ux-line))}
+.filter-modal>header>div{display:flex;align-items:center;gap:8px;min-width:0}
+.filter-modal>header h2{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:700;color:var(--ink,var(--ux-text))}
+.filter-modal-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid var(--line,var(--ux-line));border-radius:10px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text))}
+.filter-modal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px;overflow-y:auto}
+.filter-modal-fields label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--ink,var(--ux-text))}
+.filter-modal-fields label>span{font-size:13px}
+.filter-modal-fields input,.filter-modal-fields select{min-height:44px;width:100%;border:1px solid var(--line,var(--ux-line));border-radius:10px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));font:inherit;padding:8px 10px}
+.filter-modal-fields input[type="checkbox"]{width:20px;height:20px;min-height:0}
+.filter-modal-fields details{grid-column:1/-1;display:grid;gap:12px}
+.filter-modal-fields summary{cursor:pointer;font-weight:700}
+.filter-modal>footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 18px;border-top:1px solid var(--line,var(--ux-line))}
+.filter-modal>footer .btn{min-height:44px}
+.filter-count-badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand);color:var(--on-brand,#fff);font-size:12px;font-weight:700}
+.filter-modal-trigger{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--line,var(--ux-line));border-radius:10px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));font-size:13px;font-weight:600}
+.filter-modal-trigger kbd,.filter-modal kbd{padding:2px 6px;border:1px solid var(--line,var(--ux-line));border-bottom-width:2px;border-radius:6px;background:var(--surface,var(--ux-surface));color:var(--ink-soft,var(--ux-muted));font-size:11px;font-family:inherit}
+@media(max-width:600px){.filter-modal-fields{grid-template-columns:1fr}}
