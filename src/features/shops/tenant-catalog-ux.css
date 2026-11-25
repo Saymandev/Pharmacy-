@@ -106,3 +106,41 @@
  .tenant-workspace .tenant-catalog-responsive-table td:last-child .tenant-stock-actions button{flex:1 1 100px}
 }
 @media(prefers-reduced-motion:reduce){.tenant-workspace .tenant-catalog-medicine-card{transition:none}.tenant-workspace .tenant-catalog-medicine-card:hover{transform:none}}
+
+/* Catalog page footer: results, related workflows and pagination share one compact surface. */
+.tenant-workspace .tenant-catalog-footer{
+ display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;
+ padding:13px 15px;margin-top:14px;border:1px solid var(--line);border-radius:14px;
+ background:var(--surface);
+}
+.tenant-workspace .tenant-catalog-result-count{
+ flex:0 0 auto;color:var(--ink-soft);font-size:12px;font-weight:600;white-space:nowrap;
+}
+.tenant-workspace .tenant-catalog-related-actions{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:1 1 400px;min-width:0;
+}
+.tenant-workspace .tenant-catalog-related-actions button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+ padding:8px 11px;border:1px solid var(--line);border-radius:10px;
+ background:var(--canvas);color:var(--ink);font-size:12px;font-weight:650;
+}
+.tenant-workspace .tenant-catalog-related-actions button:hover{border-color:var(--brand);background:var(--brand-wash);color:var(--brand-dark)}
+.tenant-workspace .tenant-catalog-related-actions button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.tenant-workspace .tenant-catalog-related-actions svg{flex-shrink:0;color:var(--brand-dark)}
+.tenant-workspace .tenant-catalog-footer .tenant-catalog-pages{
+ display:flex;align-items:center;gap:8px;flex:0 0 auto;margin:0;
+}
+.tenant-workspace .tenant-catalog-footer .tenant-catalog-pages button{min-height:40px;white-space:nowrap}
+@media(max-width:900px){
+ .tenant-workspace .tenant-catalog-footer{display:grid;grid-template-columns:1fr auto}
+ .tenant-workspace .tenant-catalog-result-count{grid-column:1/-1}
+ .tenant-workspace .tenant-catalog-related-actions{grid-column:1;flex-basis:auto}
+ .tenant-workspace .tenant-catalog-footer .tenant-catalog-pages{grid-column:2;justify-self:end}
+}
+@media(max-width:700px){
+ .tenant-workspace .tenant-catalog-footer{grid-template-columns:1fr;padding:12px;gap:12px}
+ .tenant-workspace .tenant-catalog-related-actions{grid-column:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .tenant-workspace .tenant-catalog-related-actions button{width:100%;min-width:0;text-align:center;white-space:normal;line-height:1.4}
+ .tenant-workspace .tenant-catalog-footer .tenant-catalog-pages{grid-column:1;width:100%;justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px}
+}
+@media(max-width:380px){.tenant-workspace .tenant-catalog-related-actions{grid-template-columns:minmax(0,1fr)}}

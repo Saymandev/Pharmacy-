@@ -799,6 +799,14 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await batchInput.fill('a-BATCH');await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('cell',{name:'a-BATCH',exact:true}).waitFor();
    assert.ok(upstream.some(call=>call.query.batchNumber==='a-BATCH'&&call.query.branchId===a1));
    await catalog.getByRole('tab',{name:'Medicine catalog',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
+   const catalogFooter=catalog.locator('.tenant-catalog-footer');
+   if(bulkMode){await catalogFooter.getByRole('group',{name:'Catalog tools'}).waitFor();assert.equal(await catalogFooter.getByRole('group',{name:'Catalog tools'}).getByRole('button',{name:'New purchase',exact:true}).count(),1);}
+   assert.equal(await catalogFooter.getByRole('navigation',{name:'Results pages'}).count(),1);
+   await page.setViewportSize({width:390,height:844});
+   assert.equal(await catalogFooter.locator('.tenant-catalog-related-actions').evaluate(node=>getComputedStyle(node).display),'grid');
+   assert.ok(await catalogFooter.evaluate(node=>node.scrollWidth<=node.clientWidth));
+   await catalogFooter.screenshot({path:path.resolve('../outputs/tenant-catalog-footer-mobile.png')});
+   await page.setViewportSize(medicineViewport);
    if(bulkMode){
     supplierRow={id:referenceId,tenantId:'a',name:'Purchase supplier',address:'Dhaka',phone:'00123'};
     for(const desired of ['pending','completed']){
