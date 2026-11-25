@@ -213,6 +213,14 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
  useEffect(()=>{if(editing&&cart&&!scannerOpen)quantityInput.current?.focus();},[editing,cart,scannerOpen]);
  useEffect(()=>{if(!checkout&&!receipt)searchInput.current?.focus();},[checkout,receipt]);
  function exit(){if(guard.current||locked)return;if(lines.length||heldCarts.length)setConfirmExit(true);else onClose();}
+ function discardAndExit(){
+  if(guard.current||locked)return;
+  clearPosStorage();pending.current=null;
+  setLines([]);setHeldCarts([]);setCart(false);setCheckout(false);setShowHeld(false);
+  selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');
+  setEditing('');setCheckoutError('');setConfirmExit(false);setRegisterForm(false);
+  onClose();
+ }
  function add(medicine:CatalogMedicine,openCart=true){if(saving||uncertain||scanGuard.current&&openCart)return;const available=medicine.stocks.filter(s=>saleableStock(s)),stock=available[0];if(!medicine.isActive||!stock){notify('No saleable batch available.','error');return;}setLines(old=>{const found=old.find(l=>l.stock.id===stock.id);if(found)return old.map(l=>l.stock.id===stock.id?{...l,quantity:Math.min(l.stock.quantity,l.quantity+1)}:l);if(old.length>=50)return old;return [...old,{medicine,stock,quantity:1}];});setEditing(stock.id);if(openCart)setCart(true);}
  function quantity(id:string,value:number){if(locked)return;setLines(old=>old.map(l=>l.stock.id===id?{...l,quantity:Math.max(1,Math.min(l.stock.quantity,Number.isInteger(value)?value:1))}:l));}
  function startCheckout(){if(!locked&&lines.length){setCheckoutError('');setCheckout(true);setCart(false);}}
@@ -248,7 +256,7 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchI
     <button type="button" disabled={locked||!!lines.length||!!receipt||!!savedDraft} onClick={()=>resumeCart(id)}>{t('Resume cart')}</button>
    </div>)}
   </section>}
-  {confirmExit&&<DiscardCartDialog items={lines.length} held={heldCarts.length} onKeep={()=>setConfirmExit(false)} onDiscard={()=>{if(!guard.current&&!locked){clearPosStorage();onClose();}}}/>}
+  {confirmExit&&<DiscardCartDialog items={lines.length} held={heldCarts.length} onKeep={()=>setConfirmExit(false)} onDiscard={discardAndExit}/>}
   {uncertain&&<div className="tenant-pos-error" role="alert">
    <AlertTriangle size={19} aria-hidden="true"/>
    <div className="tenant-pos-error-copy">
