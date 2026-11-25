@@ -136,14 +136,14 @@ body { line-height: 1.55; }
 .pos-line-total, .pos-cart-summary > strong { font-size: 18px; }
 
 /* Distinct medicine tiles make products easier to scan quickly. */
-.pos-product-card:nth-child(4n + 1) { border-color: #cde7d6; background: linear-gradient(145deg, #f1faf4, #e9f5ed); }
-.pos-product-card:nth-child(4n + 2) { border-color: #cddff1; background: linear-gradient(145deg, #f1f7fd, #eaf2fa); }
-.pos-product-card:nth-child(4n + 3) { border-color: #f0dfc4; background: linear-gradient(145deg, #fff9ef, #fbf1e2); }
-.pos-product-card:nth-child(4n + 4) { border-color: #ded6f1; background: linear-gradient(145deg, #f8f5ff, #f0ebfb); }
-.pos-product-card:nth-child(4n + 1):not(:disabled):hover { background: linear-gradient(145deg, #e8f6ed, #dff0e5); }
-.pos-product-card:nth-child(4n + 2):not(:disabled):hover { background: linear-gradient(145deg, #e8f2fc, #dfeafa); }
-.pos-product-card:nth-child(4n + 3):not(:disabled):hover { background: linear-gradient(145deg, #fff5e5, #f8ead4); }
-.pos-product-card:nth-child(4n + 4):not(:disabled):hover { background: linear-gradient(145deg, #f3effd, #e9e2f8); }
+.pos-product-card[data-pos-tint="0"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-0); }
+.pos-product-card[data-pos-tint="1"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-1); }
+.pos-product-card[data-pos-tint="2"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-2); }
+.pos-product-card[data-pos-tint="3"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-3); }
+.pos-product-card[data-pos-tint="0"]:not(:disabled):hover { background: var(--pos-tint-0); border-color: var(--brand); }
+.pos-product-card[data-pos-tint="1"]:not(:disabled):hover { background: var(--pos-tint-1); border-color: var(--brand); }
+.pos-product-card[data-pos-tint="2"]:not(:disabled):hover { background: var(--pos-tint-2); border-color: var(--brand); }
+.pos-product-card[data-pos-tint="3"]:not(:disabled):hover { background: var(--pos-tint-3); border-color: var(--brand); }
 
 /* Collapsible desktop navigation */
 .app-frame.sidebar-collapsed .sidebar { width: 78px; min-width: 78px; align-items: center; padding-right: 9px; padding-left: 9px; }
@@ -240,10 +240,10 @@ body { line-height: 1.55; }
 .app-frame[data-theme="dark"] .pos-checkout-item,
 .app-frame[data-theme="dark"] .pos-total-row,
 .app-frame[data-theme="dark"] .pos-tender-line { border-color: #34473c; }
-.app-frame[data-theme="dark"] .pos-product-card:nth-child(4n + 1) { border-color: #355c45; background: linear-gradient(145deg, #20392b, #1c3025); }
-.app-frame[data-theme="dark"] .pos-product-card:nth-child(4n + 2) { border-color: #34526b; background: linear-gradient(145deg, #203344, #1b2b39); }
-.app-frame[data-theme="dark"] .pos-product-card:nth-child(4n + 3) { border-color: #665239; background: linear-gradient(145deg, #3b3022, #30271e); }
-.app-frame[data-theme="dark"] .pos-product-card:nth-child(4n + 4) { border-color: #51466e; background: linear-gradient(145deg, #302941, #272237); }
+.app-frame[data-theme="dark"] .pos-product-card[data-pos-tint="0"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-0); }
+.app-frame[data-theme="dark"] .pos-product-card[data-pos-tint="1"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-1); }
+.app-frame[data-theme="dark"] .pos-product-card[data-pos-tint="2"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-2); }
+.app-frame[data-theme="dark"] .pos-product-card[data-pos-tint="3"] { border-color: color-mix(in srgb, var(--brand) 22%, var(--line)); background: var(--pos-tint-3); }
 .app-frame[data-theme="dark"] .pos-product-icon,
 .app-frame[data-theme="dark"] .pos-add-icon,
 .app-frame[data-theme="dark"] .pos-mobile-cart-bar { border-color: #40544a; background: #263a2e; color: #bde9cd; }
