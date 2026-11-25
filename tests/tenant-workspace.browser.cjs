@@ -625,8 +625,9 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
 
    await filterPanel.getByText('More filters',{exact:true}).click();
    await filterPanel.getByRole('textbox',{name:'Dosage form'}).fill('Tablet');
+   await filterPanel.getByRole('textbox',{name:'Exact barcode'}).fill('00123');
    await Promise.all([
-    page.waitForResponse(r=>r.ok()&&r.url().includes('/pos/medicines?')&&r.url().includes('dosageForm=Tablet')),
+    page.waitForResponse(r=>r.ok()&&r.url().includes('/pos/medicines?')&&r.url().includes('dosageForm=Tablet')&&r.url().includes('barcode=00123')),
     filterPanel.getByRole('button',{name:'Apply filters'}).click(),
    ]);
    assert.equal(await filters.getAttribute('aria-expanded'),'false');
@@ -635,6 +636,9 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.equal(await filters.getAttribute('aria-expanded'),'false');
    assert.equal(await pos.isVisible(),true);
    await pos.getByRole('button',{name:'Clear filters'}).click();
+   await Promise.all([page.waitForResponse(r=>r.ok()&&r.url().includes('/pos/medicines?')&&r.url().includes('sortBy=name')&&r.url().includes('sortOrder=asc')),pos.getByLabel('Sort POS medicines').selectOption('name:asc')]);
+   assert.ok(upstream.some(call=>call.path==='/api/v1/pos/medicines'&&call.query.sortBy==='name'&&call.query.sortOrder==='asc'));
+   await pos.getByLabel('Sort POS medicines').selectOption('createdAt:desc');
    await pos.getByRole('region',{name:'POS medicines'}).getByRole('button',{name:/Main medicine/}).waitFor();await search.fill('00123');await Promise.all([page.waitForResponse(r=>r.url().includes('/pos/medicines?')&&r.url().includes('00123')),search.press('Enter')]);
    await search.press('ArrowDown');await page.keyboard.press('Enter');const qty=pos.getByRole('spinbutton',{name:'Quantity Main medicine'});await qty.waitFor();await qty.fill('2');await qty.press('Enter');assert.equal(await pos.getByRole('complementary',{name:'Current sale'}).count(),0);
    await pos.getByRole('button',{name:'Barcode search'}).click();
@@ -652,6 +656,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.equal(await qty.inputValue(),'2');
    await qty.press('Enter');
    await page.keyboard.press('F8');await qty.waitFor();assert.equal(await qty.inputValue(),'2');await page.keyboard.press('F8');await pos.getByRole('button',{name:'List mode',exact:true}).click();assert.equal(await pos.locator('.tenant-pos-medicines.list').count(),1);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pharmacy.pos.view:a:u:11111111-1111-4111-8111-111111111111')),'list');
+   await page.screenshot({path:path.resolve('../outputs/tenant-pos-redesign-list-desktop.png')});
    await page.evaluate(()=>dispatchEvent(new Event('focus')));assert.equal(await pos.count(),1);await page.keyboard.press('F4');await pos.getByRole('heading',{name:'Review & pay'}).waitFor();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');
    const paymentMethod=pos.getByLabel('Payment method',{exact:true});
    await paymentMethod.selectOption('Bank Transfer');

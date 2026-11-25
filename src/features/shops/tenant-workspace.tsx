@@ -9,7 +9,7 @@ import {hrKinds,hrDefs} from './hr-contract';
 import {TenantHrWorkspace} from './tenant-hr';
 import {TeamWorkspace} from './team-workspace';
 import { useCallback,useEffect,useRef,useState } from 'react';
-import { Building2,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,CreditCard,LayoutDashboard,LogOut,Moon,Package,PackageSearch,PanelLeftClose,PanelLeftOpen,Pill,Settings2,ShoppingCart,Sun,Truck,UsersRound,Wallet,X } from 'lucide-react';
+import { Bell,Building2,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,CreditCard,LayoutDashboard,LogOut,Moon,Package,PackageSearch,PanelLeftClose,PanelLeftOpen,Pill,Search,Settings2,ShoppingCart,Sun,Truck,UsersRound,Wallet,X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 import { DataSkeleton } from '@/components/ui/skeleton';
 import { useLanguage } from '@/lib/i18n/language-provider';
@@ -33,6 +33,7 @@ import {WorkspaceAppearance} from './workspace-appearance';
 import {TenantCustomizationEditor} from '../admin/tenant-customization-editor';
 import {TenantDashboard} from './tenant-dashboard';
 import {TenantPurchases} from './tenant-purchases';
+import './shop-experience.css';
 
 const accessLabels=[['medicine:read','Medicine catalog'],['stock:read','Inventory'],['sale:read','Sales history'],['report:read','Reports'],['account:read','Finance']] as const;
 type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'finance'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'notifications'|'settings';
@@ -55,6 +56,23 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
  const {language,setLanguage,t}=useLanguage(),{resolvedTheme:theme,setTheme}=useTheme(),{user,logout}=useAuth();
  const [sidebarCollapsed,setSidebarCollapsed]=useBrowserPreference<boolean>('pharmacy.sidebar-collapsed',false);
  const [profileOpen,setProfileOpen]=useState(false),profileMenuRef=useRef<HTMLDivElement>(null);
+ const [quickSearchOpen,setQuickSearchOpen]=useState(false),[quickSearch,setQuickSearch]=useState('');
+ const quickSearchDialog=useRef<HTMLDialogElement>(null),quickSearchInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{
+  const shortcut=(event:KeyboardEvent)=>{
+   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
+    event.preventDefault();setQuickSearch('');setQuickSearchOpen(true);
+   }
+  };
+  document.addEventListener('keydown',shortcut);
+  return()=>document.removeEventListener('keydown',shortcut);
+ },[]);
+ useEffect(()=>{
+  const node=quickSearchDialog.current;
+  if(!node)return;
+  if(quickSearchOpen){if(!node.open)node.showModal();quickSearchInput.current?.focus();}
+  else if(node.open)node.close();
+ },[quickSearchOpen]);
  useEffect(()=>{
   if(!profileOpen)return;
   function outside(event:PointerEvent){if(event.target instanceof Node&&!profileMenuRef.current?.contains(event.target))setProfileOpen(false);}
@@ -199,6 +217,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   ['settings','Settings',Settings2,!!context],
  ];
  const navItems=navCandidates.filter(item=>item[3]);
+ const quickResults=navItems.filter(([,label])=>t(label).toLocaleLowerCase().includes(quickSearch.trim().toLocaleLowerCase()));
  const view=navItems.some(([id])=>id===activeNav)?activeNav:'dashboard';
  useEffect(()=>{
   if(!urlReady)return;
@@ -225,22 +244,24 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   <WorkspaceAppearance key={selected.tenant.id} tenantId={selected.tenant.id}/>
   {mobileNav&&<button type="button" className="sidebar-mobile-backdrop" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}/>}
   <aside id="tenant-workspace-nav" className={`sidebar${mobileNav?' sidebar-mobile-open':''}`} aria-label={t('Shop navigation')}>
-   <button type="button" className="brand" onClick={()=>navigate('dashboard')} aria-label={t('Home')}><span className="brand-mark"><Pill size={21}/></span><span className="brand-copy"><strong>Pharmacy</strong><small>CARE · CONTROL · CLARITY</small></span></button>
+   <button type="button" className="brand" onClick={()=>navigate('dashboard')} aria-label={t('Home')}><span className="brand-mark"><Pill size={21}/></span><span className="brand-copy"><strong>pharma<span>cloud</span></strong><small>SHOP WORKSPACE</small></span></button>
    {mobileNav&&<button className="sidebar-mobile-close" type="button" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}><X size={18}/></button>}
+   <button type="button" className="shop-workspace-switch" onClick={onSwitchShop} title={t('Switch shop')} aria-label={t('Switch shop')}><Building2 size={18}/><span><strong>{context?.tenant.name??selected.tenant.name}</strong><small>{t('Shop workspace')} · {branch?.name??t('Choose a branch')}</small></span><ChevronDown size={16}/></button>
    <nav className="side-navigation" aria-label={t('Shop navigation')}>
-    <p className="nav-caption">{t('WORKSPACE')}</p>
+    <p className="nav-caption">{t('OVERVIEW')}</p>
     {navButtons(['dashboard'])}
-    <p className="nav-caption nav-caption-spaced">{t('PHARMACY')}</p>
+    <p className="nav-caption nav-caption-spaced">{t('OPERATIONS')}</p>
     {navButtons(['pos','catalog','inventory','stock-history','purchases','customers','sales','finance','register','reports'])}
     <p className="nav-caption nav-caption-spaced">{t('MANAGEMENT')}</p>
     {navButtons(['hr','team','billing','notifications','media','settings'])}
    </nav>
-   <div className="sidebar-bottom"><div className="sidebar-footer"><span className="online-dot"/>{t('Secure workspace')}</div></div>
+   <div className="sidebar-bottom"><div className="sidebar-footer"><span className="online-dot"/>{t('Secure workspace')}</div><div className="shop-sidebar-user"><span className="user-avatar">{initials}</span><span><strong>{user?.fullName??t('Shop owner')}</strong><small>{context?.role.name??selected.role.name}</small></span>{navItems.some(([id])=>id==='settings')&&<button type="button" title={t('Settings')} aria-label={t('Settings')} onClick={()=>navigate('settings')}><Settings2 size={17}/></button>}</div></div>
   </aside>
   <div className="main-column">
    <header className="topbar"><div className="topbar-leading"><button type="button" className="topbar-menu-button" aria-label={mobileNav?t('Close navigation'):t('Menu')} title={t('Toggle sidebar')} aria-expanded={mobileNav} onClick={()=>{if(window.matchMedia('(max-width: 800px)').matches)setMobileNav(open=>!open);else setSidebarCollapsed(collapsed=>!collapsed);}}>{mobileNav?<X size={19}/>:sidebarCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button><div className="breadcrumb"><span>{t('Workspace')}</span><span className="breadcrumb-slash">/</span><strong>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</strong></div></div>
-    <div className="topbar-actions"><button type="button" className="tenant-shop-switch shop-access-switch" onClick={onSwitchShop} aria-label={t('Switch shop')} title={t('Switch shop')}><Building2 size={16}/><span>{context?.tenant.name??selected.tenant.name}</span><ChevronDown size={15}/></button>
+    <div className="topbar-actions"><button type="button" className="shop-quick-search-button" onClick={()=>{setQuickSearch('');setQuickSearchOpen(true);}} aria-label={t('Search shop pages')} title={t('Search shop pages')}><Search size={17}/><span>{t('Search pages…')}</span><kbd>Ctrl K</kbd></button><button type="button" className="tenant-shop-switch shop-access-switch" onClick={()=>setSettings(true)} aria-label={t('Working branch')} title={t('Change branch')}><Building2 size={16}/><span>{branch?.name??t('Choose a branch')}</span><ChevronDown size={15}/></button>
      <div className="topbar-divider"/>
+     {navItems.some(([id])=>id==='notifications')&&<button type="button" className="shop-topbar-notifications" aria-label={t('Notifications')} title={t('Notifications')} onClick={()=>navigate('notifications')}><Bell size={19}/></button>}
      <div className="profile-menu-wrap" ref={profileMenuRef}><button type="button" className="profile-trigger" aria-label={t('Profile')} aria-expanded={profileOpen} aria-controls="tenant-profile-menu" onClick={()=>setProfileOpen(open=>!open)}><span className="user-avatar">{initials}</span><span className="user-menu-copy"><strong>{language==='bn'?user?.fullNameBangla||user?.fullName:user?.fullName}</strong><small>{context?.role.name??selected.role.name}</small></span><ChevronDown size={16} className={profileOpen?'profile-chevron is-open':'profile-chevron'}/></button>
       {profileOpen&&<div className="profile-dropdown" id="tenant-profile-menu"><div className="profile-dropdown-identity"><span className="user-avatar">{initials}</span><span><strong>{user?.fullName}</strong><small>{context?.role.name??selected.role.name}</small></span></div>
        <label className="tenant-profile-language">{t('Language')}<select aria-label={t('Language')} value={language} onChange={e=>setLanguage(e.target.value as 'bn'|'en')}><option value="en">English</option><option value="bn">বাংলা</option></select></label>
@@ -289,6 +310,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   {media&&context&&branch&&context.permissions.includes('media:read')&&<MediaLibrary key={`media:${selected.tenant.id}:${branch.id}`} context={context} branch={branch} writesEnabled={feature('communications')} recoveryEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setMedia(false);if(client.current)void load(client.current);}}/>}
   {settings&&<BranchSettings error={error} branches={branches} branch={branch} busy={busy} hasMore={!!cursor} canChoose={!!context} onChoose={chooseGuarded} onMore={()=>{if(client.current&&cursor)void load(client.current,cursor);}} onClose={()=>setSettings(false)}/>}
   {pendingAction&&<DiscardCartDialog items={posCounts.items} held={posCounts.held} onKeep={()=>setPendingAction(null)} onDiscard={discardPendingAction}/>}
+  <dialog ref={quickSearchDialog} className="shop-command-dialog" aria-label={t('Search shop pages')} onCancel={event=>{event.preventDefault();setQuickSearchOpen(false);}} onClick={event=>{if(event.target===event.currentTarget)setQuickSearchOpen(false);}}><header><div><h2>{t('Quick navigation')}</h2><p>{t('Find any available shop workspace')}</p></div><button type="button" aria-label={t('Close')} onClick={()=>setQuickSearchOpen(false)}><X size={19}/></button></header><label className="shop-command-input"><Search size={19}/><input ref={quickSearchInput} value={quickSearch} onChange={event=>setQuickSearch(event.target.value)} maxLength={100} placeholder={t('Search pages…')} onKeyDown={event=>{if(event.key==='Enter'&&quickResults.length){event.preventDefault();setQuickSearchOpen(false);navigate(quickResults[0][0]);}}}/><kbd>Esc</kbd></label><div className="shop-command-results">{quickResults.map(([id,label,Icon])=><button type="button" key={id} onClick={()=>{setQuickSearchOpen(false);navigate(id);}}><Icon size={19}/><span>{t(label)}</span></button>)}{!quickResults.length&&<p role="status">{t('No matching pages')}</p>}</div><footer>{t('Available pages are based on your permissions and subscription.')}</footer></dialog>
   </main><footer className="workspace-footer"><span>{t('Pharmacy POS')}</span><span>{t('Secure workspace · Asia/Dhaka')}</span></footer></div>
  </section>;
 }
