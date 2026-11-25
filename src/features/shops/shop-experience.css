@@ -399,12 +399,18 @@ html[data-theme="dark"] .tenant-workspace {
 .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-product-cell button.pos-product-card {
   min-height: 190px;
   padding: 15px;
-  background: var(--surface);
+  background: linear-gradient(152deg, var(--shop-card-tint, var(--brand-wash)), var(--surface) 84%);
   border: 1px solid var(--line);
   border-radius: 13px;
   box-shadow: 0 2px 12px color-mix(in srgb, var(--ink) 3%, transparent);
   transition: border-color .15s, transform .15s, box-shadow .15s;
 }
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="0"] {--shop-card-tint: var(--pos-tint-0)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="1"] {--shop-card-tint: var(--pos-tint-1)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="2"] {--shop-card-tint: var(--pos-tint-2)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="3"] {--shop-card-tint: var(--pos-tint-3)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="4"] {--shop-card-tint: var(--pos-tint-4)}
+.tenant-workspace .tenant-pos-screen .pos-product-card[data-pos-tint="5"] {--shop-card-tint: var(--pos-tint-5)}
 .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-product-cell button.pos-product-card:hover:not(:disabled) {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--brand) 44%, var(--line));
