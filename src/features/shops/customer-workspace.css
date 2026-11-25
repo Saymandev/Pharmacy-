@@ -16,3 +16,7 @@
   .tenant-customer-toolbar form { flex-wrap: wrap; }
   .tenant-customer-toolbar label { flex-basis: 100%; }
 }
+
+.tenant-customer-detail-dialog{width:min(760px,calc(100vw - 24px))}
+.tenant-customer-detail-dialog button{min-height:44px}
+.tenant-customer-detail-dialog .tenant-customer-layout{grid-template-columns:1fr}
