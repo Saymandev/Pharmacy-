@@ -27,10 +27,9 @@ import {ReceiptLogo} from './receipt-logo';
 const money=(v:number|string)=>`BDT ${Number(v).toFixed(2)}`;
 const taka=(v:number|string)=>`\u09f3${Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 type Client=ReturnType<typeof createWorkspaceClient>;
-export function TenantPos({context,branch,writesEnabled,onOpenChange,onLeave,onResume,onCartCounts,fullscreenRequest=0}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void;onLeave?:()=>void;onResume?:()=>void;onCartCounts?:(items:number,held:number)=>void;fullscreenRequest?:number}){
+export function TenantPos({context,branch,writesEnabled,onOpenChange,onLeave,onResume,onCartCounts}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void;onLeave?:()=>void;onResume?:()=>void;onCartCounts?:(items:number,held:number)=>void}){
  const {t}=useLanguage(),[open,setOpen]=useState(false),[working,setWorking]=useState(false);
  useEffect(()=>{onOpenChange(open||working);return()=>onOpenChange(false);},[open,working,onOpenChange]);
- useEffect(()=>{if(fullscreenRequest>0)setOpen(true);},[fullscreenRequest]);
  if(!writesEnabled||!context.permissions.includes('sale:create')||!context.permissions.includes('medicine:read'))return null;
  return <><div className="tenant-inline-toolbar tenant-pos-tools"><p>{t('Search medicines, add items and manage the current sale from the familiar cashier layout.')}</p><button type="button" aria-label={t('Open tenant POS')} disabled={working} title={t(working?'Finish the current cart before opening full screen.':'Open full-screen cashier')} onClick={()=>{onOpenChange(true);setOpen(true);}}>{t('Full screen POS')}</button>{onResume&&<button type="button" disabled={working||open} onClick={onResume}>{t('Resume pending sale')}</button>}</div>{/* Full-screen toggle keeps the same PosScreen instance: the cart is never cleared or reloaded from storage on toggle. */}<PosScreen context={context} branch={branch} embedded={!open} onEnterFullscreen={()=>{onOpenChange(true);setOpen(true);}} onCartActivity={setWorking} onCartCounts={onCartCounts} onClose={()=>{if(open){setOpen(false);onOpenChange(false);}else onLeave?.();}}/></>;
 }
@@ -170,7 +169,10 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
   void transport.activeCustomization().then(value=>{if(!active||modeChosen.current||!value||typeof value!=='object')return;const mode=(value as {configs?:{current?:{templates?:{pos?:unknown}}}}).configs?.current?.templates?.pos;if(mode==='cards'||mode==='list')setMode(mode);}).catch(()=>{});
   return()=>{active=false;transport.dispose();};
  },[context.tenant.id]);
- useEffect(()=>{const node=dialog.current;if(!embedded){if(node?.open)node.close();node?.showModal();}const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=transport;alive.current=true;searchInput.current?.focus();return()=>{alive.current=false;transport.dispose();if(!embedded)node?.close();};},[context.tenant.id,embedded]);
+ // Fullscreen is presentation state, not an API-session change. Reusing the
+ // transport keeps in-flight catalog reads and the current sale intact.
+ useEffect(()=>{const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=transport;alive.current=true;return()=>{alive.current=false;transport.dispose();};},[context.tenant.id]);
+ useEffect(()=>{const node=dialog.current;if(!node)return;if(embedded){if(!node.open)node.show();}else{if(node.open)node.close();node.showModal();}searchInput.current?.focus();return()=>{if(!embedded&&node.open)node.close();};},[embedded]);
  useEffect(()=>{onCartActivity?.(lines.length>0||heldCarts.length>0||checkout||!!receipt||!!savedDraft||uncertain);},[lines.length,heldCarts.length,checkout,receipt,savedDraft,uncertain,onCartActivity]);
  useEffect(()=>{onCartCounts?.(lines.length,heldCarts.length);},[lines.length,heldCarts.length,onCartCounts]);
  useEffect(()=>{if(!saving&&!uncertain)return;function handler(event:BeforeUnloadEvent){event.preventDefault();event.returnValue='';}window.addEventListener('beforeunload',handler);return()=>window.removeEventListener('beforeunload',handler);},[saving,uncertain]);
