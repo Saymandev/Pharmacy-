@@ -280,6 +280,12 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
 .tenant-pos-checkout footer .pos-checkout-save-actions button[type="submit"] {
   font-weight: 700;
 }
+.tenant-pos-checkout footer .tenant-pos-complete-hint {
+  max-width: 360px;
+  color: var(--ink-soft);
+  font-weight: 600;
+  line-height: 1.45;
+}
 @media(max-width:768px) {
   .tenant-pos-screen .tenant-pos-medicines.list .pos-add-icon { padding: 4px; }
   .tenant-pos-screen .tenant-pos-medicines.list .pos-product-card { gap: 5px; }

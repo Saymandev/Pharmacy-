@@ -49,6 +49,7 @@
 .tenant-purchase-detail-dialog .tenant-purchase-lines>.tenant-purchase-line strong{font-size:14px}
 .tenant-purchase-detail-dialog .tenant-purchase-lines>.tenant-purchase-line p{margin:0;font-size:12px;color:var(--ink-soft)}
 .tenant-purchase-detail-dialog .tenant-purchase-lines>.tenant-purchase-line>span{font-size:13px;line-height:1.45}
+.tenant-purchase-editor .tenant-purchase-prefill-note{display:block;margin:7px 0;color:var(--ink-soft);font-size:12px;line-height:1.5}
 @media(max-width:700px){
  .tenant-workspace .tenant-purchase-hub .tenant-feature-cards{grid-template-columns:minmax(0,1fr)}
  .tenant-workspace .tenant-purchase-hub .tenant-feature-cards>.tenant-purchase-hub-card{min-height:170px}
