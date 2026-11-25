@@ -302,6 +302,52 @@ html[data-theme="dark"] .tenant-workspace {
 .tenant-workspace .tenant-inline-toolbar button {border-radius: 10px}
 .tenant-workspace :is(.tenant-catalog-search,.tenant-pos-search) input:focus {box-shadow: none}
 
+/* Shared interaction polish for every Shop dialog, filter, picker and form.
+   Preserve each module's sizing, destructive actions and permission logic. */
+.tenant-workspace :is(button,[role="button"]) {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.tenant-workspace :is(button,[role="button"]):disabled {cursor: not-allowed}
+.tenant-workspace :is(input,select,textarea) {accent-color: var(--brand)}
+.tenant-workspace dialog:modal:not(.tenant-pos-screen):not(.shop-command-dialog) {
+  border-color: var(--shop-border);
+  border-radius: var(--shop-radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 22px 60px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.tenant-workspace dialog:modal:not(.tenant-pos-screen)::backdrop {
+  background: color-mix(in srgb, var(--ink) 49%, transparent);
+  backdrop-filter: blur(4px);
+}
+.tenant-workspace :is(.filter-modal-dialog,.tenant-filter-modal) {
+  border-color: var(--line);
+  border-radius: var(--shop-radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+.tenant-workspace .filter-modal-dialog .filter-modal > header {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.tenant-workspace .filter-modal-dialog .filter-modal > footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.tenant-workspace :is(.tenant-reference-anchored:popover-open,[popover]:popover-open) {
+  border: 1px solid var(--shop-border);
+  border-radius: var(--shop-radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shop-shadow);
+}
+.tenant-workspace :is(.tenant-customer-list,.tenant-sales-list,.tenant-media-grid) button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand) 36%, var(--line));
+}
+@media (prefers-reduced-motion: reduce) {
+  .tenant-workspace :is(button,[role="button"]) {transition: none}
+}
+
 /* Search palette respects the user's existing permission-filtered navigation. */
 .tenant-workspace .shop-command-dialog {
   width: min(550px, calc(100vw - 28px));
