@@ -496,3 +496,39 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
   .tenant-pos-screen .tenant-pos-medicines.list .pos-list-icon{display:none}
   .tenant-pos-screen .tenant-pos-medicines.list .pos-list-detail-trigger{margin-right:8px}
 }
+
+/* Approved mockup fixes: in-cell detail link (no separate box), bigger cards,
+   more compact list rows, keyboard shortcuts modal. All colours stay theme
+   tokens; tints re-tint with the palette / light-dark switch. */
+.tenant-pos-medicines .pos-product-cell{gap:2px}
+.tenant-pos-medicines .pos-product-footer{display:flex;justify-content:flex-start}
+.tenant-pos-screen .tenant-pos-medicines .pos-product-detail-trigger{display:inline-flex;align-items:center;justify-content:flex-start;gap:4px;min-height:44px;padding:4px 2px;border:0;border-radius:0;background:transparent;color:var(--brand-dark);font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.tenant-pos-screen .tenant-pos-medicines .pos-product-detail-trigger:hover{border-color:transparent;background:transparent;color:var(--brand)}
+.tenant-pos-screen .pos-product-card .pos-product-copy strong{font-size:20px}
+.tenant-pos-screen .pos-product-card .pos-product-bottom strong{font-size:24px}
+.tenant-pos-screen .pos-product-card{min-height:168px;padding:18px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-row{min-height:54px;padding:8px 14px;gap:10px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-icon{flex:0 0 38px;width:38px;height:38px;border-radius:9px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-title strong{font-size:15px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-main small{font-size:12px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-stock{font-size:12px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-price{font-size:17px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto;padding-right:12px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-add{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 12px;border:0;border-radius:8px;background:var(--brand);color:var(--pos-on-brand);font-size:13px;font-weight:650;white-space:nowrap}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-detail-trigger{flex:0 0 auto;align-self:center;min-height:44px;margin:0;padding:4px 6px;border-radius:0}
+@media(max-width:768px){.tenant-pos-screen .tenant-pos-medicines.list .pos-list-actions{padding-right:8px}.tenant-pos-screen .tenant-pos-medicines.list .pos-list-add{padding:8px}}
+.pos-shortcuts-dialog{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink)}
+.pos-shortcuts-dialog::backdrop{background:#00160f99}
+.pos-shortcuts-body{display:grid;gap:16px;padding:20px;overflow:auto}
+.pos-shortcuts-body>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.pos-shortcuts-body>header h2{margin:0;font-size:19px}
+.pos-shortcuts-body>header p{margin:4px 0 0;color:var(--ink-soft);font-size:13px}
+.pos-shortcuts-body>header button{min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:20px;cursor:pointer}
+.pos-shortcuts-groups{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pos-shortcuts-groups section h3{margin:0 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft)}
+.pos-shortcuts-groups ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pos-shortcuts-groups li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.pos-shortcuts-groups kbd,.tenant-pos-screen .pos-shortcuts-dialog kbd{padding:3px 8px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--surface);color:var(--ink);font-size:12px;font-family:inherit;white-space:nowrap}
+.pos-shortcuts-body>footer{display:flex;justify-content:flex-end}
+.pos-shortcuts-body>footer button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+@media(max-width:640px){.pos-shortcuts-groups{grid-template-columns:1fr}}

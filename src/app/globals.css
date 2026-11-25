@@ -45,12 +45,12 @@
   --pos-card-bg: var(--brand-wash);
   --pos-card-border: var(--line);
   --pos-tone: var(--brand-wash);
-  --pos-tint-0: color-mix(in srgb, var(--brand-wash) 72%, var(--surface));
-  --pos-tint-1: color-mix(in srgb, var(--brand) 11%, var(--surface));
-  --pos-tint-2: color-mix(in srgb, var(--brand) 17%, var(--brand-wash));
-  --pos-tint-3: color-mix(in srgb, var(--brand-dark) 9%, var(--surface));
-  --pos-tint-4: color-mix(in srgb, var(--brand-wash) 55%, var(--canvas));
-  --pos-tint-5: color-mix(in srgb, var(--brand) 7%, var(--canvas));
+  --pos-tint-0: color-mix(in srgb, var(--brand) 32%, var(--surface));
+  --pos-tint-1: color-mix(in srgb, var(--brand-dark) 30%, var(--surface));
+  --pos-tint-2: color-mix(in srgb, var(--brand) 48%, var(--brand-wash));
+  --pos-tint-3: color-mix(in srgb, var(--brand-dark) 48%, var(--brand-wash));
+  --pos-tint-4: color-mix(in srgb, var(--brand) 55%, var(--canvas));
+  --pos-tint-5: color-mix(in srgb, var(--brand-dark) 34%, var(--canvas));
   --density-gap: 12px;
   --density-pad: 14px;
 }
