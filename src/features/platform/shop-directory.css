@@ -142,3 +142,7 @@
 /* Shop details open as a centred modal dialog; colours come from theme tokens only. */
 .platform-shell dialog.shops-detail{margin:auto;width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 .platform-shell dialog.shops-detail::backdrop{background:color-mix(in srgb,var(--ink) 55%,transparent);backdrop-filter:blur(2px)}
+
+.platform-shell dialog.shops-filter-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.platform-shell dialog.shops-filter-dialog form{display:grid;gap:14px}
+.platform-shell dialog.shops-filter-dialog footer{display:flex;justify-content:flex-end;gap:10px}
