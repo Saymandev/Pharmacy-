@@ -508,11 +508,11 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    }
    assert.equal(await inline.locator('.tenant-pos-medicines.cards').count(),1);
    if(process.env.TENANT_POS_TEST==='1'){
-    const backgrounds=()=>inline.locator('.pos-product-card').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
+    const backgrounds=()=>inline.locator('.pos-card-cell').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundColor));
     const light=await backgrounds();
     assert.equal(light.length,2);
     assert.equal(new Set(light).size,2);
-    assert.ok(light.every(color=>color.startsWith('linear-gradient')));
+    assert.ok(light.every(color=>color!=='rgba(0, 0, 0, 0)'),'each unified card keeps its own visible token-derived tint');
     await workspace.getByText('Loading section…',{exact:true}).waitFor({state:'hidden'});
     await page.screenshot({path:path.resolve('../outputs/tenant-pos-cards-desktop.png')});
     const originalTheme=await workspace.getAttribute('data-theme');
@@ -532,7 +532,9 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
      else document.documentElement.dataset.theme=rootTheme;
     },[originalTheme,originalRootTheme]);
     await inline.getByRole('button',{name:'List mode',exact:true}).click();
-    assert.equal(new Set(await backgrounds()).size,2);
+    const listTints=await inline.locator('.pos-list-row').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
+    assert.equal(new Set(listTints).size,2);
+    assert.ok(listTints.every(tint=>tint.startsWith('linear-gradient')));
     await page.screenshot({path:path.resolve('../outputs/tenant-pos-list-desktop.png')});
     await inline.getByRole('button',{name:'Card mode',exact:true}).click();
    }
