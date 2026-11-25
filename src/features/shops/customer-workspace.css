@@ -20,3 +20,10 @@
 .tenant-customer-detail-dialog{width:min(760px,calc(100vw - 24px))}
 .tenant-customer-detail-dialog button{min-height:44px}
 .tenant-customer-detail-dialog .tenant-customer-layout{grid-template-columns:1fr}
+
+.tenant-sales-dialog.tenant-filter-modal,.tenant-customer-dialog.tenant-filter-modal,.tenant-filter-modal{width:min(480px,calc(100vw - 24px))}
+.tenant-filter-modal .tenant-filter-body{padding:20px;max-height:calc(100dvh - 60px);overflow:auto}
+.tenant-filter-modal .tenant-filter-body>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.tenant-filter-modal .tenant-filter-body>header h2{margin:0}
+.tenant-filter-modal .tenant-filter-body form{display:grid;gap:12px}
+.tenant-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand);color:var(--canvas);font-size:12px;font-weight:700}
