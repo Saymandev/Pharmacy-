@@ -169,15 +169,6 @@ body { line-height: 1.55; }
 /* Dark theme covers shared application surfaces and native controls. */
 .app-frame[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #e6eee9;
-  --ink-soft: #bac9c0;
-  --ink-muted: #92a49a;
-  --line: #314239;
-  --canvas: #111a16;
-  --surface: #1b2721;
-  --brand: #57bd91;
-  --brand-dark: #b3e3c9;
-  --brand-wash: #22382c;
   background: var(--canvas);
   color: var(--ink);
 }

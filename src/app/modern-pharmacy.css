@@ -23,25 +23,7 @@
  * Scoped to the current app shell, overview, POS and the receipt preview.
  */
 .app-frame {
-  --ux-surface: #ffffff;
-  --ux-canvas: #f7f9f7;
-  --ux-line: #e0e9e2;
-  --ux-text: #193a2b;
-  --ux-muted: #6a8073;
-  --ux-soft: #f2f8f4;
-  --ux-accent: #168263;
-  --ux-shadow: 0 5px 18px rgb(22 66 41 / 4%);
   background: var(--ux-canvas);
-}
-.app-frame[data-theme="dark"] {
-  --ux-surface: #1b2922;
-  --ux-canvas: #111a16;
-  --ux-line: #334a3d;
-  --ux-text: #eef6f0;
-  --ux-muted: #aebfb3;
-  --ux-soft: #22382c;
-  --ux-accent: #79d6a9;
-  --ux-shadow: 0 10px 32px rgb(0 0 0 / 16%);
 }
 .app-frame .sidebar,
 .app-frame .topbar {

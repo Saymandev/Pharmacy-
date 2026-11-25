@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/lib/i18n/language-provider";
+import { ToastProvider } from "@/components/providers/toast-provider";
 import "./globals.css";
 import "./workspace-overrides.css";
 import "./modern-pharmacy.css";
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" suppressHydrationWarning className="h-full antialiased">
       <head><script dangerouslySetInnerHTML={{__html:`try{var p=localStorage.getItem('pharmacy.theme');var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.style.colorScheme=d?'dark':'light';document.documentElement.lang=localStorage.getItem('pharmacy.language')==='bn'?'bn':'en';}catch(e){}`}}/></head>
       <body className="min-h-full flex flex-col">
-        <ThemeProvider><LanguageProvider><AuthProvider saasMode={saasMode}>{children}</AuthProvider></LanguageProvider></ThemeProvider>
+        <ThemeProvider><LanguageProvider><ToastProvider><AuthProvider saasMode={saasMode}>{children}</AuthProvider></ToastProvider></LanguageProvider></ThemeProvider>
       </body>
     </html>
   );
