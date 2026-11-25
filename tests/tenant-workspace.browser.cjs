@@ -341,8 +341,9 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   if(!billingFixture){
    await lowStock.getByText('1',{exact:true}).waitFor();
    await workspace.getByText('Subscription active',{exact:true}).waitFor();
-   await workspace.getByRole('region',{name:'Shop dashboard'}).screenshot({path:path.resolve('../outputs/tenant-dashboard-home-desktop.png')});
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    await page.screenshot({path:path.resolve('../outputs/tenant-dashboard-shell-desktop.png')});
+   await workspace.getByRole('region',{name:'Shop dashboard'}).screenshot({path:path.resolve('../outputs/tenant-dashboard-home-desktop.png')});
   }
   const go=async label=>{const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});if(!(await sidebar.isVisible()))await workspace.getByRole('button',{name:'Menu',exact:true}).click();await sidebar.getByRole('button',{name:`Go to ${label}`,exact:true}).click();};
   if(profileMode){
