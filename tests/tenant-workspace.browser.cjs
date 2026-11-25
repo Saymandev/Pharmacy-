@@ -499,11 +499,21 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
     assert.equal(new Set(light).size,2);
     assert.ok(light.every(color=>color.startsWith('linear-gradient')));
     const originalTheme=await workspace.getAttribute('data-theme');
-    await workspace.evaluate(node=>node.dataset.theme='dark');
+    const originalRootTheme=await page.locator('html').getAttribute('data-theme');
+    await page.evaluate(()=>{
+     document.documentElement.dataset.theme='dark';
+     document.querySelector('.tenant-workspace').dataset.theme='dark';
+    });
     const dark=await backgrounds();
     assert.equal(new Set(dark).size,2);
     assert.notDeepEqual(dark,light);
-    await workspace.evaluate((node,theme)=>node.dataset.theme=theme,originalTheme);
+    await page.evaluate(([theme,rootTheme])=>{
+     const workspaceElement=document.querySelector('.tenant-workspace');
+     if(theme===null)delete workspaceElement.dataset.theme;
+     else workspaceElement.dataset.theme=theme;
+     if(rootTheme===null)delete document.documentElement.dataset.theme;
+     else document.documentElement.dataset.theme=rootTheme;
+    },[originalTheme,originalRootTheme]);
     await inline.getByRole('button',{name:'List mode',exact:true}).click();
     assert.equal(new Set(await backgrounds()).size,2);
     await inline.getByRole('button',{name:'Card mode',exact:true}).click();
