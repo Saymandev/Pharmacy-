@@ -11,9 +11,17 @@ export function validPosCustomer(value:unknown,tenantId:string):value is PosCust
  try{return (typeof value.balance==='number'||typeof value.balance==='string'&&value.balance.trim()!=='')&&purchaseCents(Number(value.balance))>=BigInt(0);}catch{return false;}
 }
 export function posFunding(total:number,customer:PosCustomer|null,payment:number|null,advance:number,canAdvance:boolean){
- const net=purchaseCents(total),wallet=purchaseCents(advance);if(wallet>BigInt(0)&&(!customer||customer.isWalkIn||!canAdvance||wallet>purchaseCents(Number(customer.balance))))throw new Error('Advance exceeds the available balance or permission.');
- const cash=payment===null?net-wallet:purchaseCents(payment);if(cash<BigInt(0)||cash+wallet>net)throw new Error('Payment and advance cannot exceed the total.');
- const due=net-cash-wallet;if((!customer||customer.isWalkIn)&&(due!==BigInt(0)||wallet!==BigInt(0)))throw new Error('Select a registered customer for partial or due sales.');
+ const amounts=posFundingPreview(total,payment,advance);
+ if(amounts.advance>0&&(!customer||customer.isWalkIn||!canAdvance||purchaseCents(amounts.advance)>purchaseCents(Number(customer.balance))))throw new Error('Advance exceeds the available balance or permission.');
+ if((!customer||customer.isWalkIn)&&(amounts.due>0||amounts.advance>0))throw new Error('Select a registered customer for partial or due sales.');
+ return amounts;
+}
+// Preview tender and outstanding due independently of customer eligibility.
+// A walk-in can see the correct breakdown, but still cannot commit credit without a ledger customer.
+export function posFundingPreview(total:number,payment:number|null,advance:number){
+ const net=purchaseCents(total),wallet=purchaseCents(advance),cash=payment===null?net-wallet:purchaseCents(payment);
+ if(cash<BigInt(0)||cash+wallet>net)throw new Error('Payment and advance cannot exceed the total.');
+ const due=net-cash-wallet;
  return {payment:Number(cash)/100,advance:Number(wallet)/100,paid:Number(cash+wallet)/100,due:Number(due)/100,status:due===BigInt(0)?'paid':cash+wallet>BigInt(0)?'partial':'due'};
 }
 export function posTotals(lines:{price:number;quantity:number}[],discount:number,taxPercentage:number){

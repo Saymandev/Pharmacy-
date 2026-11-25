@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildPosBody,posTotals,posFunding,validPosCustomer,validPosBody,validPosResult,saleableStock} from '../src/features/shops/tenant-pos-policy.ts';
+import {buildPosBody,posTotals,posFunding,posFundingPreview,validPosCustomer,validPosBody,validPosResult,saleableStock} from '../src/features/shops/tenant-pos-policy.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 const id='11111111-1111-4111-8111-111111111111',stockId='22222222-2222-4222-8222-222222222222',stock={id:stockId,tenantId:'a',branchId:id,quantity:10,batchNumber:'B',unit:'Pcs',mrp:20,expiryDate:'2030-01-01T00:00:00Z'},medicine={id,tenantId:'a',name:'Medicine',unit:'Pcs',salePrice:'15',isActive:true,stocks:[stock]},lines=[{medicine,stock,quantity:2}];
@@ -10,6 +10,14 @@ const result={id,tenantId:'a',branchId:id,customerId:id,userId:'u',invoiceNumber
 test('receipt verifies committed own scope, funding, exact lines and totals before clearing cart',()=>{assert.ok(validPosResult(result,'a','u',body));for(const patch of [{userId:'other'},{tenantId:'b'},{branchId:stockId},{netPrice:1},{dueAmount:1},{status:'pending'},{saleItems:[{...result.saleItems[0],quantity:'1'}]}])assert.equal(validPosResult({...result,...patch},'a','u',body),false);});
 test('POS BFF is explicitly write-gated and transport preserves one frozen retry key',async()=>{const c={session:'true',workspace:'true',writes:'true',base:'https://backend.test/api/v1'};assert.ok(tenantWorkspaceTarget('a',['sales'],'POST',c));assert.equal(tenantWorkspaceTarget('a',['sales'],'POST',{...c,writes:'false'}),null);assert.ok(tenantWorkspaceTarget('a',['sales'],'GET',c));assert.equal(tenantWorkspaceTarget('a',['sales',id,'unknown-status'],'PATCH',c),null);const calls=[],client=createWorkspaceClient('a',new AbortController().signal,async(url,options)=>{calls.push({url,options});return Response.json({success:true,data:result});});await client.createSale(body,'pos-save-key-123456');await client.createSale(body,'pos-save-key-123456');assert.equal(calls[0].options.body,calls[1].options.body);assert.equal(calls[0].options.headers['Idempotency-Key'],calls[1].options.headers['Idempotency-Key']);client.dispose();await assert.rejects(()=>client.createSale(body,'pos-save-key-123456'));});
 const customer={id,tenantId:'a',name:'Customer',phone:'010',customerNumber:'CUS-1',balance:'20',isWalkIn:false};
+test('checkout previews the real collection and due for walk-in before customer selection',()=>{
+ assert.deepEqual(posFundingPreview(22,10,0),{payment:10,advance:0,paid:10,due:12,status:'partial'});
+ assert.equal(posFundingPreview(22,0,0).due,22);
+ assert.equal(posFundingPreview(22,null,0).due,0);
+ assert.throws(()=>posFundingPreview(22,23,0),/cannot exceed the total/);
+ assert.throws(()=>posFunding(22,null,10,0,false),/registered customer/);
+ assert.deepEqual(posFunding(22,customer,10,0,false),posFundingPreview(22,10,0));
+});
 test('registered funding supports partial, full due, advance-only and full settlement without overpayment',()=>{
  assert.ok(validPosCustomer(customer,'a'));assert.equal(validPosCustomer({...customer,tenantId:'b'},'a'),false);assert.equal(validPosCustomer({...customer,balance:null},'a'),false);
  assert.deepEqual(posFunding(30.45,customer,10,5,true),{payment:10,advance:5,paid:15,due:15.45,status:'partial'});assert.equal(posFunding(30.45,customer,0,0,false).status,'due');assert.equal(posFunding(15,customer,0,15,true).status,'paid');assert.equal(posFunding(30.45,customer,null,5,true).payment,25.45);
