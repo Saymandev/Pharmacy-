@@ -1,7 +1,6 @@
 // Frontend-owned Finance, HR and Admin interface messages. Backend data stays unchanged.
 export const workspaceBangla: Record<string, string> = {
   // Shop-only navigation, POS filters and sorting.
-  'Shop workspace': 'শপ ওয়ার্কস্পেস',
   'OVERVIEW': 'ওভারভিউ',
   'OPERATIONS': 'অপারেশনস',
   'Secure workspace': 'নিরাপদ ওয়ার্কস্পেস',
