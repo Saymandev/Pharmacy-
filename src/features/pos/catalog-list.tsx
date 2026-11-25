@@ -3,9 +3,9 @@ import { useLanguage } from "@/lib/i18n/language-provider";
 import { sellableStocks } from "./stock-selection";
 import type { Medicine } from "./pos-types";
 
-export function CatalogList({ medicines, branchId, selected, canAdd, onAdd, money }: {
+export function CatalogList({ medicines, branchId, selected, canAdd, onAdd, onDetails, money }: {
   medicines: Medicine[]; branchId: string; selected: number; canAdd: boolean;
-  onAdd: (medicine: Medicine, keyboard: boolean) => void; money: (amount: number) => string;
+  onAdd: (medicine: Medicine, keyboard: boolean) => void; onDetails?: (medicine: Medicine) => void; money: (amount: number) => string;
 }) {
   const { t, language } = useLanguage();
   return <ul className="pos-catalog-list" aria-label={t("Medicine list")}>{medicines.map((medicine, index) => {
@@ -20,6 +20,6 @@ export function CatalogList({ medicines, branchId, selected, canAdd, onAdd, mone
       <span className="pos-list-identity"><strong>{name}</strong><small>{details || t("Pharmacy medicine")}</small></span>
       <span className="pos-list-stock">{available} {medicine.unit || t("pcs")}</span>
       <strong className="pos-list-price">{money(Number(medicine.salePrice) || Number(first?.mrp) || Number(medicine.mrp) || 0)}</strong>
-    </button></li>;
+    </button>{onDetails && <button type="button" className="pos-product-detail-trigger" aria-label={`${t("View details")} ${name}`} onClick={() => onDetails(medicine)}>{t("View details")}</button>}</li>;
   })}</ul>;
 }
