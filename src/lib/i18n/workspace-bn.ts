@@ -940,6 +940,8 @@ export const workspaceBangla: Record<string, string> = {
   "All registered": "রেজিস্টার করা সব",
   "Recorded stock includes expired batches; verify expiry before sale.": "স্টকে মেয়াদোত্তীর্ণ ব্যাচও আছে; সেল করার আগে এক্সপায়ারি চেক করুন।",
   "View medicine details": "মেডিসিন ডিটেইলস দেখুন",
+  "Recorded qty": "সংরক্ষিত পরিমাণ",
+  "batches": "ব্যাচ",
   "Close medicine details": "মেডিসিন ডিটেইলস বন্ধ করুন",
   "Loading medicine details…": "মেডিসিন ডিটেইলস লোড হচ্ছে…",
   "Branch batches": "ব্রাঞ্চের ব্যাচ",
