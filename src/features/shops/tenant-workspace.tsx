@@ -61,6 +61,8 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
  useEffect(()=>{
   const shortcut=(event:KeyboardEvent)=>{
    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
+    // The cashier has its own Ctrl+K medicine search; never steal that focus.
+    if(event.target instanceof Element&&event.target.closest('.tenant-pos-screen'))return;
     event.preventDefault();setQuickSearch('');setQuickSearchOpen(true);
    }
   };
