@@ -25,7 +25,7 @@ import {ShopNotifications} from './shop-notifications';
 import {ShopProfile} from './shop-profile';
 import {ShopFinance} from './shop-finance';
 import {RegisterWorkspace} from './register-workspace';
-import {TenantPos} from './tenant-pos';
+import {TenantPos,DiscardCartDialog} from './tenant-pos';
 import {CustomerWorkspace} from './customer-workspace';
 import {SalesManager,SalesWorkspace} from './sales-workspace';
 import {TenantReports} from './tenant-reports';
@@ -37,6 +37,19 @@ import {TenantPurchases} from './tenant-purchases';
 const accessLabels=[['medicine:read','Medicine catalog'],['stock:read','Inventory'],['sale:read','Sales history'],['report:read','Reports'],['account:read','Finance']] as const;
 type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'finance'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'notifications'|'settings';
 type Client=ReturnType<typeof createWorkspaceClient>;
+type DetailParam='sale'|'medicine'|'purchase'|'customer';
+const detailParamForView:(view:View)=>DetailParam|null=(view)=>view==='sales'?'sale':view==='catalog'||view==='inventory'||view==='stock-history'?'medicine':view==='purchases'?'purchase':view==='customers'?'customer':null;
+const validViews:View[]=['dashboard','catalog','inventory','stock-history','purchases','pos','customers','sales','finance','register','reports','hr','team','billing','media','notifications','settings'];
+function readWorkspaceUrl():{view:View;detailId:string|null}{
+ try{const params=new URLSearchParams(window.location.search);
+  const rawView=params.get('view');
+  const view=rawView&&(validViews as string[]).includes(rawView)?rawView as View:'dashboard';
+  const param=detailParamForView(view);
+  const rawId=param?params.get(param):null;
+  const detailId=rawId&&/^[A-Za-z0-9_-]{1,128}$/.test(rawId)?rawId:null;
+  return {view,detailId};
+ }catch{return {view:'dashboard',detailId:null};}
+}
 export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabled=false,onSwitchShop}:{selected:ShopContext;writesEnabled?:boolean;ownerTransferEnabled?:boolean;onSwitchShop:()=>void}){
  const [pendingSalesOpen,setPendingSalesOpen]=useState(false);
  const {language,setLanguage,t}=useLanguage(),{resolvedTheme:theme,setTheme}=useTheme(),{user,logout}=useAuth();
@@ -53,7 +66,8 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
  const [context,setContext]=useState<WorkspaceBootstrap|null>(null),[branches,setBranches]=useState<WorkspaceBranch[]>([]),[cursor,setCursor]=useState<string|null>(null);
  const [branch,setBranch]=useState<WorkspaceBranch|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[settings,setSettings]=useState(false),[billing,setBilling]=useState(false),[media,setMedia]=useState(false),[team,setTeam]=useState(false);
  const [activeNav,setActiveNav]=useState<View>('dashboard'),[mobileNav,setMobileNav]=useState(false),[navLoading,setNavLoading]=useState(false);
- const client=useRef<Client|null>(null),revision=useRef(0),posOpen=useRef(false),loadingWorkspace=useRef(true);
+ const [detailId,setDetailId]=useState<string|null>(null),[pendingAction,setPendingAction]=useState<{kind:'nav';view:View}|{kind:'branch';id:string}|null>(null),[posCounts,setPosCounts]=useState({items:0,held:0}),[urlReady,setUrlReady]=useState(false);
+ const client=useRef<Client|null>(null),revision=useRef(0),posOpen=useRef(false),loadingWorkspace=useRef(true),posExitBypass=useRef(false),urlInitDone=useRef(false);
  const invalidate=useCallback(()=>{revision.current++;},[]);
  const forget=useCallback(()=>{try{sessionStorage.removeItem(workspaceBranchKey(selected));}catch{}},[selected]);
  const load=useCallback(async(transport:Client,after?:string,quiet=false)=>{
@@ -94,6 +108,16 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   return()=>{active=false;invalidate();transport.dispose();client.current=null;window.removeEventListener('focus',refresh);};
  },[selected,load,invalidate]);
  const workspaceReady=!!context;
+ useEffect(()=>{if(urlInitDone.current)return;urlInitDone.current=true;const next=readWorkspaceUrl();setActiveNav(next.view);setDetailId(next.detailId);},[]);
+ useEffect(()=>{
+  function onPopState(){const next=readWorkspaceUrl();setActiveNav(next.view);setDetailId(next.detailId);}
+  window.addEventListener('popstate',onPopState);
+  return()=>window.removeEventListener('popstate',onPopState);
+ },[]);
+ useEffect(()=>{if(!busy&&context)setUrlReady(true);},[busy,context]);
+ const handleCartCounts=useCallback((items:number,held:number)=>{setPosCounts(prev=>prev.items===items&&prev.held===held?prev:{items,held});},[]);
+ const handleDetailChange=useCallback((id:string|null)=>{setDetailId(id);},[]);
+ const clearPosStorage=()=>{try{if(context&&branch)sessionStorage.removeItem(`pharmacy.pos.cart:${context.tenant.id}:${context.userId}:${branch.id}`);}catch{}};
  useEffect(()=>{
   const transport=client.current;
   if(!workspaceReady||!transport)return;
@@ -141,7 +165,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
    const checked=await transport.branch(id);
    if(current!==revision.current)return;
    if(!validWorkspaceBranch(checked,context)||checked.id!==id)throw new WorkspaceError(t('Shop access could not be verified. Please try again.'),502);
-   setBranch(checked);try{sessionStorage.setItem(workspaceBranchKey(context),checked.id);}catch{}
+   setBranch(checked);setDetailId(null);try{sessionStorage.setItem(workspaceBranchKey(context),checked.id);}catch{}
   }catch(cause){if(current===revision.current){setError(cause instanceof WorkspaceError?cause.message:t('Branch could not be selected. Please try again.'));if(cause instanceof WorkspaceError&&(cause.status===401||cause.status===403)){setContext(null);setBranches([]);setCursor(null);}}}
   finally{if(current===revision.current){loadingWorkspace.current=false;setBusy(false);}}
  }
@@ -176,8 +200,24 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
  ];
  const navItems=navCandidates.filter(item=>item[3]);
  const view=navItems.some(([id])=>id===activeNav)?activeNav:'dashboard';
+ useEffect(()=>{
+  if(!urlReady)return;
+  const params=new URLSearchParams(window.location.search);
+  if(view==='dashboard')params.delete('view');else params.set('view',view);
+  const param=detailParamForView(view);
+  (['sale','medicine','purchase','customer'] as const).forEach(key=>{if(key!==param)params.delete(key);});
+  if(param){if(detailId)params.set(param,detailId);else params.delete(param);}
+  const next=params.toString(),current=window.location.search.replace(/^\?/,'');
+  if(next!==current)window.history.replaceState(window.history.state,'',next?`${window.location.pathname}?${next}${window.location.hash}`:`${window.location.pathname}${window.location.hash}`);
+ },[urlReady,view,detailId]);
  useEffect(()=>{if(!navLoading)return;const timer=window.setTimeout(()=>setNavLoading(false),350);return()=>window.clearTimeout(timer);},[activeNav,navLoading]);
- const navigate=(next:string)=>{if(navItems.some(([id])=>id===next)){if(view!==next)setNavLoading(true);setActiveNav(next as View);setMobileNav(false);window.scrollTo({top:0,behavior:'instant'});}};
+ const doNavigate=(next:View)=>{if(view!==next)setNavLoading(true);setActiveNav(next);setDetailId(null);setMobileNav(false);window.scrollTo({top:0,behavior:'instant'});};
+ const navigate=(next:string)=>{if(!navItems.some(([id])=>id===next))return;const target=next as View;
+  if(posExitBypass.current){posExitBypass.current=false;setPosCounts({items:0,held:0});doNavigate(target);return;}
+  if(view==='pos'&&(posCounts.items>0||posCounts.held>0)&&target!=='pos'){setPendingAction({kind:'nav',view:target});return;}
+  doNavigate(target);};
+ function discardPendingAction(){const action=pendingAction;setPendingAction(null);if(!action)return;clearPosStorage();setPosCounts({items:0,held:0});if(action.kind==='nav')doNavigate(action.view);else void choose(action.id);}
+ async function chooseGuarded(id:string){if(view==='pos'&&(posCounts.items>0||posCounts.held>0)&&branch?.id!==id){setPendingAction({kind:'branch',id});return;}await choose(id);}
  const navButtons=(ids:View[])=>navItems.filter(([id])=>ids.includes(id)).map(([id,label,Icon])=><button type="button" key={id} title={t(label)} className={`nav-link${view===id?' nav-link-active':''}`} aria-label={`${t('Go to')} ${t(label)}`} aria-current={view===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={17}/><span>{t(label)}</span></button>);
  const initials=(user?.fullName??'Pharmacy').split(/\s+/).slice(0,2).map(name=>name.charAt(0).toUpperCase()).join('');
  return <section className={`app-frame tenant-workspace tenant-legacy-shell${sidebarCollapsed?' sidebar-collapsed':''}`} data-theme={theme} aria-label={t('Shop workspace')} aria-busy={busy}>
@@ -227,12 +267,12 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   {!busy&&context&&branch&&<>
    {view==='dashboard'&&<TenantDashboard key={`dashboard:${branch.id}`} context={context} branch={branch} onNavigate={navigate}/>}
    {view!=='dashboard'&&view!=='settings'&&<header className="tenant-module-heading"><div><span>{t('SHOP WORKSPACE')}</span><h2>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</h2><p>{context?.tenant.name??selected.tenant.name}</p></div></header>}
-   {['catalog','inventory','stock-history'].includes(view)&&canCatalog&&<TenantCatalog key={`${view}:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} initialTab={view==='catalog'?'medicines':view==='stock-history'?'history':'stocks'} writesEnabled={feature('catalog')&&feature('inventory')}/>}
-   {view==='purchases'&&<TenantPurchases context={context} branch={branch} writesEnabled={feature('purchases')} onOpenChange={open=>{posOpen.current=open;}}/>}
-   {view==='pos'&&<TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} onLeave={()=>navigate('dashboard')} onResume={context.permissions.includes('sale:read')?()=>{posOpen.current=true;setPendingSalesOpen(true);}:undefined}/>}
+   {['catalog','inventory','stock-history'].includes(view)&&canCatalog&&<TenantCatalog key={`${view}:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} initialTab={view==='catalog'?'medicines':view==='stock-history'?'history':'stocks'} writesEnabled={feature('catalog')&&feature('inventory')} detailId={detailId} onDetailChange={handleDetailChange}/>}
+   {view==='purchases'&&<TenantPurchases context={context} branch={branch} writesEnabled={feature('purchases')} onOpenChange={open=>{posOpen.current=open;}} detailId={detailId} onDetailChange={handleDetailChange}/>}
+   {view==='pos'&&<TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} onCartCounts={handleCartCounts} onLeave={()=>{posExitBypass.current=true;navigate('dashboard');}} onResume={context.permissions.includes('sale:read')?()=>{posOpen.current=true;setPendingSalesOpen(true);}:undefined}/>}
    {view==='pos'&&pendingSalesOpen&&<SalesManager context={context} branch={branch} writesEnabled={feature('pos')} duesOnly={false} pendingOnly onClose={()=>{setPendingSalesOpen(false);posOpen.current=false;}}/>}
-   {view==='customers'&&<CustomerWorkspace key={`customers:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('customers')} onOpenChange={open=>{posOpen.current=open;}}/>}
-   {view==='sales'&&<SalesWorkspace key={`sales:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}}/>}
+   {view==='customers'&&<CustomerWorkspace key={`customers:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('customers')} onOpenChange={open=>{posOpen.current=open;}} detailId={detailId} onDetailChange={handleDetailChange}/>}
+   {view==='sales'&&<SalesWorkspace key={`sales:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} detailId={detailId} onDetailChange={handleDetailChange}/>}
    {view==='finance'&&<ShopFinance key={`finance:${context.tenant.id}:${branch.id}:${context.permissions.join(',')}`} context={context} branchId={branch.id} writesEnabled={feature('finance')} onOpenChange={open=>{posOpen.current=open;}}/>}
    {view==='register'&&<div className="tenant-module-launch"><p>{t('Open, review and close your current cash register session.')}</p><RegisterWorkspace key={`register:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')}/></div>}
    {view==='reports'&&<TenantReports key={`reports:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} onOpenChange={open=>{posOpen.current=open;}}/>}
@@ -246,7 +286,8 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   {team&&context?.allBranches&&<TeamWorkspace key={`team:${selected.tenant.id}`} context={context} writesEnabled={feature('team')} recoveryEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setTeam(false);if(client.current)void load(client.current);}}/>}
   {billing&&context&&hasBillingAccess(context)&&<ShopBillingPortal key={`billing:${selected.tenant.id}`} tenantId={selected.tenant.id} writesEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setBilling(false);if(client.current)void load(client.current);}}/>}
   {media&&context&&branch&&context.permissions.includes('media:read')&&<MediaLibrary key={`media:${selected.tenant.id}:${branch.id}`} context={context} branch={branch} writesEnabled={feature('communications')} recoveryEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setMedia(false);if(client.current)void load(client.current);}}/>}
-  {settings&&<BranchSettings error={error} branches={branches} branch={branch} busy={busy} hasMore={!!cursor} canChoose={!!context} onChoose={choose} onMore={()=>{if(client.current&&cursor)void load(client.current,cursor);}} onClose={()=>setSettings(false)}/>}
+  {settings&&<BranchSettings error={error} branches={branches} branch={branch} busy={busy} hasMore={!!cursor} canChoose={!!context} onChoose={chooseGuarded} onMore={()=>{if(client.current&&cursor)void load(client.current,cursor);}} onClose={()=>setSettings(false)}/>}
+  {pendingAction&&<DiscardCartDialog items={posCounts.items} held={posCounts.held} onKeep={()=>setPendingAction(null)} onDiscard={discardPendingAction}/>}
   </main><footer className="workspace-footer"><span>{t('Pharmacy POS')}</span><span>{t('Secure workspace · Asia/Dhaka')}</span></footer></div>
  </section>;
 }
