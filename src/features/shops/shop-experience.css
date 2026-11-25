@@ -394,6 +394,7 @@ html[data-theme="dark"] .tenant-workspace {
 .tenant-workspace .tenant-pos-screen .tenant-pos-sort select {min-height: 40px;max-width: 200px;border: 1px solid var(--line);border-radius: 10px;background: var(--surface);color: var(--ink);font-size: 12px}
 .tenant-workspace .tenant-pos-screen .tenant-pos-view-switch {flex: 0 0 auto;border-color: var(--line);background: var(--surface);border-radius: 11px}
 .tenant-workspace .tenant-pos-screen .tenant-pos-view-switch button[aria-pressed="true"] {background: var(--brand-wash);color: var(--brand-dark);border-radius: 8px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-search .tenant-pos-header-actions {display: flex;flex: 1 1 100%;width: 100%;min-width: 0;flex-wrap: wrap;justify-content: flex-start;gap: 8px;margin-left: 0}
 .tenant-workspace .tenant-pos-screen .tenant-pos-products {background: var(--surface);border-color: var(--line);border-radius: 13px}
 .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards {gap: 12px}
 .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-product-cell {gap: 5px}
