@@ -686,7 +686,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.equal(await pos.locator(`option[value="${cashAccountId}"]`).count(),0);
    posRegisterClosed=true;
    await paymentMethod.selectOption('cash');
-   await pos.getByRole('alert').getByText('Open your cash register in this branch before checkout.').waitFor();
+   await pos.locator('.tenant-pos-register-banner').getByText('Open your cash register in this branch before checkout.').waitFor();
    await pos.locator(`option[value="${cashAccountId}"]`).waitFor({state:'attached'});
    assert.ok(await pos.getByRole('button',{name:'Complete sale',exact:true}).isDisabled());
    posRegisterClosed=false;
