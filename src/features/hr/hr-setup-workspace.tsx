@@ -3,6 +3,7 @@ import { DataSkeleton } from "@/components/ui/skeleton";
 import { hrDateInput, hrCalendarDays } from "./hr-setup-dates";
 import { Select } from "@/components/ui/select";
 import { useLanguage } from "@/lib/i18n/language-provider";
+import { useToast } from "@/components/providers/toast-provider";
 import { hrPermission } from "./hr-policy";
 import { dateRangeError, wholeNumber } from "@/lib/forms/validation";
 import { readPagination } from "@/lib/api/pagination";
@@ -28,6 +29,9 @@ export function HrSetupWorkspace(){
  const dateLabel=(value:string | undefined)=>formatDate(value,language==="bn"?"bn-BD":"en-GB");
  const [page,setPage]=useState(1);const [pageInfo,setPageInfo]=useState(readPagination(null));const {hasPermission}=useAuth(); const {branches,activeBranchId:branchId}=useActiveBranch();
  const [selectedEntity,setEntity]=useState<Entity>("departments");const [items,setItems]=useState<Row[]>([]);const [departments,setDepartments]=useState<Row[]>([]);const [search,setSearch]=useState("");const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");const [dialog,setDialog]=useState(false);const [editingId,setEditingId]=useState<string|null>(null);
+ const {notify}=useToast();const lastToast=useRef("");const dialogTrigger=useRef<HTMLElement|null>(null);
+ useEffect(()=>{const message=error||notice;if(!message){lastToast.current="";return;}if(message!==lastToast.current){lastToast.current=message;notify(message,error?"error":"success");}},[error,notice,notify]);
+ useEffect(()=>{if(!dialog){if(dialogTrigger.current?.isConnected)dialogTrigger.current.focus();dialogTrigger.current=null;return;}if(!dialogTrigger.current)dialogTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;const dialogs=document.querySelectorAll('[role="dialog"][aria-modal="true"]');const top=dialogs[dialogs.length-1];top?.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')?.focus({preventScroll:true});const onKey=(event:KeyboardEvent)=>{if(event.key!=="Escape"||saving)return;event.preventDefault();setDialog(false);};document.addEventListener("keydown",onKey,true);return()=>document.removeEventListener("keydown",onKey,true);},[dialog,saving]);
  const permitted=useMemo(()=>entities.filter(item => hasPermission(hrPermission(item.id, "read"))),[hasPermission]);
  const entity = permitted.find(item => item.id === selectedEntity)?.id ?? permitted[0]?.id ?? entities[0].id;
  const canRead = hasPermission(hrPermission(entity, "read"));
@@ -51,7 +55,7 @@ export function HrSetupWorkspace(){
  const scope=branches.find(b=>b.id===branchId)?.name||t("All branches");
  return <section className="hr-page hr-setup-page" data-entity={entity}>
  <div className="page-heading-row"><div><p className="eyebrow">{t("PEOPLE · CONFIGURATION")}</p><h1>{t("HR setup")}</h1><p className="page-subtitle">{t("Configure departments, job titles, leave policies and branch calendars.")}</p></div>{canCreate&&<button disabled={saving} className="purchase-primary-action" onClick={()=>openForm()}><Plus size={17}/>{t("Add")} {t(active.singular)}</button>}</div>
- {(error||notice)&&!dialog&&<div className={`sales-alert ${error?"error":"success"}`}>{error?<AlertCircle size={17}/>:<Check size={17}/>}<span role={error?"alert":"status"}>{t(error||notice)}</span>{error&&<button disabled={saving} onClick={()=>void load()}>{t("Retry")}</button>}<button disabled={saving} onClick={()=>{setError("");setNotice("");}} aria-label={t("Dismiss")}><X size={15}/></button></div>}
+ 
  <nav className="hr-setup-tabs hr-tabs" aria-label={t("HR configuration sections")}>{permitted.map(item=><button type="button" aria-label={t(item.label)} aria-pressed={entity===item.id} disabled={saving} className={entity===item.id?"selected":""} key={item.id} onClick={()=>{setPage(1);setDialog(false);setEntity(item.id);setSearch("");setEditingId(null);setError("");}}><span className="hr-setup-tab-icon"><item.icon size={20}/></span><span><strong>{t(item.label)}</strong><small>{t(item.hint)}</small></span></button>)}</nav>
  <section className="hr-card panel hr-setup-card"><header className="hr-setup-section-heading"><div><h2>{t(active.label)}</h2><p>{t(active.description)}</p></div><span className="hr-setup-count">{loading?t("Loading…"):`${items.length} ${t("on this page")}`}</span></header>
  <div className="hr-setup-toolbar"><label className="hr-setup-search"><Search size={18}/><input aria-label={t("Search {name}…",{name:t(active.label)})} disabled={saving} value={search} onChange={e=>{setPage(1);setSearch(e.target.value);}} placeholder={t("Search {name}…",{name:t(active.label)})}/>{search&&<button type="button" aria-label={t("Clear search")} onClick={()=>{setPage(1);setSearch("");}}><X size={15}/></button>}</label><span className="hr-setup-scope"><MapPin size={15}/>{scope}</span><button type="button" className="purchase-save-pending" disabled={loading||saving} onClick={()=>void load()}><RefreshCw size={15}/>{t("Refresh")}</button></div>
