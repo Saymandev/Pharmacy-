@@ -351,8 +351,10 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   await quickInput.press('ArrowDown');
   assert.equal(await quickNav.locator('.shop-command-results button[data-active]').count(),1);
   await quickInput.fill('Invent');
-  assert.equal(await quickNav.locator('.shop-command-results button').count(),1);
-  assert.equal(await quickNav.locator('.shop-command-results button').first().innerText().then(s=>s.includes('Inventory')),true);
+  const hasInventoryAccess=await workspace.getByRole('button',{name:'Go to Inventory',exact:true}).count()===1;
+  assert.equal(await quickNav.locator('.shop-command-results button').count(),hasInventoryAccess?1:0,'quick navigation must respect module permissions');
+  if(hasInventoryAccess)assert.equal(await quickNav.locator('.shop-command-results button').first().innerText().then(s=>s.includes('Inventory')),true);
+  else assert.equal(await quickNav.getByText('No matching pages',{exact:true}).count(),1);
   assert.equal(await quickInput.evaluate(el=>getComputedStyle(el).outlineStyle),'none','quick navigation input should not have a second focus outline');
   await quickNav.screenshot({path:path.resolve('../outputs/tenant-quick-navigation-desktop.png')});
   await page.setViewportSize({width:390,height:844});
