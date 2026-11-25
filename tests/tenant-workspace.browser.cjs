@@ -499,6 +499,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
     assert.equal(light.length,2);
     assert.equal(new Set(light).size,2);
     assert.ok(light.every(color=>color.startsWith('linear-gradient')));
+    await workspace.getByText('Loading section…',{exact:true}).waitFor({state:'hidden'});
     await page.screenshot({path:path.resolve('../outputs/tenant-pos-cards-desktop.png')});
     const originalTheme=await workspace.getAttribute('data-theme');
     const originalRootTheme=await page.locator('html').getAttribute('data-theme');
