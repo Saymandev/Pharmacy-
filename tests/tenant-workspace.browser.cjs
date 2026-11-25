@@ -760,7 +760,12 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
    await catalog.getByRole('button',{name:'Next',exact:true}).click();await catalog.getByRole('button',{name:/Next medicine/}).waitFor();
    await catalog.getByRole('button',{name:'Previous',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
-   await catalog.getByRole('button',{name:/Main medicine/}).click();await page.getByRole('dialog').getByText('a-BATCH',{exact:true}).waitFor();await page.getByRole('button',{name:'Close medicine details'}).click();
+   const medicineCard=catalog.getByRole('button',{name:'View medicine details Main medicine',exact:true});
+   assert.equal(await medicineCard.locator('.tenant-catalog-medicine-meta').count(),1);
+   await medicineCard.click();const medicineDetail=page.getByRole('dialog',{name:'Main medicine',exact:true});await medicineDetail.getByText('a-BATCH',{exact:true}).waitFor();
+   assert.equal(await medicineDetail.locator('.tenant-catalog-detail-facts').count(),1);
+   const medicineViewport=page.viewportSize();await page.setViewportSize({width:390,height:844});assert.ok(await medicineDetail.evaluate(node=>node.scrollWidth<=node.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-catalog-detail-mobile.png')});
+   await page.setViewportSize(medicineViewport);await page.getByRole('button',{name:'Close medicine details'}).click();
    denyCatalog=true;await catalog.getByRole('button',{name:/Main medicine/}).click();await catalog.getByRole('alert').getByText('Insufficient tenant permissions').waitFor();assert.equal(await catalog.locator('.tenant-medicine').count(),0);
    denyCatalog=false;await catalog.getByRole('button',{name:'Retry',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
    const filterTrigger=catalog.getByRole('button',{name:'Filters',exact:true});
@@ -777,6 +782,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    denyCatalog=false;foreignCatalog=true;await catalog.getByRole('button',{name:'Retry',exact:true}).click();await catalog.getByRole('alert').getByText('Medicines could not be loaded. Please try again.').waitFor();assert.equal(await catalog.locator('.tenant-medicine').count(),0);
    foreignCatalog=false;await catalog.getByRole('button',{name:'Retry',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
    await catalog.getByRole('tab',{name:'Inventory',exact:true}).click();await catalog.getByRole('cell',{name:'a-BATCH',exact:true}).waitFor();
+   await page.setViewportSize({width:390,height:844});assert.ok(await catalog.locator('.tenant-catalog-responsive-table').evaluate(node=>node.scrollWidth<=node.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-inventory-cards-mobile.png')});await page.setViewportSize(medicineViewport);
    await catalog.getByRole('button',{name:'Filters',exact:true}).click();const batchInput=page.getByRole('dialog',{name:'Medicine filters'}).getByLabel('Batch number',{exact:true});await batchInput.click();
    assert.deepEqual(await batchInput.evaluate(node=>{const style=getComputedStyle(node);return [style.outlineOffset,style.boxShadow];}),['-2px','none']);
    await batchInput.fill('a-BATCH');await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('cell',{name:'a-BATCH',exact:true}).waitFor();

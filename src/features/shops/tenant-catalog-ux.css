@@ -1,0 +1,108 @@
+/* Shop-only catalog polish. All color values use the active workspace tokens. */
+.tenant-workspace .tenant-medicine-grid{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),310px));gap:14px;align-items:stretch;
+}
+.tenant-workspace .tenant-medicine-grid .tenant-catalog-medicine-card{
+ display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:254px;padding:17px;
+ border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);
+ box-shadow:0 3px 16px color-mix(in srgb,var(--ink) 3%,transparent);text-align:left;
+ transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.tenant-workspace .tenant-catalog-medicine-card:hover{
+ transform:translateY(-2px);border-color:color-mix(in srgb,var(--brand) 55%,var(--line));
+ box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 9%,transparent);
+}
+.tenant-workspace .tenant-catalog-medicine-card:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.tenant-workspace .tenant-catalog-medicine-top{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:17px}
+.tenant-workspace .tenant-catalog-medicine-icon,.tenant-catalog-detail-icon{
+ display:grid;place-items:center;flex:0 0 auto;width:44px;height:44px;border-radius:13px;
+ background:var(--brand-wash);color:var(--brand-dark);
+}
+.tenant-workspace .tenant-catalog-medicine-status{
+ display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;
+ font-size:11px;font-weight:750;background:color-mix(in srgb,var(--success,var(--brand)) 12%,var(--surface));
+ color:var(--success,var(--brand-dark));
+}
+.tenant-workspace .tenant-catalog-medicine-status.is-inactive{background:var(--canvas);color:var(--ink-soft)}
+.tenant-workspace .tenant-catalog-medicine-name{font-size:16px;line-height:1.45;font-weight:760;overflow-wrap:anywhere}
+.tenant-workspace .tenant-catalog-medicine-generic{margin:4px 0 12px;font-size:13px;line-height:1.45;color:var(--ink-soft);overflow-wrap:anywhere}
+.tenant-workspace .tenant-catalog-medicine-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-top:auto;padding-block:11px;font-size:12px;color:var(--ink-soft)}
+.tenant-workspace .tenant-catalog-medicine-meta>span{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.tenant-workspace .tenant-catalog-medicine-meta svg{color:var(--brand-dark)}
+.tenant-workspace .tenant-catalog-medicine-footer{display:flex;justify-content:space-between;align-items:end;gap:12px;padding-top:13px;border-top:1px solid var(--line)}
+.tenant-workspace .tenant-catalog-medicine-footer>span:first-child{display:grid;gap:4px}
+.tenant-workspace .tenant-catalog-medicine-footer small{font-size:11px;color:var(--ink-soft)}
+.tenant-workspace .tenant-catalog-medicine-footer b{font-size:18px;line-height:1.3;color:var(--ink)}
+.tenant-workspace .tenant-catalog-medicine-arrow{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--brand-wash);color:var(--brand-dark)}
+.tenant-workspace .tenant-catalog-medicine-card:hover .tenant-catalog-medicine-arrow{border-color:var(--brand)}
+.tenant-workspace .tenant-catalog-responsive-table{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow-x:auto}
+.tenant-workspace .tenant-catalog-responsive-table table{min-width:690px}
+.tenant-workspace .tenant-catalog-responsive-table th{font-weight:730;white-space:nowrap}
+.tenant-workspace .tenant-catalog-responsive-table td{vertical-align:middle;line-height:1.5}
+.tenant-workspace .tenant-catalog-responsive-table td strong{font-weight:720;color:var(--ink)}
+.tenant-workspace .tenant-catalog-responsive-table .tenant-stock-actions button{min-height:36px;padding:7px 10px;font-size:12px}
+.tenant-workspace .tenant-catalog-quantity{display:inline-flex;padding:5px 9px;border-radius:8px;background:var(--brand-wash);color:var(--brand-dark);font-weight:700;white-space:nowrap}
+.tenant-workspace .tenant-catalog-quantity.is-empty{background:var(--canvas);color:var(--ink-soft)}
+
+.tenant-catalog-detail-dialog.workspace-branch-dialog{
+ width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+}
+.tenant-catalog-detail-dialog>.tenant-catalog-detail-head{
+ display:flex;align-items:center;gap:14px;margin:0;padding:20px 22px;
+ border-bottom:1px solid var(--line);background:var(--shop-subtle,var(--surface));
+}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-title{display:grid;gap:4px;flex:1;min-width:0}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-title small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--brand-dark)}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-title h2{margin:0;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-title>span{font-size:12px;color:var(--ink-soft);line-height:1.45}
+.tenant-catalog-detail-dialog>.tenant-catalog-detail-head>button{align-self:flex-start;flex:0 0 auto;padding:8px;min-width:38px;min-height:38px}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-price{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;
+ margin:18px 22px;padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--brand-wash);
+}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-price>span:first-child{color:var(--ink-soft);font-size:12px}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-price>strong{grid-row:1/3;grid-column:2;font-size:22px;color:var(--brand-dark);white-space:nowrap}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-price>span:last-child{color:var(--ink-soft);font-size:12px}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:0 22px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-facts dt{display:inline-flex;align-items:center;gap:6px;color:var(--ink-soft);font-size:13px}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-facts dd{margin:0;text-align:right;overflow-wrap:anywhere;font-size:13px;font-weight:650}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 22px 10px}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-section-title h3{margin:0;font-size:15px}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-section-title>span{font-size:12px;color:var(--ink-soft)}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-batches{display:grid;gap:8px;margin:0 22px 20px}
+.tenant-catalog-detail-dialog .tenant-medicine-batch{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.tenant-catalog-detail-dialog .tenant-medicine-batch>span:first-child{display:grid;gap:5px;flex:1;min-width:0}
+.tenant-catalog-detail-dialog .tenant-medicine-batch small{color:var(--ink-soft);font-size:12px}
+.tenant-catalog-detail-dialog .tenant-medicine-batch>span:last-child{flex:0 0 auto;font-weight:650;color:var(--ink)}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:16px 22px;border-top:1px solid var(--line)}
+.tenant-catalog-detail-dialog .tenant-catalog-detail-primary{background:var(--brand-wash);color:var(--brand-dark);border-color:var(--brand)}
+@media(max-width:560px){
+ .tenant-workspace .tenant-medicine-grid{grid-template-columns:minmax(0,1fr)}
+ .tenant-workspace .tenant-medicine-grid .tenant-catalog-medicine-card{min-height:228px}
+ .tenant-catalog-detail-dialog>.tenant-catalog-detail-head{padding:16px;gap:10px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-title h2{font-size:17px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-price{margin:14px;padding:13px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-price>strong{font-size:17px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-facts{margin:0 16px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-section-title{margin:18px 16px 10px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-batches{margin:0 16px 16px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-actions{padding:14px 16px}
+ .tenant-catalog-detail-dialog .tenant-catalog-detail-actions button{flex:1 1 140px}
+}
+@media(max-width:700px){
+ .tenant-workspace .tenant-catalog-responsive-table{border:0;background:transparent;overflow-x:hidden}
+ .tenant-workspace .tenant-catalog-responsive-table table,
+ .tenant-workspace .tenant-catalog-responsive-table tbody,
+ .tenant-workspace .tenant-catalog-responsive-table tr,
+ .tenant-workspace .tenant-catalog-responsive-table td{display:block;width:100%;min-width:0}
+ .tenant-workspace .tenant-catalog-responsive-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+ .tenant-workspace .tenant-catalog-responsive-table tbody{display:grid;gap:12px}
+ .tenant-workspace .tenant-catalog-responsive-table tr{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 3px 15px color-mix(in srgb,var(--ink) 3%,transparent)}
+ .tenant-workspace .tenant-catalog-responsive-table td{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;text-align:right;overflow-wrap:anywhere}
+ .tenant-workspace .tenant-catalog-responsive-table td::before{content:attr(data-label);flex:0 0 42%;max-width:42%;color:var(--ink-soft);font-size:12px;font-weight:620;text-align:left}
+ .tenant-workspace .tenant-catalog-responsive-table td:last-child{border-bottom:0;flex-wrap:wrap}
+ .tenant-workspace .tenant-catalog-responsive-table td:last-child .tenant-stock-actions{justify-content:flex-end;flex:1 1 100%}
+ .tenant-workspace .tenant-catalog-responsive-table td:last-child .tenant-stock-actions button{flex:1 1 100px}
+}
+@media(prefers-reduced-motion:reduce){.tenant-workspace .tenant-catalog-medicine-card{transition:none}.tenant-workspace .tenant-catalog-medicine-card:hover{transform:none}}
