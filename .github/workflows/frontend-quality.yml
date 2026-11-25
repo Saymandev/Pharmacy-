@@ -67,3 +67,11 @@ jobs:
         run: |
           node tests/appearance.browser.cjs
           node tests/receipts.browser.cjs
+      - name: Upload Shop UI smoke-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shop-ui-qa-screenshots
+          path: ../outputs/*.png
+          if-no-files-found: ignore
+          retention-days: 7
