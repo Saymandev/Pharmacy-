@@ -515,7 +515,16 @@ html[data-theme="dark"] .tenant-workspace {
   .tenant-workspace .tenant-pos-screen .pos-product-card .pos-product-copy strong {font-size: 14px}
   .tenant-workspace .tenant-pos-screen .pos-product-card .pos-product-bottom strong {font-size: 15px}
   .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell {flex-wrap: wrap}
-  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell button.pos-list-row {width: 100%;flex-basis: 100%}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell button.pos-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    width: 100%;
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-main {min-width: 0}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-right {justify-items: end}
   .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell .pos-list-actions {width: 100%;padding: 0 12px 8px;justify-content: flex-end}
   .tenant-workspace .tenant-pos-screen .pos-list-actions button {min-height: 40px}
 }
