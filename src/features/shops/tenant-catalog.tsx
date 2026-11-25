@@ -24,7 +24,7 @@ import {PurchaseManager} from './purchase-manager';
 
 type Tab='medicines'|'stocks'|'history';type Client=ReturnType<typeof createWorkspaceClient>;
 const formatMoney=(value:number|string)=>`BDT ${Number(value).toFixed(2)}`;
-export function TenantCatalog({context,branch,writesEnabled=false,initialTab}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled?:boolean;initialTab?:Tab}){
+export function TenantCatalog({context,branch,writesEnabled=false,initialTab,detailId=null,onDetailChange}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled?:boolean;initialTab?:Tab;detailId?:string|null;onDetailChange?:(id:string|null)=>void}){
  const {t,language}=useLanguage();const defaultTab=initialTab&&context.permissions.includes(initialTab==='medicines'?'medicine:read':'stock:read')?initialTab:context.permissions.includes('medicine:read')?'medicines':'stocks';
  const [tab,setTab]=useState<Tab>(defaultTab),[search,setSearch]=useState(''),[draft,setDraft]=useState<Record<string,string>>({});
  const [bulk,setBulk]=useState<'import'|'prices'|null>(null);
@@ -38,13 +38,13 @@ export function TenantCatalog({context,branch,writesEnabled=false,initialTab}:{c
  const [editor,setEditor]=useState<{id:string|null}|null>(null),[notice,setNotice]=useState('');
  const [stockEditor,setStockEditor]=useState<{stockId?:string;medicineId?:string;transfer?:boolean}|null>(null);
  const [history,setHistory]=useState<StockMovement[]>([]),[movement,setMovement]=useState<StockMovement|null>(null),[historyStockName,setHistoryStockName]=useState('');
- const client=useRef<Client|null>(null),revision=useRef(0),detailRevision=useRef(0),filterTrigger=useRef<HTMLButtonElement>(null),filterId=useId();
+ const client=useRef<Client|null>(null),revision=useRef(0),detailRevision=useRef(0),syncedDetailId=useRef<string|null>(null),filterTrigger=useRef<HTMLButtonElement>(null),filterId=useId();
  const [filtersOpen,setFiltersOpen]=useState(false);
  function closeFilters(){setFiltersOpen(false);filterTrigger.current?.focus({preventScroll:true});}
  const invalidate=useCallback(()=>{revision.current++;detailRevision.current++;},[]);
  useEffect(()=>{
   const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=transport;const current=++revision.current;let active=true;
-  queueMicrotask(()=>{if(!active)return;setLoading(true);setError('');setMedicines([]);setStocks([]);setHistory([]);setMovement(null);setMeta(null);setDetail(null);setDetailLoading(false);
+  queueMicrotask(()=>{if(!active)return;setLoading(true);setError('');setMedicines([]);setStocks([]);setHistory([]);setMeta(null);
    void transport[tab](branch.id,query.page,query.filters).then(value=>{
     if(current!==revision.current)return;
     if(tab==='medicines'){
@@ -60,12 +60,13 @@ export function TenantCatalog({context,branch,writesEnabled=false,initialTab}:{c
   });
   return()=>{active=false;invalidate();transport.dispose();client.current=null;};
  },[context,branch.id,tab,query,retry,t,invalidate]);
- function changeTab(next:Tab){if(next===tab)return;setTab(next);setDraft({});setSearch('');setHistoryStockName('');setQuery({page:1,filters:{}});closeFilters();}
+ useEffect(()=>{if(editor||stockEditor)return;if(detailId===syncedDetailId.current)return;syncedDetailId.current=detailId;if(!detailId){if(detail)setDetail(null);return;}if(detail?.id!==detailId&&!detailLoading&&client.current)void open(detailId).then(ok=>{if(!ok)onDetailChange?.(null);});},[detailId,detail,detailLoading,editor,stockEditor]);
+ function changeTab(next:Tab){if(next===tab)return;syncedDetailId.current=null;setDetail(null);setMovement(null);onDetailChange?.(null);setTab(next);setDraft({});setSearch('');setHistoryStockName('');setQuery({page:1,filters:{}});closeFilters();}
  function apply(event:FormEvent){event.preventDefault();const start=draft[tab==='history'?'startDate':'expiryStartDate'],end=draft[tab==='history'?'endDate':'expiryEndDate'];if(start&&end&&start>end){setError(t('Start date must be on or before end date'));return;}setQuery({page:1,filters:{...draft,search}});closeFilters();}
- async function open(id:string){
-  const transport=client.current;if(!transport)return;const current=++detailRevision.current;setDetail(null);setDetailLoading(true);setError('');
-  try{const row=await transport.medicine(id,branch.id);if(current!==detailRevision.current)return;if(!validCatalogMedicine(row,context.tenant.id,branch.id)||row.id!==id)throw new Error('Invalid medicine response');setDetail(row);}
-  catch(cause){if(current===detailRevision.current){setError(cause instanceof WorkspaceError?cause.message:t('Medicine details could not be loaded. Please try again.'));if(cause instanceof WorkspaceError&&(cause.status===401||cause.status===403)){setMedicines([]);setStocks([]);setMeta(null);}}}
+ async function open(id:string):Promise<boolean>{
+  const transport=client.current;if(!transport)return false;const current=++detailRevision.current;syncedDetailId.current=id;setDetail(null);setDetailLoading(true);setError('');
+  try{const row=await transport.medicine(id,branch.id);if(current!==detailRevision.current)return false;if(!validCatalogMedicine(row,context.tenant.id,branch.id)||row.id!==id)throw new Error('Invalid medicine response');setDetail(row);return true;}
+  catch(cause){if(current===detailRevision.current){setError(cause instanceof WorkspaceError?cause.message:t('Medicine details could not be loaded. Please try again.'));if(cause instanceof WorkspaceError&&(cause.status===401||cause.status===403)){setMedicines([]);setStocks([]);setMeta(null);}}return false;}
   finally{if(current===detailRevision.current)setDetailLoading(false);}
  }
  const fields=tab==='medicines'?[['barcode','Barcode'],['unit','Unit'],['dosageForm','Dosage form'],['strength','Strength']]:tab==='history'?[['batchNumber','Batch number']]:[['batchNumber','Batch number'],['rackNumber','Rack'],['unit','Unit']];
@@ -93,13 +94,13 @@ export function TenantCatalog({context,branch,writesEnabled=false,initialTab}:{c
   {error&&<div role="alert" className="shop-access-error"><p>{error}</p><button type="button" onClick={()=>setRetry(value=>value+1)}>{t('Retry')}</button></div>}
   <div role="tabpanel" id={`${filterId}-results`} aria-labelledby={`${filterId}-${tab}`} aria-busy={loading||detailLoading}>
    {loading?<DataSkeleton variant={tab==='medicines'?'cards':'table'} rows={4}>{t('Loading…')}</DataSkeleton>:<>
-    {tab==='medicines'?<div className="tenant-medicine-grid">{medicines.map(row=><button type="button" className="tenant-medicine" key={row.id} onClick={()=>void open(row.id)}><strong>{row.name}</strong><span>{row.genericName||row.unit}</span><small>{t(row.isActive?'Active':'Inactive')} · {row.stocks.reduce((sum,item)=>sum+item.quantity,0)} {row.unit}</small><b>{formatMoney(row.salePrice)}</b><small>{t('View medicine details')}</small></button>)}</div>:tab==='history'?<HistoryTable rows={history} language={language} t={t} onDetails={setMovement}/>:<InventoryTable rows={stocks} t={t} onHistory={row=>{setTab('history');setSearch('');setHistoryStockName(`${row.medicine.name} · ${row.batchNumber}`);setDraft({stockId:row.id});setQuery({page:1,filters:{stockId:row.id}});}} onAdjust={writesEnabled&&context.permissions.includes('stock:update')?row=>setStockEditor({stockId:row.id}):undefined} onTransfer={writesEnabled&&context.permissions.includes('stock:update')?row=>setStockEditor({stockId:row.id,transfer:true}):undefined}/>}
+    {tab==='medicines'?<div className="tenant-medicine-grid">{medicines.map(row=><button type="button" className="tenant-medicine" key={row.id} onClick={()=>{onDetailChange?.(row.id);void open(row.id);}}><strong>{row.name}</strong><span>{row.genericName||row.unit}</span><small>{t(row.isActive?'Active':'Inactive')} · {row.stocks.reduce((sum,item)=>sum+item.quantity,0)} {row.unit}</small><b>{formatMoney(row.salePrice)}</b><small>{t('View medicine details')}</small></button>)}</div>:tab==='history'?<HistoryTable rows={history} language={language} t={t} onDetails={setMovement}/>:<InventoryTable rows={stocks} t={t} onHistory={row=>{syncedDetailId.current=null;setDetail(null);setMovement(null);onDetailChange?.(null);setTab('history');setSearch('');setHistoryStockName(`${row.medicine.name} · ${row.batchNumber}`);setDraft({stockId:row.id});setQuery({page:1,filters:{stockId:row.id}});}} onAdjust={writesEnabled&&context.permissions.includes('stock:update')?row=>setStockEditor({stockId:row.id}):undefined} onTransfer={writesEnabled&&context.permissions.includes('stock:update')?row=>setStockEditor({stockId:row.id,transfer:true}):undefined}/>}
     {!error&&!(tab==='medicines'?medicines.length:tab==='history'?history.length:stocks.length)&&<p role="status" className="tenant-catalog-empty">{t('No matching records in this branch.')}</p>}
     {meta&&<nav className="tenant-catalog-pages" aria-label={t('Results pages')}><span>{meta.totalItems} {t('records')} · {t('Page')} {meta.page} / {Math.max(1,meta.totalPages)}</span><button type="button" disabled={!meta.hasPreviousPage} onClick={()=>setQuery(value=>({...value,page:value.page-1}))}>{t('Previous')}</button><button type="button" disabled={!meta.hasNextPage} onClick={()=>setQuery(value=>({...value,page:value.page+1}))}>{t('Next')}</button></nav>}
    </>}
   </div>
   {detailLoading&&<p role="status">{t('Loading medicine details…')}</p>}
-  {detail&&<MedicineDetails medicine={detail} onOpening={writesEnabled&&detail.isActive&&context.permissions.includes('stock:create')?()=>{setStockEditor({medicineId:detail.id});setDetail(null);}:undefined} onEdit={writesEnabled&&context.permissions.includes('medicine:update')?()=>{setDetail(null);setEditor({id:detail.id});}:undefined} onClose={()=>{detailRevision.current++;setDetail(null);}}/>}
+  {detail&&<MedicineDetails medicine={detail} onOpening={writesEnabled&&detail.isActive&&context.permissions.includes('stock:create')?()=>{setStockEditor({medicineId:detail.id});setDetail(null);}:undefined} onEdit={writesEnabled&&context.permissions.includes('medicine:update')?()=>{setDetail(null);setEditor({id:detail.id});}:undefined} onClose={()=>{detailRevision.current++;syncedDetailId.current=null;setDetail(null);onDetailChange?.(null);}}/>}
   {editor&&<MedicineEditor context={context} branchId={branch.id} id={editor.id} onClose={()=>setEditor(null)} onSaved={created=>{setEditor(null);setDetail(null);setNotice(created?'Medicine saved. Register opening stock separately to show it in this branch.':'Medicine changes saved.');setRetry(value=>value+1);}}/>}
   {stockEditor&&<StockEditor context={context} branch={branch} stockId={stockEditor.stockId} initialMedicineId={stockEditor.medicineId} transfer={stockEditor.transfer} onClose={()=>setStockEditor(null)} onSaved={()=>{setStockEditor(null);setDetail(null);setNotice(stockEditor.transfer?'Transfer confirmed.':'Stock save confirmed.');setRetry(value=>value+1);}}/>}
   {movement&&<HistoryDetail row={movement} context={context} branch={branch} onClose={()=>setMovement(null)}/>}

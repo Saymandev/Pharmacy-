@@ -8,11 +8,13 @@ import { PosCalculator } from "./pos-calculator";
 import { CatalogList } from "./catalog-list";
 import { FilterPopover } from "@/components/ui/filter-popover";
 import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calculator, LayoutGrid, List, Pause, Maximize2, Minimize2, Activity, Barcode, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, Filter, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Trash2, UserRound, X } from "lucide-react";
 import { api, ApiClientError } from "@/lib/api/client";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useLanguage } from "@/lib/i18n/language-provider";
+import { useToast } from "@/components/providers/toast-provider";
 import { useActiveBranch } from "@/components/providers/active-branch-provider";
 
 import { sellableStocks, chooseAvailableStock } from "./stock-selection";
@@ -64,6 +66,7 @@ export function PosWorkspace() {
   const { hasPermission, user } = useAuth();
   const { activeBranchId: branchId, activeBranch } = useActiveBranch();
   const { language, t } = useLanguage();
+  const { notify } = useToast();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   function money(value: number) { return new Intl.NumberFormat(locale, { style: "currency", currency: "BDT", maximumFractionDigits: 2 }).format(value || 0); }
   function medicineName(medicine: Medicine) { return language === "bn" ? medicine.nameBangla || medicine.name : medicine.name; }
@@ -152,7 +155,17 @@ export function PosWorkspace() {
   const [discountMode, setDiscountMode] = useState<"percent" | "fixed">("percent");
   const [paymentLines, setPaymentLines] = useState<PaymentLine[]>([{ id: "payment-1", amount: "", accountId: "", paymentMethod: "cash" }]);
   const [taxRate, setTaxRate] = useState(0);
-  const [notice, setNotice] = useState("");
+  const legacyStorageKey=`pharmacy.pos.legacy-cart:${user?.id ?? "anonymous"}:${branchId}`;
+  function validStoredCartLine(value:unknown):value is CartLine{
+   if(!value||typeof value!=="object")return false;const line=value as CartLine;
+   return typeof line.medicine?.id==="string"&&Array.isArray(line.medicine.stocks)
+    &&line.medicine.stocks.some(stock=>stock.id===line.stock?.id)
+    &&sellableStocks([line.stock],branchId).length>0
+    &&Number.isInteger(line.quantity)&&line.quantity>=1&&line.quantity<=line.stock.quantity
+    &&Number.isFinite(line.price)&&line.price>=0
+    &&Number.isFinite(line.discountPercent)&&line.discountPercent>=0&&line.discountPercent<=100;
+  }
+  function clearLegacyStorage(){try{sessionStorage.removeItem(legacyStorageKey);}catch{}}
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -176,6 +189,32 @@ export function PosWorkspace() {
   const [selectedHistory, setSelectedHistory] = useState<Row | null>(null);
 
   useEffect(()=>{currentBranch.current=branchId;historyRequest.current++;sessionRequestId.current++;const timer=window.setTimeout(()=>{setHistoryOpen(false);setSelectedHistory(null);setClosing(false);setOpening(false);setSession(null);setCheckoutOpen(false);setScannerOpen(false);setScanPending(0);},0);return ()=>window.clearTimeout(timer);},[branchId]);
+  useEffect(()=>{ // RESTORE — runs on mount/branch change; only when the in-memory cart is empty.
+   if(!branchId||cart.length>0)return;let dropped=0;
+   try{const raw=sessionStorage.getItem(legacyStorageKey);if(!raw)return;const stored=JSON.parse(raw) as Record<string,unknown>;
+    if(!Array.isArray(stored.lines)||!Array.isArray(stored.heldCarts))return;
+    const seen=new Set<string>();
+    const lines=(stored.lines as unknown[]).filter((v):v is CartLine=>{if(!validStoredCartLine(v)||seen.has((v as CartLine).stock.id)){dropped++;return false;}seen.add((v as CartLine).stock.id);return true;});
+    const held=(stored.heldCarts as unknown[]).filter((h):h is {id:string;branchId:string;cart:CartLine[];customer:Customer|null;discount:number;discountMode:"percent"|"fixed";payments:PaymentLine[];createdAt:string}=>!!h&&typeof h==="object"&&typeof (h as {id:string}).id==="string"&&Array.isArray((h as {cart:unknown[]}).cart)&&(h as {cart:unknown[]}).cart.every(validStoredCartLine));
+    const customerOk=stored.customer===null||(!!stored.customer&&typeof stored.customer==="object"&&typeof (stored.customer as Customer).id==="string"&&typeof (stored.customer as Customer).name==="string"&&typeof (stored.customer as Customer).phone==="string");
+    if(lines.length||held.length){
+     setCart(lines);
+     setHeldCarts(current=>[...current,...held.filter(h=>!current.some(entry=>entry.id===h.id))]);
+     if(customerOk&&stored.customer)setCustomer(stored.customer as Customer);
+     if(typeof stored.discount==="number"&&stored.discount>=0)setSaleDiscount(stored.discount);
+     if(stored.discountMode==="percent"||stored.discountMode==="fixed")setDiscountMode(stored.discountMode);
+     if(Array.isArray(stored.payments)&&stored.payments.every(p=>!!p&&typeof p==="object"&&typeof (p as PaymentLine).id==="string"&&typeof (p as PaymentLine).amount==="string"&&typeof (p as PaymentLine).accountId==="string"&&methods.includes((p as PaymentLine).paymentMethod)))setPaymentLines(stored.payments as PaymentLine[]);
+     if(dropped)notify('Some saved items are no longer available and were removed.','warning');
+    }
+   }catch{clearLegacyStorage();}
+   // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[branchId,legacyStorageKey]);
+  useEffect(()=>{ // PERSIST — never file another branch's cart under this branch's key.
+   if(!branchId)return;
+   if(cart.length&&cart[0].stock.branchId!==branchId)return;
+   try{sessionStorage.setItem(legacyStorageKey,JSON.stringify({version:1,savedAt:new Date().toISOString(),lines:cart,heldCarts,customer,discount:saleDiscount,discountMode,payments:paymentLines}));}catch{}
+  },[branchId,legacyStorageKey,cart,heldCarts,customer,saleDiscount,discountMode,paymentLines]);
+  useEffect(()=>{if(!saving)return;function handler(event:BeforeUnloadEvent){event.preventDefault();event.returnValue='';}window.addEventListener('beforeunload',handler);return()=>window.removeEventListener('beforeunload',handler);},[saving]);
 
   const selectionKey=JSON.stringify([branchId,query.trim(),categoryId,genericId,manufacturerId,groupId,unitId,formulation.trim(),strength.trim(),inStockOnly]);
   const selectionKeyRef=useRef(selectionKey);
@@ -207,14 +246,13 @@ export function PosWorkspace() {
       setProductPage(page);
       setTotalProducts(summary.total);
       setHasMoreProducts(summary.hasNextPage);
-      setError("");
     } catch (cause) {
       if (requestId === productRequestId.current) {
         productsLoaded.current = true;
-        setError(getError(cause));
+        notify(getError(cause),'error');
       }
     } finally { if (requestId === productRequestId.current) { setLoading(false); setCatalogRefreshing(false); } }
-  }, [branchId, categoryId, genericId, manufacturerId, groupId, unitId, formulation, strength, inStockOnly, query,selectionKey]);
+  }, [branchId, categoryId, genericId, manufacturerId, groupId, unitId, formulation, strength, inStockOnly, query,selectionKey,notify]);
 
   const loadSession = useCallback(async (id: string) => {
     if (!id) return;
@@ -335,11 +373,11 @@ export function PosWorkspace() {
 
   function addMedicine(medicine: Medicine, editQuantity = false) {
     if(!canCreateSales||saving||submissionLock.current)return false;
-    if (cart.some((line) => line.stock.branchId !== branchId)) { setError(t("Hold the previous branch cart before adding items in this branch.")); return false; }
+    if (cart.some((line) => line.stock.branchId !== branchId)) { notify(t("Hold the previous branch cart before adding items in this branch."),"warning"); return false; }
     const available = sellableStocks(medicine.stocks ?? [], branchId);
-    if (!available.length) { setNotice(`${medicineName(medicine)} ${t(" has no sellable stock in this branch.")}`); return false; }
+    if (!available.length) { notify(`${medicineName(medicine)} ${t(" has no sellable stock in this branch.")}`,"warning"); return false; }
     const chosen = chooseAvailableStock(available, cart);
-    if (!chosen) { setNotice(t("All available stock for this medicine is already in the cart.")); return false; }
+    if (!chosen) { notify(t("All available stock for this medicine is already in the cart."),"warning"); return false; }
     setCart((current) => {
       if(current.some(line=>line.stock.branchId!==branchId))return current;
       const chosen=chooseAvailableStock(available,current);if(!chosen)return current;
@@ -349,7 +387,7 @@ export function PosWorkspace() {
     });
     setQuickStockId(chosen.id);
     if (editQuantity) requestQuantityFocus(value => value + 1);
-    setNotice(available.length > 1 ? `${medicineName(medicine)}: ${t("Earliest-expiry batch selected. Change it in the cart if needed.")}` : "");
+    if(available.length>1)notify(`${medicineName(medicine)}: ${t("Earliest-expiry batch selected. Change it in the cart if needed.")}`,"warning");
     return true;
   }
   async function commitSearch(){
@@ -360,7 +398,7 @@ export function PosWorkspace() {
       const match=exactBarcodeMatch(visibleMedicines,value)??visibleMedicines[Math.min(keyboardProduct,visibleMedicines.length-1)];
       if(match&&addMedicine(match, true)){setQuery("");querySnapshot.current="";setKeyboardProduct(0);}return;
     }
-    searchCommitLock.current=true;setSearchCommitting(true);setError("");
+    searchCommitLock.current=true;setSearchCommitting(true);
     try{
       const params=new URLSearchParams({branchId:capturedBranch,isActive:"true",page:"1",limit:"60"});
       if(/^\d+$/.test(value))params.set("barcode",value);else params.set("search",value);
@@ -369,15 +407,15 @@ export function PosWorkspace() {
       if(currentBranch.current!==capturedBranch||selectionKeyRef.current!==capturedKey||querySnapshot.current.trim()!==value)return;
       if(unitId)found=found.filter(m=>m.medicineUnit?.id===unitId||units.find(u=>u.id===unitId)?.name===m.medicineUnit?.name||units.find(u=>u.id===unitId)?.name===m.unit);
       const match=exactBarcodeMatch(found,value)??(!/^\d+$/.test(value)?found[Math.min(keyboardProduct,found.length-1)]:undefined);
-      if(!match){setNotice(t("No matching medicine. Check the search or use Barcode mode."));return;}
+      if(!match){notify(t("No matching medicine. Check the search or use Barcode mode."),"warning");return;}
       if(addMedicine(match, true)){setQuery("");querySnapshot.current="";setKeyboardProduct(0);}
-    }catch(cause){if(currentBranch.current===capturedBranch&&querySnapshot.current.trim()===value)setError(getError(cause));}finally{searchCommitLock.current=false;setSearchCommitting(false);}
+    }catch(cause){if(currentBranch.current===capturedBranch&&querySnapshot.current.trim()===value)notify(getError(cause),'error');}finally{searchCommitLock.current=false;setSearchCommitting(false);}
   }
   const focusSearch = useCallback(() => {
     setCartOpen(false);
     window.requestAnimationFrame(() => { searchInput.current?.focus(); searchInput.current?.select(); });
   }, []);
-  const openCheckout=useCallback(()=>{if(scanPending||searchCommitting){setNotice(t("Wait for pending scans or search before checkout."));return;}setError("");setCalculatorOpen(false);setCheckoutOpen(true);setCartOpen(false);},[scanPending,searchCommitting,t]);
+  const openCheckout=useCallback(()=>{if(scanPending||searchCommitting){notify(t("Wait for pending scans or search before checkout."),"warning");return;}setError("");setCalculatorOpen(false);setCheckoutOpen(true);setCartOpen(false);},[scanPending,searchCommitting,t,notify]);
   function updatePaymentLine(id: string, patch: Partial<PaymentLine>) {
     setPaymentLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line));
   }
@@ -407,7 +445,7 @@ export function PosWorkspace() {
       if(active?.id){setSession(active);setError(t("A register is already open. Close this dialog and use the active session."));return;}
       const created=await api.post<Row>("/pharmacy/cash-register/open",{branchId:capturedBranch,openingBalance:amount,...(openingNote.trim()?{openingNote:openingNote.trim()}:{})});
       if(currentBranch.current!==capturedBranch)return;
-      setSession(created);setOpening(false);setOpeningNote("");setNotice(t("Register opened. You can now complete sales."));await loadSession(capturedBranch);
+      setSession(created);setOpening(false);setOpeningNote("");notify(t("Register opened. You can now complete sales."),"success");await loadSession(capturedBranch);
     }catch(cause){if(currentBranch.current===capturedBranch)setError(getError(cause));}finally{submissionLock.current=false;setSaving(false);}
   }
   async function closeRegister() {
@@ -426,7 +464,7 @@ export function PosWorkspace() {
       const result=await api.post<Row>(`/pharmacy/cash-register/${encodeURIComponent(sessionId)}/close`,{actualBalance:registerAmount(actualBalance),...(closingNote.trim()?{closingNote:closingNote.trim()}:{})});
       if(currentBranch.current!==capturedBranch)return;
       setClosing(false);setActualBalance("");setClosingNote("");setSession(null);
-      setNotice(`${t("Register closed. Recorded difference")}: ${registerExpected(result.difference)===null?t("Unavailable"):money(Number(result.difference))}.`);
+      notify(`${t("Register closed. Recorded difference")}: ${registerExpected(result.difference)===null?t("Unavailable"):money(Number(result.difference))}.`,"success");
       await loadSession(capturedBranch);
     }catch(cause){if(currentBranch.current===capturedBranch)setError(getError(cause));}finally{submissionLock.current=false;setSaving(false);}
   }
@@ -471,7 +509,7 @@ export function PosWorkspace() {
         setCustomer(selected);
         setCustomerQuery("");
         setCustomerOpen(false);
-        setNotice(t("Customer created and selected for checkout."));
+        notify(t("Customer created and selected for checkout."),"success");
       } else {
         setError(t("Customer was created. Search for the phone number to select the new customer."));
       }
@@ -498,25 +536,25 @@ export function PosWorkspace() {
       if (selected && paymentLines.length === 1) updatePaymentLine(paymentLines[0].id, { accountId: selected.id });
       setAccountQuickOpen(false);
       setAccountQuickForm({ name: "", type: "cash" });
-      setNotice(t("Payment account created. Select it for the relevant payment."));
+      notify(t("Payment account created. Select it for the relevant payment."),"success");
     } catch (cause) { setError(getError(cause)); }
     finally { setAccountQuickSaving(false); }
   }
 
   async function submitSale(status: "pending" | "completed") {
     if (submissionLock.current) return;
-    if (!canCreateSales) { setError(t("Your role cannot create sales.")); return; }
-    setError(""); setNotice("");
-    if (!branchId || cart.length === 0) { setError(t("Select a branch and add at least one medicine.")); return; }
+    if (!canCreateSales) { notify(t("Your role cannot create sales."),"error"); return; }
+    setError("");
+    if (!branchId || cart.length === 0) { notify(t("Select a branch and add at least one medicine."),"error"); return; }
     if (status === "completed" && (!session || (session.branchId && session.branchId !== branchId))) { setRegisterBranch(branchId);setOpening(true); setError(t("Open the cash register before completing a sale.")); return; }
-    if (paymentAllocation.error) { setError(t(paymentAllocation.error)); return; }
-    if (paymentLines.some((line) => !line.accountId && (numeric(line.amount) > 0 || (paymentLines.length === 1 && line.amount === "" && paid > 0)))) { setError(t("Choose an account for each payment method with an amount.")); return; }
-    if (new Set(cart.map((line) => line.stock.id)).size !== cart.length || cart.some((line) => !sellableStocks([line.stock], branchId).length)) { setError(t("A selected batch is expired, unavailable or duplicated. Review the cart before checkout.")); return; }
-    if (cart.some((line) => !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > line.stock.quantity)) { setError(t("Each quantity must be a whole number within the selected batch stock.")); return; }
+    if (paymentAllocation.error) { notify(t(paymentAllocation.error),"error"); return; }
+    if (paymentLines.some((line) => !line.accountId && (numeric(line.amount) > 0 || (paymentLines.length === 1 && line.amount === "" && paid > 0)))) { notify(t("Choose an account for each payment method with an amount."),"error"); return; }
+    if (new Set(cart.map((line) => line.stock.id)).size !== cart.length || cart.some((line) => !sellableStocks([line.stock], branchId).length)) { notify(t("A selected batch is expired, unavailable or duplicated. Review the cart before checkout."),"error"); return; }
+    if (cart.some((line) => !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > line.stock.quantity)) { notify(t("Each quantity must be a whole number within the selected batch stock."),"error"); return; }
     submissionLock.current = true;
     setSaving(true);
     const saleCustomer = customer ?? await resolveOpdCustomer();
-    if (currentBranch.current !== branchId) { submissionLock.current = false; setSaving(false); setError(t("The branch changed. Review the cart before checkout.")); return; }
+    if (currentBranch.current !== branchId) { submissionLock.current = false; setSaving(false); notify(t("The branch changed. Review the cart before checkout."),"error"); return; }
     const saleDiscountPercent = saleEligible > 0 ? actualSaleDiscount / saleEligible * 100 : 0;
     const paymentPayload = paymentAllocation.payments;
     const payload = {
@@ -570,10 +608,10 @@ export function PosWorkspace() {
         change,
         payments: paymentPayload.map((payment) => ({ method: payment.paymentMethod, account: accounts.find((account) => account.id === payment.accountId)?.name ?? "Account", amount: payment.amount })),
       });
-      setCart([]); setCustomer(null); setCustomerQuery(""); setSaleDiscount(0); setPaymentLines([{ id: nextPaymentId(), amount: "", accountId: accounts.find((item) => item.type === "cash")?.id ?? accounts[0]?.id ?? "", paymentMethod: "cash" }]); setCartOpen(false); setCheckoutOpen(false);
+      setCart([]); setCustomer(null); setCustomerQuery(""); setSaleDiscount(0); setPaymentLines([{ id: nextPaymentId(), amount: "", accountId: accounts.find((item) => item.type === "cash")?.id ?? accounts[0]?.id ?? "", paymentMethod: "cash" }]); setCartOpen(false); setCheckoutOpen(false); clearLegacyStorage();
       await loadProducts(); await loadSession(branchId);
-      setNotice(invoice ? `${t(status === "completed" ? "Sale completed" : "Sale saved as pending")} · ${t("Invoice")} ${invoice}.` : t("Sale was accepted. Verify its invoice in sales history before taking another payment."));
-    } catch (cause) { setError(getError(cause)); }
+      notify(invoice ? `${t(status === "completed" ? "Sale completed" : "Sale saved as pending")} · ${t("Invoice")} ${invoice}.` : t("Sale was accepted. Verify its invoice in sales history before taking another payment."),"success");
+    } catch (cause) { notify(getError(cause),'error'); }
     finally { submissionLock.current = false; setSaving(false); }
   }
 
@@ -584,7 +622,7 @@ export function PosWorkspace() {
     setCart([]); setCustomer(null); setCustomerQuery(""); setSaleDiscount(0);
     setPaymentLines([{ id: nextPaymentId(), amount: "", accountId: accounts.find((item) => item.type === "cash")?.id ?? accounts[0]?.id ?? "", paymentMethod: "cash" }]);
     setCheckoutOpen(false); setCartOpen(false);
-    setNotice(t("Cart held in this tab. Resume it before leaving or refreshing this page."));
+    notify(t("Cart held in this tab. Resume it before discarding it."),"success");
     searchInput.current?.focus();
   }
   function resumeCart(id: string) {
@@ -594,7 +632,7 @@ export function PosWorkspace() {
     setCart(held.cart); setCustomer(held.customer); setSaleDiscount(held.discount);
     setDiscountMode(held.discountMode); setPaymentLines(held.payments);
     setHeldCarts((current) => current.filter((entry) => entry.id !== id)); setHeldOpen(false); setCartOpen(true);
-    setNotice(t("Cart resumed. Review stock and payment before completing the sale."));
+    notify(t("Cart resumed. Review stock and payment before completing the sale."),"success");
   }
   useEffect(() => {
     function shortcuts(event: KeyboardEvent) {
@@ -664,11 +702,10 @@ export function PosWorkspace() {
       <button type="button" className="pos-add-tender" onClick={addPaymentLine} disabled={saving || paymentLines.length >= 8}><Plus size={14}/> {t("Add payment method")}</button>
       <div className="pos-due-row"><span>{t("Remaining due")}</span><strong>{money(due)}</strong></div></aside>
     </div>
-    {canCreateSales&&<div className="pos-checkout-actions"><div className="pos-checkout-footer-summary"><span>{t("Total due")}</span><strong>{money(total)}</strong><small>{t("Paid")}: {money(paid)} · {t("Remaining due")}: {money(due)}</small></div><div className="pos-checkout-footer-buttons"><button className="pos-pending-button" type="button" disabled={saving || cart.length === 0} onClick={() => void submitSale("pending")}>{t("Save as pending")}</button><button className="pos-complete-button" type="button" disabled={saving || cart.length === 0} onClick={() => void submitSale("completed")}><Check size={17} />{saving ? t("Saving sale…") : t("Complete sale")}</button></div><small className="pos-checkout-note">{t("Stock is deducted only after a completed sale.")}</small></div>}
+    {canCreateSales&&<div className="pos-checkout-actions"><div className="pos-checkout-footer-summary"><span>{t("Total due")}</span><strong>{money(total)}</strong><small>{t("Paid")}: {money(paid)} · {t("Remaining due")}: {money(due)}</small></div><div className="pos-checkout-footer-buttons"><button className="pos-pending-button" type="button" disabled={saving || cart.length === 0} onClick={() => void submitSale("pending")}>{t("Save as pending")}</button><Button variant="primary" className="pos-complete-button" disabled={saving || cart.length === 0} onClick={() => void submitSale("completed")}><Check size={17} />{saving ? t("Saving sale…") : t("Complete sale")}</Button></div><small className="pos-checkout-note">{t("Stock is deducted only after a completed sale.")}</small></div>}
   </>;
 
   return <section className={`pos-page${expanded ? " pos-focus-mode" : ""}`}>
-    {(error || notice) && <div className={`pos-alert ${error ? "pos-alert-error" : "pos-alert-success"}`} role={error ? "alert" : "status"}>{error ? <CircleAlert size={17} /> : <Check size={17} />}<span>{t(error || notice)}</span><button onClick={() => { setError(""); setNotice(""); }} aria-label={t("Dismiss message")}><X size={15}/></button></div>}
     <div className="pos-draft-toolbar pos-compact-top" aria-label={t("Cart tools")}>
       <h2>{t("Medicine catalog")}</h2><span className="pos-header-branch" title={activeBranch?.name}>{activeBranch?.name ?? t("Select a branch")}</span>
       <div className="pos-header-actions"><DueCollectionTrigger className="pos-pending-button"/><details className="pos-utility-menu"><summary><span>{session ? t("Register open") : t("Register closed")}</span><ChevronDown size={14}/></summary><div className="pos-utility-popover"><p>{activeBranch?.name ?? t("No branch selected")}{session && <small>{t("Session")} {String(session.sessionNumber ?? session.id ?? "active").slice(0, 12)}</small>}</p>{canCreateSales&&(session ? <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setError(""); setRegisterBranch(branchId);setActualBalance("");setClosingNote(""); setClosing(true); }}>{t("Close register")}</button> : <button type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setRegisterBranch(branchId);setOpening(true); }}>{t("Open register")}</button>)}{canReadSales&&<button type="button" disabled={!branchId} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setHistoryOpen(true); setSelectedHistory(null); setHistoryPage(1); setHistoryStatus(""); void loadRegisterHistory(1, ""); }}><Clock3 size={14}/>{t("Register history")}</button>}</div></details><button type="button" className="pos-pending-button" aria-label={t(expanded ? "Exit full screen" : "Full screen")} title={t(expanded ? "Exit full screen" : "Full screen")} aria-pressed={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}<span>{t(expanded ? "Exit full screen" : "Full screen")}</span></button>
@@ -677,7 +714,7 @@ export function PosWorkspace() {
       </div>
     </div>
     {heldOpen && <div className="pos-dialog-backdrop" role="presentation" onClick={() => setHeldOpen(false)}><section className="pos-register-dialog" role="dialog" aria-modal="true" aria-labelledby="held-carts-title" onClick={(event) => event.stopPropagation()}>
-      <h2 id="held-carts-title">{t("Held carts")}</h2><p>{t("Held carts stay in this tab until you leave or refresh. They do not reserve stock.")}</p>
+      <h2 id="held-carts-title">{t("Held carts")}</h2><p>{t("Held carts stay in this tab until you discard them. They do not reserve stock.")}</p>
       {cart.length > 0 && <p role="status">{t("Hold or finish the current cart before resuming another.")}</p>}
       {heldCarts.filter((entry) => entry.branchId === branchId).map((entry) => <div className="pos-held-cart" key={entry.id}><span><strong>{entry.customer?.name ?? t("Walk-in customer")}</strong><small>{entry.cart.reduce((sum, line) => sum + line.quantity, 0)} {t("units")} · {new Date(entry.createdAt).toLocaleTimeString(locale)}</small></span><button type="button" disabled={cart.length > 0 || saving} className="pos-pending-button" onClick={() => resumeCart(entry.id)}>{t("Resume cart")}</button></div>)}
       {!heldCarts.some((entry) => entry.branchId === branchId) && <p>{t("No held carts in this branch.")}</p>}

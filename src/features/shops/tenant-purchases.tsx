@@ -9,7 +9,7 @@ import {PurchaseEditor} from './purchase-editor';
 import {PurchaseManager} from './purchase-manager';
 import {SupplierManager} from './supplier-manager';
 
-export function TenantPurchases({context,branch,writesEnabled,onOpenChange}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void}){
+export function TenantPurchases({context,branch,writesEnabled,onOpenChange,detailId=null,onDetailChange}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void;detailId?:string|null;onDetailChange?:(id:string|null)=>void}){
  const {t}=useLanguage(),[dialog,setDialog]=useState<'new'|'list'|'suppliers'|null>(null),[notice,setNotice]=useState('');
  function open(next:'new'|'list'|'suppliers'){setNotice('');setDialog(next);onOpenChange(true);}
  function close(){setDialog(null);onOpenChange(false);}
@@ -20,7 +20,7 @@ export function TenantPurchases({context,branch,writesEnabled,onOpenChange}:{con
   {context.permissions.includes('supplier:read')&&<button onClick={()=>open('suppliers')}><Truck size={23}/><strong>{t('Shop suppliers')}</strong><span>{t('Manage supplier profiles and purchase references.')}</span></button>}
  </div>{notice&&<p role="status" className="tenant-save-notice">{t(notice)}</p>}
   {dialog==='new'&&<PurchaseEditor context={context} branch={branch} onClose={close} onSaved={reference=>{close();setNotice(`Purchase saved: ${reference}`);}}/>}
-  {dialog==='list'&&<PurchaseManager context={context} branch={branch} writesEnabled={writesEnabled} onClose={close}/>}
+  {dialog==='list'&&<PurchaseManager context={context} branch={branch} writesEnabled={writesEnabled} detailId={detailId} onDetailChange={onDetailChange} onClose={()=>{onDetailChange?.(null);close();}}/>}
   {dialog==='suppliers'&&<SupplierManager context={context} writesEnabled={writesEnabled} onClose={close}/>}
  </section>;
 }

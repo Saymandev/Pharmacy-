@@ -6,6 +6,7 @@ import {FilterPopover} from '@/components/ui/filter-popover';
 import {Select} from '@/components/ui/select';
 import {DataSkeleton} from '@/components/ui/skeleton';
 import {useLanguage} from '@/lib/i18n/language-provider';
+import {useToast} from '@/components/providers/toast-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {barcodeError,barcodeValue,exactBarcodeMatch} from '@/features/pos/barcode-policy';
 import {PosCalculator} from '@/features/pos/pos-calculator';
@@ -13,9 +14,9 @@ import {AlertTriangle,Barcode,Calculator,Filter,LayoutGrid,List,Package,Pause,Pl
 import {type ShopContext} from './shop-contract';
 import {type WorkspaceBranch} from './workspace-contract';
 import {createWorkspaceClient,WorkspaceError} from './workspace-client';
-import {validCatalogPage,validCatalogMedicine,type CatalogMedicine,type CatalogMeta} from './catalog-contract';
+import {validCatalogPage,validCatalogMedicine,validCatalogStock,type CatalogMedicine,type CatalogMeta} from './catalog-contract';
 import {validPaymentAccount,paymentAccountType,supplierPaymentMethods,type PaymentAccount} from './purchase-payment-policy';
-import {validRegister} from './register-policy';
+import {validRegister,validRegisterBody} from './register-policy';
 import {buildPosBody,posTotals,posFunding,validPosCustomer,saleableStock,validPosResult,type PosCustomer,type PosLine,type PosBody,type PosReceipt} from './tenant-pos-policy';
 import {CustomerProfileForm} from './customer-workspace';
 import {PosCustomerPicker} from './pos-customer-picker';
@@ -25,14 +26,15 @@ import {receiptSnapshot} from './receipt-snapshot';
 import {ReceiptLogo} from './receipt-logo';
 const money=(v:number|string)=>`BDT ${Number(v).toFixed(2)}`;
 type Client=ReturnType<typeof createWorkspaceClient>;
-export function TenantPos({context,branch,writesEnabled,onOpenChange,onLeave,onResume}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void;onLeave?:()=>void;onResume?:()=>void}){
+export function TenantPos({context,branch,writesEnabled,onOpenChange,onLeave,onResume,onCartCounts}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void;onLeave?:()=>void;onResume?:()=>void;onCartCounts?:(items:number,held:number)=>void}){
  const {t}=useLanguage(),[open,setOpen]=useState(false),[working,setWorking]=useState(false);
  useEffect(()=>{onOpenChange(open||working);return()=>onOpenChange(false);},[open,working,onOpenChange]);
  if(!writesEnabled||!context.permissions.includes('sale:create')||!context.permissions.includes('medicine:read'))return null;
- return <><div className="tenant-inline-toolbar tenant-pos-tools"><p>{t('Search medicines, add items and manage the current sale from the familiar cashier layout.')}</p><button type="button" aria-label={t('Open tenant POS')} disabled={working} title={t(working?'Finish the current cart before opening full screen.':'Open full-screen cashier')} onClick={()=>{onOpenChange(true);setOpen(true);}}>{t('Full screen POS')}</button>{onResume&&<button type="button" disabled={working||open} onClick={onResume}>{t('Resume pending sale')}</button>}</div><PosScreen key={open?'fullscreen':'workspace'} context={context} branch={branch} embedded={!open} onCartActivity={setWorking} onClose={()=>{if(open){setOpen(false);onOpenChange(false);}else onLeave?.();}}/></>;
+ return <><div className="tenant-inline-toolbar tenant-pos-tools"><p>{t('Search medicines, add items and manage the current sale from the familiar cashier layout.')}</p><button type="button" aria-label={t('Open tenant POS')} disabled={working} title={t(working?'Finish the current cart before opening full screen.':'Open full-screen cashier')} onClick={()=>{onOpenChange(true);setOpen(true);}}>{t('Full screen POS')}</button>{onResume&&<button type="button" disabled={working||open} onClick={onResume}>{t('Resume pending sale')}</button>}</div><PosScreen key={open?'fullscreen':'workspace'} context={context} branch={branch} embedded={!open} onCartActivity={setWorking} onCartCounts={onCartCounts} onClose={()=>{if(open){setOpen(false);onOpenChange(false);}else onLeave?.();}}/></>;
 }
-function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{context:ShopContext;branch:WorkspaceBranch;onClose:()=>void;embedded?:boolean;onCartActivity?:(active:boolean)=>void}){
+function PosScreen({context,branch,onClose,embedded=false,onCartActivity,onCartCounts}:{context:ShopContext;branch:WorkspaceBranch;onClose:()=>void;embedded?:boolean;onCartActivity?:(active:boolean)=>void;onCartCounts?:(items:number,held:number)=>void}){
  const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null),searchInput=useRef<HTMLInputElement>(null),quantityInput=useRef<HTMLInputElement>(null),client=useRef<Client|null>(null),alive=useRef(false),guard=useRef(false),pending=useRef<{body:PosBody|PosDraftBody;key:string;customerName:string}|null>(null);
+ const { notify } = useToast();
  const [addingCustomer,setAddingCustomer]=useState(false);
  const customerDialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(addingCustomer)customerDialog.current?.showModal();},[addingCustomer]);
@@ -51,13 +53,42 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
  const [customer,setCustomer]=useState<PosCustomer|null>(null),[customerBusy,setCustomerBusy]=useState(false),[paymentAmount,setPaymentAmount]=useState(''),[advance,setAdvance]=useState('0'),[receiptCustomerName,setReceiptCustomerName]=useState(''),[receiptAdvance,setReceiptAdvance]=useState(0);
  const selectCustomer=useCallback((value:PosCustomer|null)=>{setCustomer(value);setPaymentAmount('');setAdvance('0');},[]);
  const canAdvance=context.permissions.includes('customer:update');
- const [query,setQuery]=useState({page:1,search:'',filters:{} as Record<string,string>}),[search,setSearch]=useState(''),[rows,setRows]=useState<CatalogMedicine[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[mode,setMode]=useState<'cards'|'list'>('cards'),[lines,setLines]=useState<PosLine[]>([]),[cart,setCart]=useState(false),[editing,setEditing]=useState(''),[checkout,setCheckout]=useState(false),[discount,setDiscount]=useState('0'),[vat,setVat]=useState('0'),[note,setNote]=useState(''),[method,setMethod]=useState('cash'),[accounts,setAccounts]=useState<PaymentAccount[]>([]),[account,setAccount]=useState(''),[accountSearch,setAccountSearch]=useState(''),[accountQuery,setAccountQuery]=useState({page:1,search:''}),[accountMeta,setAccountMeta]=useState<CatalogMeta|null>(null),[accountBusy,setAccountBusy]=useState(false),[registerReady,setRegisterReady]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[receipt,setReceipt]=useState<PosReceipt|null>(null),[calculator,setCalculator]=useState(false),[confirmExit,setConfirmExit]=useState(false);
+ const [query,setQuery]=useState({page:1,search:'',filters:{} as Record<string,string>}),[search,setSearch]=useState(''),[rows,setRows]=useState<CatalogMedicine[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[busy,setBusy]=useState(true),[mode,setMode]=useState<'cards'|'list'>('cards'),[lines,setLines]=useState<PosLine[]>([]),[cart,setCart]=useState(false),[editing,setEditing]=useState(''),[checkout,setCheckout]=useState(false),[discount,setDiscount]=useState('0'),[vat,setVat]=useState('0'),[note,setNote]=useState(''),[method,setMethod]=useState('cash'),[accounts,setAccounts]=useState<PaymentAccount[]>([]),[account,setAccount]=useState(''),[accountSearch,setAccountSearch]=useState(''),[accountQuery,setAccountQuery]=useState({page:1,search:''}),[accountMeta,setAccountMeta]=useState<CatalogMeta|null>(null),[accountBusy,setAccountBusy]=useState(false),[registerReady,setRegisterReady]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[receipt,setReceipt]=useState<PosReceipt|null>(null),[calculator,setCalculator]=useState(false),[confirmExit,setConfirmExit]=useState(false);
  const [heldCarts,setHeldCarts]=useState<Array<{id:string;lines:PosLine[];customer:PosCustomer|null;discount:string;vat:string;note:string}>>([]);
  const [showHeld,setShowHeld]=useState(false);
+ const posStorageKey=`pharmacy.pos.cart:${context.tenant.id}:${context.userId}:${branch.id}`;
+ const posRestored=useRef(false);
+ function validStoredLine(value:unknown):value is PosLine{
+  if(!value||typeof value!=='object')return false;const line=value as PosLine;
+  return validCatalogMedicine(line.medicine,context.tenant.id,branch.id)&&validCatalogStock(line.stock,context.tenant.id,branch.id)
+   &&line.medicine.stocks.some(s=>s.id===line.stock.id)&&saleableStock(line.stock)
+   &&Number.isInteger(line.quantity)&&line.quantity>=1&&line.quantity<=line.stock.quantity;
+ }
+ function clearPosStorage(){try{sessionStorage.removeItem(posStorageKey);}catch{}}
+ useEffect(()=>{ // RESTORE — must be declared BEFORE the persist effect below.
+  if(posRestored.current)return;let dropped=0;
+  try{const raw=sessionStorage.getItem(posStorageKey);if(raw){const stored=JSON.parse(raw) as Record<string,unknown>;
+   const linesOk=Array.isArray(stored.lines)&&stored.lines.length<=50;
+   const heldOk=Array.isArray(stored.heldCarts);
+   const customerOk=stored.customer===null||validPosCustomer(stored.customer,context.tenant.id)&&!(stored.customer as PosCustomer).isWalkIn;
+   const stringsOk=typeof stored.discount==='string'&&typeof stored.vat==='string'&&typeof stored.note==='string'&&(stored.note as string).length<=2000&&Number.isFinite(Number(stored.discount))&&Number(stored.discount)>=0&&Number.isFinite(Number(stored.vat))&&Number(stored.vat)>=0;
+   if(linesOk&&heldOk&&customerOk&&stringsOk){
+    const seen=new Set<string>();const lines=(stored.lines as unknown[]).filter((v):v is PosLine=>{if(!validStoredLine(v)||seen.has(v.stock.id)){dropped++;return false;}seen.add(v.stock.id);return true;});
+    const held=(stored.heldCarts as Array<{id:string;lines:unknown[];customer:unknown;discount:string;vat:string;note:string}>).filter(h=>typeof h.id==='string'&&h.id&&Array.isArray(h.lines)&&(h.customer===null||validPosCustomer(h.customer,context.tenant.id)&&!(h.customer as PosCustomer).isWalkIn)&&typeof h.discount==='string'&&typeof h.vat==='string'&&typeof h.note==='string').map(h=>({...h,lines:(h.lines as unknown[]).filter(validStoredLine)}));
+    if(lines.length||held.length){setLines(lines);setHeldCarts(held.map(h=>({id:h.id,lines:h.lines,customer:h.customer as PosCustomer|null,discount:h.discount,vat:h.vat,note:h.note})));selectCustomer(stored.customer as PosCustomer|null);setDiscount(stored.discount as string);setVat(stored.vat as string);setNote(stored.note as string);setCart(Boolean(stored.cart)&&lines.length>0);setCheckout(Boolean(stored.checkout)&&lines.length>0);if(dropped)notify('Some saved items are no longer saleable and were removed.','warning');}
+   }else{clearPosStorage();}
+  }}catch{clearPosStorage();}
+  posRestored.current=true;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[posStorageKey]);
+ useEffect(()=>{ // PERSIST — gated on posRestored so mount never overwrites stored state with empty state.
+  if(!posRestored.current)return;
+  try{sessionStorage.setItem(posStorageKey,JSON.stringify({version:1,savedAt:new Date().toISOString(),lines,heldCarts,customer,discount,vat,note,checkout:checkout&&lines.length>0,cart}));}catch{}
+ },[posStorageKey,lines,heldCarts,customer,discount,vat,note,checkout,cart]);
  function holdCart(){
   if(locked||!lines.length)return;
   setHeldCarts(carts=>[...carts,{id:crypto.randomUUID(),lines,customer,discount,vat,note}]);
-  setLines([]);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setCart(false);setCheckout(false);setEditing('');setError('');
+  setLines([]);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setCart(false);setCheckout(false);setEditing('');
   searchInput.current?.focus();
  }
  function resumeCart(id:string){
@@ -73,17 +104,17 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   event.preventDefault();
   if(scanGuard.current||locked||!client.current)return;
   const problem=barcodeError(scanValue);
-  if(problem){setError(problem);return;}
+  if(problem){notify(problem,'warning');return;}
   const code=barcodeValue(scanValue);
-  scanGuard.current=true;setScanPending(true);setError('');
+  scanGuard.current=true;setScanPending(true);
   try{
    const result=await client.current.posMedicines(branch.id,1,'',{barcode:code});
    if(!alive.current)return;
    if(!validCatalogPage(result,1,(row):row is CatalogMedicine=>validCatalogMedicine(row,context.tenant.id,branch.id)))throw new Error('POS medicines could not be verified.');
    const match=exactBarcodeMatch(result.data,code);
-   if(!match){setError('No exact in-stock barcode match');return;}
+   if(!match){notify('No exact in-stock barcode match','warning');return;}
    add(match,false);setScanValue('');
-  }catch(cause){if(alive.current)setError(cause instanceof Error?cause.message:'Barcode lookup failed. Please scan again.');}
+  }catch(cause){if(alive.current)notify(cause instanceof Error?cause.message:'Barcode lookup failed. Please scan again.','error');}
   finally{scanGuard.current=false;if(alive.current){setScanPending(false);scanInput.current?.focus();}}
  }
  const filterTrigger=useRef<HTMLButtonElement>(null);
@@ -92,7 +123,20 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
  const canReadAccounts=context.permissions.includes('account:read');
  const canReadRegister=context.permissions.includes('cash-register:read');
  const locked=saving||uncertain||scanPending,permissions=canReadAccounts&&(method!=='cash'||canReadRegister);
- const [registerIssue,setRegisterIssue]=useState('');
+ const [registerIssue,setRegisterIssue]=useState(''),[registerForm,setRegisterForm]=useState(false),[openingBalance,setOpeningBalance]=useState(''),[openingNote,setOpeningNote]=useState(''),[registerSaving,setRegisterSaving]=useState(false);
+ const registerGuard=useRef(false),registerPending=useRef<{body:{branchId:string;openingBalance:number;openingNote:string};key:string}|null>(null);
+ const canOpenRegister=context.permissions.includes('cash-register:create');
+ async function openRegister(){
+  if(registerGuard.current||!client.current||!canOpenRegister)return;
+  const attempt=registerPending.current??{body:{branchId:branch.id,openingBalance:Number(openingBalance),openingNote:openingNote.trim()},key:crypto.randomUUID()};
+  if(!registerPending.current&&(!openingBalance.trim()||!validRegisterBody(attempt.body))){notify('Enter a cash balance of zero or more with at most two decimal places.','error');return;}
+  registerPending.current=attempt;registerGuard.current=true;setRegisterSaving(true);
+  try{const value=await client.current.saveRegister(null,attempt.body,attempt.key);if(!alive.current)return;
+   if(!validRegister(value,context.tenant.id,branch.id,context.userId)||value.status!=='open'||Number(value.openingBalance)!==Number(attempt.body.openingBalance))throw new WorkspaceError('Register save response could not be verified.',502);
+   registerPending.current=null;setRegisterReady(true);setRegisterIssue('');setRegisterForm(false);setOpeningBalance('');setOpeningNote('');
+  }catch(cause){if(!alive.current)return;const unknown=cause instanceof WorkspaceError&&cause.status>=500;if(!unknown)registerPending.current=null;notify(cause instanceof Error?cause.message:'Register could not be opened.','error');}
+  finally{registerGuard.current=false;if(alive.current)setRegisterSaving(false);}
+ }
  const modeChosen=useRef(false);
  useEffect(()=>{let active=true;const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);
   void transport.activeCustomization().then(value=>{if(!active||modeChosen.current||!value||typeof value!=='object')return;const mode=(value as {configs?:{current?:{templates?:{pos?:unknown}}}}).configs?.current?.templates?.pos;if(mode==='cards'||mode==='list')setMode(mode);}).catch(()=>{});
@@ -100,7 +144,9 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
  },[context.tenant.id]);
  useEffect(()=>{const node=dialog.current;if(!embedded)node?.showModal();const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=transport;alive.current=true;searchInput.current?.focus();return()=>{alive.current=false;transport.dispose();if(!embedded)node?.close();};},[context.tenant.id,embedded]);
  useEffect(()=>{onCartActivity?.(lines.length>0||heldCarts.length>0||checkout||!!receipt||!!savedDraft||uncertain);},[lines.length,heldCarts.length,checkout,receipt,savedDraft,uncertain,onCartActivity]);
- useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;setBusy(true);setRows([]);setMeta(null);setError('');void client.current!.posMedicines(branch.id,query.page,query.search,query.filters).then(value=>{if(!active)return;if(!validCatalogPage(value,query.page,(v):v is CatalogMedicine=>validCatalogMedicine(v,context.tenant.id,branch.id)))throw new Error('POS medicines could not be verified.');setRows(value.data);setMeta(value.meta);}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'POS medicines could not be loaded.');}).finally(()=>{if(active)setBusy(false);});});return()=>{active=false;};},[query,branch.id,context.tenant.id]);
+ useEffect(()=>{onCartCounts?.(lines.length,heldCarts.length);},[lines.length,heldCarts.length,onCartCounts]);
+ useEffect(()=>{if(!saving&&!uncertain)return;function handler(event:BeforeUnloadEvent){event.preventDefault();event.returnValue='';}window.addEventListener('beforeunload',handler);return()=>window.removeEventListener('beforeunload',handler);},[saving,uncertain]);
+ useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;setBusy(true);setRows([]);setMeta(null);void client.current!.posMedicines(branch.id,query.page,query.search,query.filters).then(value=>{if(!active)return;if(!validCatalogPage(value,query.page,(v):v is CatalogMedicine=>validCatalogMedicine(v,context.tenant.id,branch.id)))throw new Error('POS medicines could not be verified.');setRows(value.data);setMeta(value.meta);}).catch(cause=>{if(active)notify(cause instanceof Error?cause.message:'POS medicines could not be loaded.','error');}).finally(()=>{if(active)setBusy(false);});});return()=>{active=false;};},[query,branch.id,context.tenant.id]);
  useEffect(()=>{
   if(!checkout)return;
   const transport=client.current;
@@ -108,7 +154,7 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   let active=true;
   queueMicrotask(()=>{
    if(!active)return;
-   setAccount('');setAccounts([]);setAccountMeta(null);setRegisterIssue('');setError('');
+   setAccount('');setAccounts([]);setAccountMeta(null);setRegisterIssue('');
    setRegisterReady(method!=='cash');
    if(canReadAccounts){
     setAccountBusy(true);
@@ -117,7 +163,7 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
      if(!active)return;
      if(!validCatalogPage(value,accountQuery.page,(row):row is PaymentAccount=>validPaymentAccount(row,context.tenant.id,type)))throw new Error('Payment accounts could not be verified.');
      setAccounts(value.data);setAccountMeta(value.meta);
-    }).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Payment accounts could not be loaded.');}).finally(()=>{if(active)setAccountBusy(false);});
+    }).catch(cause=>{if(active)notify(cause instanceof Error?cause.message:'Payment accounts could not be loaded.','error');}).finally(()=>{if(active)setAccountBusy(false);});
    }else setAccountBusy(false);
    if(method==='cash'&&canReadAccounts&&canReadRegister){
     void transport.activeRegister(branch.id).then(value=>{
@@ -135,27 +181,27 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
  useEffect(()=>{if(editing&&cart&&!scannerOpen)quantityInput.current?.focus();},[editing,cart,scannerOpen]);
  useEffect(()=>{if(!checkout&&!receipt)searchInput.current?.focus();},[checkout,receipt]);
  function exit(){if(guard.current||locked)return;if(lines.length||heldCarts.length)setConfirmExit(true);else onClose();}
- function add(medicine:CatalogMedicine,openCart=true){if(saving||uncertain||scanGuard.current&&openCart)return;const available=medicine.stocks.filter(s=>saleableStock(s)),stock=available[0];if(!medicine.isActive||!stock){setError('No saleable batch available.');return;}setError('');setLines(old=>{const found=old.find(l=>l.stock.id===stock.id);if(found)return old.map(l=>l.stock.id===stock.id?{...l,quantity:Math.min(l.stock.quantity,l.quantity+1)}:l);if(old.length>=50)return old;return [...old,{medicine,stock,quantity:1}];});setEditing(stock.id);if(openCart)setCart(true);}
+ function add(medicine:CatalogMedicine,openCart=true){if(saving||uncertain||scanGuard.current&&openCart)return;const available=medicine.stocks.filter(s=>saleableStock(s)),stock=available[0];if(!medicine.isActive||!stock){notify('No saleable batch available.','error');return;}setLines(old=>{const found=old.find(l=>l.stock.id===stock.id);if(found)return old.map(l=>l.stock.id===stock.id?{...l,quantity:Math.min(l.stock.quantity,l.quantity+1)}:l);if(old.length>=50)return old;return [...old,{medicine,stock,quantity:1}];});setEditing(stock.id);if(openCart)setCart(true);}
  function quantity(id:string,value:number){if(locked)return;setLines(old=>old.map(l=>l.stock.id===id?{...l,quantity:Math.max(1,Math.min(l.stock.quantity,Number.isInteger(value)?value:1))}:l));}
- function startCheckout(){if(!locked&&lines.length){setCheckout(true);setCart(false);setError('');}}
+ function startCheckout(){if(!locked&&lines.length){setCheckout(true);setCart(false);}}
  let totals:{subtotal:number;discount:number;tax:number;total:number}|null=null;try{totals=posTotals(lines.map(l=>({price:Number(l.medicine.salePrice),quantity:l.quantity})),Number(discount),Number(vat));}catch{}
  let funding:ReturnType<typeof posFunding>|null=null,fundingError='';try{if(totals&&advance.trim())funding=posFunding(totals.total,customer,paymentAmount.trim()===''?null:Number(paymentAmount),Number(advance),canAdvance);}catch(cause){fundingError=cause instanceof Error?cause.message:'Check the sale.';}
- async function complete(event?:FormEvent){event?.preventDefault();if(guard.current||customerBusy||!client.current||!permissions)return;guard.current=true;setSaving(true);setError('');
+ async function complete(event?:FormEvent){event?.preventDefault();if(guard.current||customerBusy||!client.current||!permissions)return;guard.current=true;setSaving(true);
   try{
    if(!pending.current){try{if(accountBusy||!accountMeta)throw new Error('Payment accounts could not be verified.');if(!registerReady)throw new Error('Open your cash register in this branch before checkout.');let person=customer;
     if(person){if(!context.permissions.includes('customer:read'))throw new Error('Customer read access is required.');const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}
     if(!discount.trim()||!vat.trim()||!advance.trim())throw new Error('Check the discount, VAT and total.');const body=buildPosBody(branch.id,lines,Number(discount),Number(vat),note,account,method,{tenantId:context.tenant.id,customer:person,payment:paymentAmount.trim()===''?null:Number(paymentAmount),advance:Number(advance),canAdvance});
     const selected=accounts.find(a=>a.id===account);if(body.payments.length&&(!selected||selected.tenantId!==context.tenant.id||selected.type!==paymentAccountType(method)))throw new Error('Choose a payment account and check the sale.');
     pending.current={body,key:crypto.randomUUID(),customerName:person?.name??t('Walk-in Customer')};
-   }catch(cause){if(alive.current)setError(cause instanceof Error?cause.message:'Check the sale.');return;}}
-   const attempt=pending.current;if(attempt.body.status!=='completed')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Sale response could not be verified.',502);pending.current=null;setUncertain(false);setReceiptCustomerName(attempt.customerName);setReceiptAdvance(attempt.body.advanceAmount);setReceipt(result);setCheckout(false);setLines([]);setConfirmExit(false);}
-  catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;setError(cause instanceof Error?cause.message:'Sale could not be saved.');}
+   }catch(cause){if(alive.current)notify(cause instanceof Error?cause.message:'Check the sale.','error');return;}}
+   const attempt=pending.current;if(attempt.body.status!=='completed')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Sale response could not be verified.',502);pending.current=null;setUncertain(false);clearPosStorage();setReceiptCustomerName(attempt.customerName);setReceiptAdvance(attempt.body.advanceAmount);setReceipt(result);setCheckout(false);setLines([]);setConfirmExit(false);}
+  catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;notify(cause instanceof Error?cause.message:'Sale could not be saved.','error');}
   finally{guard.current=false;if(alive.current)setSaving(false);}
  }
- async function saveDraft(){if(guard.current||customerBusy||!client.current)return;guard.current=true;setSaving(true);setError('');try{
-  if(!pending.current){try{let person=customer;if(person){const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}if(!discount.trim()||!vat.trim())throw new Error('Check the discount, VAT and total.');pending.current={body:buildPosDraft(context.tenant.id,branch.id,lines,Number(discount),Number(vat),note,person),key:crypto.randomUUID(),customerName:person?.name??t('Walk-in Customer')};}catch(cause){if(alive.current)setError(cause instanceof Error?cause.message:'Draft could not be saved.');return;}}
-  const attempt=pending.current;if(attempt.body.status!=='pending')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosDraftResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Draft response could not be verified.',502);pending.current=null;setUncertain(false);setSavedDraft({invoiceNumber:result.invoiceNumber});setLines([]);setCheckout(false);setCart(false);setConfirmExit(false);
- }catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;setError(cause instanceof Error?cause.message:'Draft could not be saved.');}finally{guard.current=false;if(alive.current)setSaving(false);}}
+ async function saveDraft(){if(guard.current||customerBusy||!client.current)return;guard.current=true;setSaving(true);try{
+  if(!pending.current){try{let person=customer;if(person){const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}if(!discount.trim()||!vat.trim())throw new Error('Check the discount, VAT and total.');pending.current={body:buildPosDraft(context.tenant.id,branch.id,lines,Number(discount),Number(vat),note,person),key:crypto.randomUUID(),customerName:person?.name??t('Walk-in Customer')};}catch(cause){if(alive.current)notify(cause instanceof Error?cause.message:'Draft could not be saved.','error');return;}}
+  const attempt=pending.current;if(attempt.body.status!=='pending')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosDraftResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Draft response could not be verified.',502);pending.current=null;setUncertain(false);clearPosStorage();setSavedDraft({invoiceNumber:result.invoiceNumber});setLines([]);setCheckout(false);setCart(false);setConfirmExit(false);
+ }catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;notify(cause instanceof Error?cause.message:'Draft could not be saved.','error');}finally{guard.current=false;if(alive.current)setSaving(false);}}
  return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':''}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();if(showHeld)setShowHeld(false);else if(scannerOpen&&!scanGuard.current)setScannerOpen(false);else exit();}} onKeyDown={e=>{if(locked||confirmExit||addingCustomer||calculator||receipt||savedDraft)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F3'&&!checkout){e.preventDefault();openScanner();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}}}>
   <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong></div><small>F2 {t('Search')} · F8 {t('Cart')} · F4 {t('Checkout')}</small>{!checkout&&!receipt&&!savedDraft&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={openScanner}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button>
    <button type="button" disabled={locked||!lines.length} onClick={holdCart}><Pause size={16}/>{t('Hold cart')}</button>
@@ -163,32 +209,31 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
    <label className="pos-auto-print"><input type="checkbox" checked={autoPrint} onChange={event=>changeAutoPrint(event.target.checked)}/>{t('Auto-print receipt')}</label>
   </div>}{!embedded&&<button disabled={locked} onClick={exit}>{t('Exit POS')}</button>}</header>
   {showHeld&&<section className="pos-held-carts" aria-label={t('Held carts')}>
-   <p>{t('Held carts stay in this tab until you leave or refresh. They do not reserve stock.')}</p>
+   <p>{t('Held carts stay in this tab until you discard them. They do not reserve stock.')}</p>
    {heldCarts.map(({id,lines:heldLines,customer:heldCustomer})=><div key={id}>
     <span>{heldCustomer?.name??t('Walk-in Customer')} · {heldLines.length} {t('items')}</span>
     <button type="button" disabled={locked||!!lines.length||!!receipt||!!savedDraft} onClick={()=>resumeCart(id)}>{t('Resume cart')}</button>
    </div>)}
   </section>}
-  {confirmExit&&<DiscardCartDialog items={lines.length} held={heldCarts.length} onKeep={()=>setConfirmExit(false)} onDiscard={()=>{if(!guard.current&&!locked)onClose();}}/>}
-  {(error||uncertain)&&<div className="tenant-pos-error" role="alert">
+  {confirmExit&&<DiscardCartDialog items={lines.length} held={heldCarts.length} onKeep={()=>setConfirmExit(false)} onDiscard={()=>{if(!guard.current&&!locked){clearPosStorage();onClose();}}}/>}
+  {uncertain&&<div className="tenant-pos-error" role="alert">
    <AlertTriangle size={19} aria-hidden="true"/>
    <div className="tenant-pos-error-copy">
     {uncertain&&<strong>{t('Sale result is unknown. Retry the same request before continuing.')}</strong>}
-    {error&&<p>{t(error)}</p>}
    </div>
    {uncertain&&<button type="button" disabled={saving} onClick={()=>void(pending.current?.body.status==='pending'?saveDraft():complete())}>{t('Retry same request')}</button>}
   </div>}
-  {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
-  {!savedDraft&&(receipt?<CommittedReceipt key={receipt.invoiceNumber} receipt={receipt} autoPrint={autoPrint} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setError('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><div><h2>{t('Review & pay')}</h2><p>{customer?.name??t('Walk-in Customer')} · {lines.reduce((n,l)=>n+l.quantity,0)} {t('units')}</p></div><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);}}>{t('Back to cart')}</button></header><fieldset disabled={locked}>
+  {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
+  {!savedDraft&&(receipt?<CommittedReceipt key={receipt.invoiceNumber} receipt={receipt} autoPrint={autoPrint} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><div><h2>{t('Review & pay')}</h2><p>{customer?.name??t('Walk-in Customer')} · {lines.reduce((n,l)=>n+l.quantity,0)} {t('units')}</p></div><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);setRegisterForm(false);}}>{t('Back to cart')}</button></header><fieldset disabled={locked}>
    <div className="pos-checkout-review"><div className="pos-checkout-customer"><div className="pos-customer-heading"><h3>{t('Customer')}</h3>{context.permissions.includes('customer:create')&&context.permissions.includes('customer:read')&&<button type="button" onClick={()=>setAddingCustomer(true)}><Plus size={16}/>{t('Add customer')}</button>}</div>{context.permissions.includes('customer:read')?<PosCustomerPicker tenantId={context.tenant.id} value={customer} disabled={locked} onChange={selectCustomer} onBusyChange={setCustomerBusy}/>:<p>{t('Customer read access is required.')} · {t('Walk-in Customer')}</p>}</div>
    <section><h3>{t('Order summary')}</h3><ul>{lines.map(l=><li key={l.stock.id}><span>{l.medicine.name} × {l.quantity}</span><strong>{money(Number(l.medicine.salePrice)*l.quantity)}</strong></li>)}</ul><div className="tenant-pos-fields"><label>{t('Discount amount')}<input type="number" min="0" step="0.01" required value={discount} onChange={e=>setDiscount(e.target.value)}/></label><label>{t('VAT (%)')}<input type="number" min="0" max="100" step="0.01" required value={vat} onChange={e=>setVat(e.target.value)}/></label></div><dl><div><dt>{t('Subtotal')}</dt><dd>{money(totals?.subtotal??0)}</dd></div><div><dt>{t('VAT')}</dt><dd>{money(totals?.tax??0)}</dd></div><div><dt>{t('Total payable')}</dt><dd>{money(totals?.total??0)}</dd></div></dl><button type="button" onClick={()=>setCalculator(true)}>{t('Calculator')}</button></section></div>
    <section className="pos-checkout-payment-panel"><h3>{t('Payment')}</h3><p>{t(customer?'Enter the amount collected now. Enter zero for a fully due sale.':'Walk-in sales require full payment. No change or advance is recorded.')}</p>{!permissions&&<p role="alert">{t(!context.permissions.includes('account:read')?'Payment account read access is required for checkout.':'Cash register read access is required for cash checkout.')}</p>}
     {customer&&<><label>{t('Advance to apply')}<input type="number" min="0" step="0.01" value={advance} disabled={!customer||!canAdvance} onChange={e=>setAdvance(e.target.value)}/></label>{customer&&!canAdvance&&<p>{t('Advance use requires customer update permission.')}</p>}</>}
     <label>{t('Collect now')}<input type="number" min="0" step="0.01" value={paymentAmount} placeholder={money(Math.max(0,(totals?.total??0)-Number(advance)))} onChange={e=>setPaymentAmount(e.target.value)}/></label><small>{t('Leave blank to collect the remaining total after advance.')}</small>
     <div className="pos-funding-summary" aria-label={t('Payment breakdown')}><div><span>{t('Collect now')}</span><strong>{money(funding?.payment??0)}</strong></div><div><span>{t('Advance applied')}</span><strong>{money(funding?.advance??0)}</strong></div><div><span>{t('Outstanding due')}</span><strong>{money(funding?.due??0)}</strong></div></div>{fundingError&&<p role="alert">{t(fundingError)}</p>}
-    <label>{t('Payment method')}<Select aria-label={t('Payment method')} value={method} onChange={e=>{setAccount('');setAccountMeta(null);setRegisterReady(false);setAccountSearch('');setMethod(e.target.value);setAccountQuery({page:1,search:''});}}>{supplierPaymentMethods.map(m=><option key={m} value={m}>{t(m)}</option>)}</Select></label><details className="pos-payment-options"><summary>{t('Search payment accounts')}</summary><div className="tenant-pos-account-search"><label>{t('Search payment accounts')}<input maxLength={200} value={accountSearch} onChange={e=>setAccountSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();setAccountQuery({page:1,search:accountSearch});}}}/></label><button type="button" onClick={()=>setAccountQuery({page:1,search:accountSearch})}>{t('Search accounts')}</button></div></details>
+    <label>{t('Payment method')}<Select aria-label={t('Payment method')} value={method} onChange={e=>{setAccount('');setAccountMeta(null);setRegisterReady(false);setAccountSearch('');setRegisterForm(false);setMethod(e.target.value);setAccountQuery({page:1,search:''});}}>{supplierPaymentMethods.map(m=><option key={m} value={m}>{t(m)}</option>)}</Select></label><details className="pos-payment-options"><summary>{t('Search payment accounts')}</summary><div className="tenant-pos-account-search"><label>{t('Search payment accounts')}<input maxLength={200} value={accountSearch} onChange={e=>setAccountSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();setAccountQuery({page:1,search:accountSearch});}}}/></label><button type="button" onClick={()=>setAccountQuery({page:1,search:accountSearch})}>{t('Search accounts')}</button></div></details>
     <label>{t('Payment account')}<Select disabled={accountBusy||funding?.payment===0} value={account} onChange={e=>setAccount(e.target.value)}><option value="">{t(accountBusy?'Loading…':accounts.length?'Select an account':'No matching accounts')}</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Select></label>{funding?.payment!==0&&permissions&&<small>{t(paymentAccountType(method)==='bank'?'Bank accounts appear for Bank Transfer and other bank payment methods.':paymentAccountType(method)==='mfs'?'This method uses mobile wallet accounts.':'Cash uses cash accounts. For a bank account, choose Bank Transfer.')}</small>}{accountMeta&&accountMeta.totalPages>1&&<nav><button type="button" disabled={accountBusy||!accountMeta.hasPreviousPage} onClick={()=>setAccountQuery(q=>({...q,page:q.page-1}))}>{t('Previous')}</button><span>{accountMeta.page} / {Math.max(1,accountMeta.totalPages)}</span><button type="button" disabled={accountBusy||!accountMeta.hasNextPage} onClick={()=>setAccountQuery(q=>({...q,page:q.page+1}))}>{t('Next')}</button></nav>}
-    <details className="pos-payment-options"><summary>{t('Note')}</summary><textarea aria-label={t('Note')} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)}/></details>{registerIssue?<p role="alert">{t(registerIssue)}</p>:<p>{t(registerReady?(method==='cash'?'Register verified for this branch.':'Payment accounts verified.'):(method==='cash'?'Register verification required.':'Payment account verification required.'))}</p>}<button type="button" onClick={()=>setAccountQuery(q=>({...q}))}>{t('Recheck checkout')}</button></section>
+    <details className="pos-payment-options"><summary>{t('Note')}</summary><textarea aria-label={t('Note')} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)}/></details>{registerIssue?<p role="alert">{t(registerIssue)}</p>:<p>{t(registerReady?(method==='cash'?'Register verified for this branch.':'Payment accounts verified.'):(method==='cash'?'Register verification required.':'Payment account verification required.'))}</p>}{method==='cash'&&!!registerIssue&&permissions&&canOpenRegister&&<button type="button" disabled={locked||registerSaving} onClick={()=>{setRegisterForm(v=>!v);}}>{t(registerForm?'Cancel':'Open register')}</button>}{registerForm&&method==='cash'&&!!registerIssue&&permissions&&canOpenRegister&&<section className="tenant-pos-register-open" aria-label={t('Open cash register')}><label>{t('Opening cash balance')}<span className="pos-currency-input"><b>৳</b><input type="number" min="0" step="0.01" inputMode="decimal" autoFocus disabled={registerSaving} value={openingBalance} onChange={e=>setOpeningBalance(e.target.value)}/></span></label><label>{t('Opening note')}<textarea maxLength={2000} disabled={registerSaving} value={openingNote} onChange={e=>setOpeningNote(e.target.value)}/></label><div><button type="button" disabled={registerSaving} onClick={()=>setRegisterForm(false)}>{t('Cancel')}</button><button type="button" disabled={registerSaving||!openingBalance.trim()} onClick={()=>void openRegister()}>{t(registerSaving?'Opening…':'Open register')}</button></div></section>}<button type="button" onClick={()=>setAccountQuery(q=>({...q}))}>{t('Recheck checkout')}</button></section>
    </fieldset><footer><div><strong>{money(totals?.total??0)}</strong><small>{t('Draft save collects no payment or advance.')}</small>{!!funding&&funding.due>0&&<span className="pos-due-badge">{t('DUE')} · {money(funding.due)}</span>}</div><div className="pos-checkout-save-actions"><button type="button" disabled={locked||customerBusy||!totals} onClick={()=>void saveDraft()}>{t('Save pending')}</button><button type="submit" disabled={locked||customerBusy||accountBusy||!accountMeta||!registerReady||!funding||funding.payment>0&&!account||!totals||!permissions}>{t(saving?'Saving…':'Complete sale')}</button></div></footer></form></main>:<>
    <form className={`tenant-pos-search${embedded?' tenant-pos-legacy-search':''}`} onSubmit={e=>{e.preventDefault();setQuery(q=>({...q,page:1,search}));}}>
     <label className="pos-search-field"><Search size={18}/><input ref={searchInput} aria-label={t('Search POS medicines')} placeholder={t('Search medicine or scan barcode…')} maxLength={200} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();dialog.current?.querySelector<HTMLButtonElement>('.tenant-pos-medicines button:not(:disabled)')?.focus();}}}/></label>
@@ -245,7 +290,7 @@ function PosScreen({context,branch,onClose,embedded=false,onCartActivity}:{conte
   {calculator&&<PosCalculator onClose={()=>setCalculator(false)} onApply={checkout?(value)=>setPaymentAmount(String(value)):undefined}/>}
  </dialog>;
 }
-function DiscardCartDialog({items,held,onKeep,onDiscard}:{items:number;held:number;onKeep:()=>void;onDiscard:()=>void}){
+export function DiscardCartDialog({items,held,onKeep,onDiscard}:{items:number;held:number;onKeep:()=>void;onDiscard:()=>void}){
  const {t}=useLanguage();
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const current=dialog.current;current?.showModal();return()=>current?.close();},[]);
