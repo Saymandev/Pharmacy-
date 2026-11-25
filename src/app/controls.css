@@ -108,8 +108,14 @@
  .app-frame .pos-page .pos-filter-button { min-height:34px; padding:6px 10px; font-size:12px; }
  .app-frame .pos-page .pos-results-meta { margin:10px 0; font-size:11px; }
  .app-frame .pos-page .pos-product-grid { gap:10px; }
- .app-frame .pos-page .pos-product-card { min-height:170px; padding:13px; background:hsl(var(--medicine-hue) 58% 96%) !important; border-color:hsl(var(--medicine-hue) 35% 83%) !important; }
- .app-frame[data-theme=dark] .pos-page .pos-product-card { background:hsl(var(--medicine-hue) 24% 17%) !important; border-color:hsl(var(--medicine-hue) 25% 31%) !important; }
+ .app-frame .pos-page .pos-product-card { min-height:170px; padding:13px; background:var(--pos-tint-0) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="0"] { background:var(--pos-tint-0) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="1"] { background:var(--pos-tint-1) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="2"] { background:var(--pos-tint-2) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="3"] { background:var(--pos-tint-3) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="4"] { background:var(--pos-tint-4) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+ .app-frame .pos-page .pos-product-card[data-pos-tint="5"] { background:var(--pos-tint-5) !important; border-color:color-mix(in srgb, var(--brand) 22%, var(--line)) !important; }
+
  .app-frame .pos-page .pos-product-icon { width:30px; height:30px; border-radius:8px; }
  .app-frame .pos-page .pos-product-copy { margin-top:8px; }
  .app-frame .pos-page .pos-product-bottom { padding-top:9px; }
