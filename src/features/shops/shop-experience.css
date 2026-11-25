@@ -452,6 +452,15 @@ html[data-theme="dark"] .tenant-workspace {
 }
 .tenant-workspace .tenant-pos-screen .tenant-pos-cart .tenant-pos-empty-cart {color: var(--ink-soft)}
 .tenant-workspace .tenant-pos-screen .tenant-pos-checkout form {border-color: var(--line);border-radius: 15px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout-error {
+  display: flex;flex: 0 0 auto;align-items: center;gap: 10px;
+  margin: 0 16px 12px;padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+  color: var(--ink);font-size: 13px;line-height: 1.5;
+}
+.tenant-workspace .tenant-pos-screen .tenant-pos-checkout-error > svg {flex: 0 0 auto;color: var(--danger)}
 .tenant-workspace .tenant-pos-screen .tenant-pos-checkout .pos-checkout-review > section {background: var(--shop-subtle)}
 .tenant-workspace .tenant-pos-screen .tenant-pos-checkout :is(input,select,textarea):focus {border-color: var(--brand)}
 .tenant-workspace .tenant-pos-screen .pos-catalog-filters {gap: 13px}
