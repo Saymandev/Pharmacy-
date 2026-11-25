@@ -87,3 +87,7 @@
 }
 .tenant-sale-detail > header { flex-wrap: wrap; }
 .tenant-sale-detail > header > div { min-width: 0; overflow-wrap: anywhere; }
+
+.tenant-sale-detail-dialog{width:min(760px,calc(100vw - 24px))}
+.tenant-sale-detail-dialog button{min-height:44px}
+.tenant-sale-detail-dialog .tenant-sale-detail{margin-top:0;border:0;padding:0}
