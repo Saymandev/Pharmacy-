@@ -9,7 +9,7 @@ import {hrKinds,hrDefs} from './hr-contract';
 import {TenantHrWorkspace} from './tenant-hr';
 import {TeamWorkspace} from './team-workspace';
 import { useCallback,useEffect,useRef,useState } from 'react';
-import { Bell,Building2,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,CreditCard,LayoutDashboard,LogOut,Moon,Package,PackageSearch,PanelLeftClose,PanelLeftOpen,Pill,Search,Settings2,ShoppingCart,Sun,Truck,UsersRound,Wallet,X } from 'lucide-react';
+import { Bell,Building2,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,CornerDownLeft,CreditCard,LayoutDashboard,LogOut,Moon,Package,PackageSearch,PanelLeftClose,PanelLeftOpen,Pill,Search,Settings2,ShoppingCart,Sun,Truck,UsersRound,Wallet,X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 import { DataSkeleton } from '@/components/ui/skeleton';
 import { useLanguage } from '@/lib/i18n/language-provider';
@@ -56,14 +56,14 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
  const {language,setLanguage,t}=useLanguage(),{resolvedTheme:theme,setTheme}=useTheme(),{user,logout}=useAuth();
  const [sidebarCollapsed,setSidebarCollapsed]=useBrowserPreference<boolean>('pharmacy.sidebar-collapsed',false);
  const [profileOpen,setProfileOpen]=useState(false),profileMenuRef=useRef<HTMLDivElement>(null);
- const [quickSearchOpen,setQuickSearchOpen]=useState(false),[quickSearch,setQuickSearch]=useState('');
+ const [quickSearchOpen,setQuickSearchOpen]=useState(false),[quickSearch,setQuickSearch]=useState(''),[quickSelected,setQuickSelected]=useState(0);
  const quickSearchDialog=useRef<HTMLDialogElement>(null),quickSearchInput=useRef<HTMLInputElement>(null);
  useEffect(()=>{
   const shortcut=(event:KeyboardEvent)=>{
    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
     // The cashier has its own Ctrl+K medicine search; never steal that focus.
     if(event.target instanceof Element&&event.target.closest('.tenant-pos-screen'))return;
-    event.preventDefault();setQuickSearch('');setQuickSearchOpen(true);
+    event.preventDefault();setQuickSearch('');setQuickSelected(0);setQuickSearchOpen(true);
    }
   };
   document.addEventListener('keydown',shortcut);
@@ -75,6 +75,10 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   if(quickSearchOpen){if(!node.open)node.showModal();quickSearchInput.current?.focus();}
   else if(node.open)node.close();
  },[quickSearchOpen]);
+ useEffect(()=>{
+  if(!quickSearchOpen)return;
+  quickSearchDialog.current?.querySelector<HTMLElement>('.shop-command-results button[data-active="true"]')?.scrollIntoView({block:'nearest'});
+ },[quickSearchOpen,quickSelected,quickSearch]);
  useEffect(()=>{
   if(!profileOpen)return;
   function outside(event:PointerEvent){if(event.target instanceof Node&&!profileMenuRef.current?.contains(event.target))setProfileOpen(false);}
@@ -260,7 +264,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   </aside>
   <div className="main-column">
    <header className="topbar"><div className="topbar-leading"><button type="button" className="topbar-menu-button" aria-label={mobileNav?t('Close navigation'):t('Menu')} title={t('Toggle sidebar')} aria-expanded={mobileNav} onClick={()=>{if(window.matchMedia('(max-width: 800px)').matches)setMobileNav(open=>!open);else setSidebarCollapsed(collapsed=>!collapsed);}}>{mobileNav?<X size={19}/>:sidebarCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button><div className="breadcrumb"><span>{t('Workspace')}</span><span className="breadcrumb-slash">/</span><strong>{t(navItems.find(([id])=>id===view)?.[1]??'Dashboard')}</strong></div></div>
-    <div className="topbar-actions"><button type="button" className="shop-quick-search-button" onClick={()=>{setQuickSearch('');setQuickSearchOpen(true);}} aria-label={t('Search shop pages')} title={t('Search shop pages')}><Search size={17}/><span>{t('Search pages…')}</span><kbd>Ctrl K</kbd></button><button type="button" className="tenant-shop-switch shop-access-switch" onClick={()=>setSettings(true)} aria-label={t('Working branch')} title={t('Change branch')}><Building2 size={16}/><span>{branch?.name??t('Choose a branch')}</span><ChevronDown size={15}/></button>
+    <div className="topbar-actions"><button type="button" className="shop-quick-search-button" onClick={()=>{setQuickSearch('');setQuickSelected(0);setQuickSearchOpen(true);}} aria-label={t('Search shop pages')} title={t('Search shop pages')}><Search size={17}/><span>{t('Search pages…')}</span><kbd>Ctrl K</kbd></button><button type="button" className="tenant-shop-switch shop-access-switch" onClick={()=>setSettings(true)} aria-label={t('Working branch')} title={t('Change branch')}><Building2 size={16}/><span>{branch?.name??t('Choose a branch')}</span><ChevronDown size={15}/></button>
      <div className="topbar-divider"/>
      {navItems.some(([id])=>id==='notifications')&&<button type="button" className="shop-topbar-notifications" aria-label={t('Notifications')} title={t('Notifications')} onClick={()=>navigate('notifications')}><Bell size={19}/></button>}
      <div className="profile-menu-wrap" ref={profileMenuRef}><button type="button" className="profile-trigger" aria-label={t('Profile')} aria-expanded={profileOpen} aria-controls="tenant-profile-menu" onClick={()=>setProfileOpen(open=>!open)}><span className="user-avatar">{initials}</span><span className="user-menu-copy"><strong>{language==='bn'?user?.fullNameBangla||user?.fullName:user?.fullName}</strong><small>{context?.role.name??selected.role.name}</small></span><ChevronDown size={16} className={profileOpen?'profile-chevron is-open':'profile-chevron'}/></button>
@@ -311,7 +315,15 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   {media&&context&&branch&&context.permissions.includes('media:read')&&<MediaLibrary key={`media:${selected.tenant.id}:${branch.id}`} context={context} branch={branch} writesEnabled={feature('communications')} recoveryEnabled={writesEnabled} onClose={()=>{posOpen.current=false;setMedia(false);if(client.current)void load(client.current);}}/>}
   {settings&&<BranchSettings error={error} branches={branches} branch={branch} busy={busy} hasMore={!!cursor} canChoose={!!context} onChoose={chooseGuarded} onMore={()=>{if(client.current&&cursor)void load(client.current,cursor);}} onClose={()=>setSettings(false)}/>}
   {pendingAction&&<DiscardCartDialog items={posCounts.items} held={posCounts.held} onKeep={()=>setPendingAction(null)} onDiscard={discardPendingAction}/>}
-  <dialog ref={quickSearchDialog} className="shop-command-dialog" aria-label={t('Search shop pages')} onCancel={event=>{event.preventDefault();setQuickSearchOpen(false);}} onClick={event=>{if(event.target===event.currentTarget)setQuickSearchOpen(false);}}><header><div><h2>{t('Quick navigation')}</h2><p>{t('Find any available shop workspace')}</p></div><button type="button" aria-label={t('Close')} onClick={()=>setQuickSearchOpen(false)}><X size={19}/></button></header><label className="shop-command-input"><Search size={19}/><input ref={quickSearchInput} value={quickSearch} onChange={event=>setQuickSearch(event.target.value)} maxLength={100} placeholder={t('Search pages…')} onKeyDown={event=>{if(event.key==='Enter'&&quickResults.length){event.preventDefault();setQuickSearchOpen(false);navigate(quickResults[0][0]);}}}/><kbd>Esc</kbd></label><div className="shop-command-results">{quickResults.map(([id,label,Icon])=><button type="button" key={id} onClick={()=>{setQuickSearchOpen(false);navigate(id);}}><Icon size={19}/><span>{t(label)}</span></button>)}{!quickResults.length&&<p role="status">{t('No matching pages')}</p>}</div><footer>{t('Available pages are based on your permissions and subscription.')}</footer></dialog>
+  <dialog ref={quickSearchDialog} className="shop-command-dialog" aria-label={t('Search shop pages')} onCancel={event=>{event.preventDefault();setQuickSearchOpen(false);}} onClick={event=>{if(event.target===event.currentTarget)setQuickSearchOpen(false);}}>
+   <header><div className="shop-command-heading"><span className="shop-command-heading-icon"><Search size={20}/></span><div><h2>{t('Quick navigation')}</h2><p>{t('Find any available shop workspace')}</p></div></div><button type="button" aria-label={t('Close')} onClick={()=>setQuickSearchOpen(false)}><X size={19}/></button></header>
+   <label className="shop-command-input"><Search size={19}/><input ref={quickSearchInput} value={quickSearch} onChange={event=>{setQuickSearch(event.target.value);setQuickSelected(0);}} maxLength={100} placeholder={t('Search pages…')} aria-controls="shop-command-results" onKeyDown={event=>{
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();setQuickSelected(index=>Math.max(0,Math.min(quickResults.length-1,index+(event.key==='ArrowDown'?1:-1))));}
+    if(event.key==='Enter'&&quickResults.length){event.preventDefault();setQuickSearchOpen(false);navigate(quickResults[Math.min(quickSelected,quickResults.length-1)][0]);}
+   }}/><kbd>Esc</kbd></label>
+   <div className="shop-command-results" id="shop-command-results"><div className="shop-command-list-label"><span>{t('Available pages')}</span><span>{quickResults.length}</span></div>{quickResults.map(([id,label,Icon],index)=><button type="button" key={id} data-active={index===quickSelected||undefined} onMouseEnter={()=>setQuickSelected(index)} onClick={()=>{setQuickSearchOpen(false);navigate(id);}}><span className="shop-command-result-icon"><Icon size={18}/></span><span className="shop-command-result-name">{t(label)}</span>{index===quickSelected&&<CornerDownLeft size={15} className="shop-command-result-enter"/>}</button>)}{!quickResults.length&&<p role="status">{t('No matching pages')}</p>}</div>
+   <footer><span>{t('Available pages are based on your permissions and subscription.')}</span><span className="shop-command-help"><kbd>↑↓</kbd> {t('Navigate')} <kbd>↵</kbd> {t('Open')} <kbd>Esc</kbd> {t('Close')}</span></footer>
+  </dialog>
   </main><footer className="workspace-footer"><span>{t('Pharmacy POS')}</span><span>{t('Secure workspace · Asia/Dhaka')}</span></footer></div>
  </section>;
 }

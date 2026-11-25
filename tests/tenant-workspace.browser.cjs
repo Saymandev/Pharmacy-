@@ -346,6 +346,20 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await workspace.getByRole('region',{name:'Shop dashboard'}).screenshot({path:path.resolve('../outputs/tenant-dashboard-home-desktop.png')});
   }
   const go=async label=>{const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});if(!(await sidebar.isVisible()))await workspace.getByRole('button',{name:'Menu',exact:true}).click();await sidebar.getByRole('button',{name:`Go to ${label}`,exact:true}).click();};
+  await workspace.getByRole('button',{name:'Search shop pages',exact:true}).click();
+  const quickNav=page.getByRole('dialog',{name:'Search shop pages'}),quickInput=quickNav.getByPlaceholder('Search pages…');
+  await quickInput.press('ArrowDown');
+  assert.equal(await quickNav.locator('.shop-command-results button[data-active]').count(),1);
+  await quickInput.fill('Invent');
+  assert.equal(await quickNav.locator('.shop-command-results button').count(),1);
+  assert.equal(await quickNav.locator('.shop-command-results button').first().innerText().then(s=>s.includes('Inventory')),true);
+  assert.equal(await quickInput.evaluate(el=>getComputedStyle(el).outlineStyle),'none','quick navigation input should not have a second focus outline');
+  await quickNav.screenshot({path:path.resolve('../outputs/tenant-quick-navigation-desktop.png')});
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await quickNav.evaluate(node=>node.scrollWidth<=node.clientWidth+1),true,'quick navigation stays inside the mobile viewport');
+  await quickNav.screenshot({path:path.resolve('../outputs/tenant-quick-navigation-mobile.png')});
+  await page.setViewportSize({width:1280,height:900});
+  await page.keyboard.press('Escape');await quickNav.waitFor({state:'hidden'});
   if(profileMode){
    await go('Settings');
    const profile=workspace.getByRole('region',{name:'Shop profile',exact:true});
@@ -610,7 +624,16 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   }
   if(posMode){
    await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'}),search=pos.getByRole('textbox',{name:'Search POS medicines'});
+   const moreTools=pos.locator('.tenant-pos-more-tools > summary');
+   await pos.locator('.tenant-pos-medicines.cards .pos-card-cell').first().waitFor();
+   assert.equal(await pos.locator('header small kbd').count(),0,'the shortcut legend belongs in the modal, not the POS title bar');
+   const toolbarPositions=await pos.locator('.tenant-pos-search').evaluate(bar=>['.pos-search-field','.tenant-pos-search-submit','.pos-filter-toggle','.tenant-pos-sort','.tenant-pos-view-switch','.tenant-pos-header-actions'].map(selector=>Math.round(bar.querySelector(selector).getBoundingClientRect().top)));
+   assert.ok(Math.max(...toolbarPositions)-Math.min(...toolbarPositions)<=3,'desktop search, filters, sort, views and tools stay in one row');
+   assert.equal(await pos.locator('.tenant-pos-medicines.cards .pos-card-cell').first().evaluate(cell=>{const footer=cell.querySelector('.pos-product-footer');const outer=cell.getBoundingClientRect(),inside=footer.getBoundingClientRect();return inside.bottom<=outer.bottom+1&&inside.top>=outer.top;}),true,'View details is inside its tinted product card');
+   await page.screenshot({path:path.resolve('../outputs/tenant-pos-compact-toolbar-desktop.png')});
+   await moreTools.click();
    await pos.getByRole('checkbox',{name:'Auto-print receipt'}).check();
+   await moreTools.click();
    await page.evaluate(()=>{
     window.receiptPrints=[];
     const append=document.body.append.bind(document.body);
@@ -673,8 +696,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await page.keyboard.press('F8');
    assert.equal(await qty.inputValue(),'3');
    await qty.fill('2');
-   await pos.getByRole('button',{name:'Hold cart',exact:true}).click();
-   await pos.getByRole('button',{name:'Held carts (1)',exact:true}).click();
+   await moreTools.click();await pos.getByRole('button',{name:'Hold cart',exact:true}).click();
+   await moreTools.click();await pos.getByRole('button',{name:'Held carts (1)',exact:true}).click();
    await pos.getByRole('button',{name:'Resume cart',exact:true}).click();
    assert.equal(await qty.inputValue(),'2');
    await qty.press('Enter');
@@ -817,6 +840,13 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    }
    if(formMode){
     await catalog.getByRole('button',{name:'Filters',exact:true}).click();
+    const medicineFilters=page.getByRole('dialog',{name:'Medicine filters'});
+    assert.deepEqual(await medicineFilters.evaluate(node=>{const body=node.querySelector('.tenant-filter-body'),form=body.querySelector('form');return [node.scrollHeight>node.clientHeight+1,body.scrollHeight>body.clientHeight+1,getComputedStyle(form).overflowY];}),[false,false,'auto'],'only medicine filter form may scroll');
+    await medicineFilters.screenshot({path:path.resolve('../outputs/tenant-medicine-filters-single-scroll.png')});
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await medicineFilters.evaluate(node=>node.scrollHeight<=node.clientHeight+1&&node.querySelector('.tenant-filter-body').scrollHeight<=node.querySelector('.tenant-filter-body').clientHeight+1),true,'mobile filter modal has only the inner scroll');
+    await medicineFilters.screenshot({path:path.resolve('../outputs/tenant-medicine-filters-mobile-single-scroll.png')});
+    await page.setViewportSize({width:1280,height:900});
     await page.getByRole('dialog',{name:'Medicine filters'}).getByRole('button',{name:'Category',exact:true}).click();
     await page.getByRole('combobox',{name:'Search Category',exact:true}).fill('server');await page.getByRole('combobox',{name:'Search Category',exact:true}).press('Enter');await page.getByRole('option',{name:'Server reference',exact:true}).click();
     await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
