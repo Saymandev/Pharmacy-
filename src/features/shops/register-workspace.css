@@ -29,3 +29,70 @@
   background: var(--brand-wash);
   font-weight: 650;
 }
+
+/* Shop cash-register session cards keep movements attached to their own session. */
+.tenant-register-dialog .register-current {
+  background: linear-gradient(125deg,var(--brand-wash),var(--surface));
+  border-radius: 15px;
+}
+.tenant-register-dialog button[type="submit"] { color: var(--on-brand); }
+.tenant-register-dialog .register-history-heading { padding-block: 4px; }
+.tenant-register-dialog .register-history-heading h3 { min-width: 100%; }
+.tenant-register-dialog .register-history-heading button { flex: 1 1 auto; }
+.tenant-register-dialog .register-session-list { gap: 14px; }
+.tenant-register-dialog .register-session-list > li {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.tenant-register-dialog .register-session-top { align-items: center; }
+.tenant-register-dialog .register-session-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font-size: 12px;
+}
+.tenant-register-dialog .register-session-status[data-status="open"] {
+  background: var(--brand-wash);
+  color: var(--success);
+  border-color: color-mix(in srgb,var(--success) 28%,var(--line));
+}
+.tenant-register-dialog .register-session-list > li > dl {
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--canvas);
+}
+.tenant-register-dialog .register-session-list > li > dl > div { min-width: 0; }
+.tenant-register-dialog .register-session-list > li > dl dd { font-variant-numeric: tabular-nums; }
+.tenant-register-dialog .register-movements { margin-top: 12px; }
+.tenant-register-dialog .register-movements > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: var(--canvas);
+  color: var(--brand-dark);
+  text-align: start;
+  font-weight: 650;
+}
+.tenant-register-dialog .register-movements > button[aria-expanded="true"] { border-color: var(--brand); background: var(--brand-wash); }
+.tenant-register-dialog .register-movements ul { display: grid; gap: 9px; margin: 12px 0; padding: 0; list-style: none; }
+.tenant-register-dialog .register-movements li { display: grid; gap: 5px; overflow-wrap: anywhere; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0 0 10px; font-size: 13px; }
+.tenant-register-dialog .register-movements time { display: block; color: var(--ink-soft); font-size: 12px; }
+.tenant-register-dialog .register-movements nav { justify-content: flex-end; }
+.tenant-register-dialog :is(button,input,textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .tenant-register-dialog .register-session-list > li { padding: 12px; }
+  .tenant-register-dialog .register-session-list > li > dl { gap: 12px 8px; }
+  .tenant-register-dialog .register-session-list > li > dl dd { font-size: 15px; }
+  .tenant-register-dialog .register-history-heading { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tenant-register-dialog .register-history-heading h3 { grid-column: 1/-1; }
+  .tenant-register-dialog .register-history-heading button { min-width: 0; }
+}
