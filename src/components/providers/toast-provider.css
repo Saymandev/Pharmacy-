@@ -1,0 +1,67 @@
+.pharmacy-toast-stack {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 28px));
+  pointer-events: none;
+}
+.pharmacy-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--line, #e7ece8);
+  border-radius: 10px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #172b25);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 32px rgb(7 27 38 / 0.18);
+  animation: pharmacy-toast-in 180ms ease-out;
+}
+.pharmacy-toast > svg { flex: none; margin-top: 1px; }
+.pharmacy-toast > span { flex: 1; min-width: 0; }
+.pharmacy-toast > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+.pharmacy-toast > button:focus-visible { outline: 2px solid var(--brand, #16775f); outline-offset: 2px; }
+.pharmacy-toast-success {
+  border-color: color-mix(in srgb, var(--brand, #16775f) 55%, var(--line, #e7ece8));
+  background: color-mix(in srgb, var(--brand, #16775f) 9%, var(--surface, #ffffff));
+}
+.pharmacy-toast-success > svg { color: var(--brand, #16775f); }
+.pharmacy-toast-error {
+  border-color: color-mix(in srgb, #cf604d 55%, var(--line, #e7ece8));
+  background: color-mix(in srgb, #cf604d 10%, var(--surface, #ffffff));
+}
+.pharmacy-toast-error > svg { color: #cf604d; }
+.pharmacy-toast-warning {
+  border-color: color-mix(in srgb, #d97706 55%, var(--line, #e7ece8));
+  background: color-mix(in srgb, #d97706 10%, var(--surface, #ffffff));
+}
+.pharmacy-toast-warning > svg { color: #d97706; }
+@keyframes pharmacy-toast-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 560px) {
+  .pharmacy-toast-stack { right: 14px; bottom: 14px; left: 14px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pharmacy-toast { animation: none; }
+}
