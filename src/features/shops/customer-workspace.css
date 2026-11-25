@@ -27,3 +27,45 @@
 .tenant-filter-modal .tenant-filter-body>header h2{margin:0}
 .tenant-filter-modal .tenant-filter-body form{display:grid;gap:12px}
 .tenant-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand);color:var(--canvas);font-size:12px;font-weight:700}
+
+/* Shop customer directory: branch-aware ledger, shop-wide balance and a single scroll surface. */
+.tenant-workspace .tenant-customer-launch{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.tenant-workspace .tenant-customer-launch>div{display:grid;gap:4px;min-width:0}
+.tenant-workspace .tenant-customer-launch strong{font-size:16px;color:var(--ink)}
+.tenant-workspace .tenant-customer-launch p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.5}
+.tenant-workspace .tenant-customer-launch>button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.tenant-customer-dialog::backdrop{background:color-mix(in srgb,var(--ink) 61%,transparent)}
+.tenant-customer-dialog [role=alert]{border-color:var(--danger,var(--line))}
+.tenant-customer-dialog .wallet-debit,[data-theme=dark] .tenant-customer-dialog .wallet-debit{color:var(--danger,var(--ink))}
+.tenant-customer-dialog .customer-ledger-filter{box-shadow:0 20px 60px color-mix(in srgb,var(--ink) 30%,transparent)}
+.tenant-customer-dialog .tenant-customer-results{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;color:var(--ink-soft);font-size:12px}
+.tenant-customer-dialog .tenant-customer-results>span:last-child:not(:first-child){display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--brand-wash);color:var(--brand-dark);font-weight:680}
+.tenant-customer-dialog .tenant-customer-list{max-height:none;overflow:visible;gap:9px}
+.tenant-customer-dialog .tenant-customer-list button{
+ display:grid;grid-template-columns:44px minmax(0,1fr) minmax(110px,auto) 18px;
+ align-items:center;justify-content:stretch;gap:12px;min-height:80px;padding:12px 14px;
+ background:var(--surface);border:1px solid var(--line);border-radius:12px;
+ transition:background .15s ease,border-color .15s ease;
+}
+.tenant-customer-dialog .tenant-customer-list button:hover,.tenant-customer-dialog .tenant-customer-list button:focus-visible{background:var(--brand-wash);border-color:var(--brand)}
+.tenant-customer-dialog .tenant-customer-avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--brand-wash);color:var(--brand-dark)}
+.tenant-customer-dialog .tenant-customer-primary,.tenant-customer-dialog .tenant-customer-balance{display:grid;gap:5px;min-width:0}
+.tenant-customer-dialog .tenant-customer-primary strong{font-size:14px;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
+.tenant-customer-dialog .tenant-customer-primary small{font-size:12px;color:var(--ink-soft);line-height:1.4;overflow-wrap:anywhere}
+.tenant-customer-dialog .tenant-customer-balance{text-align:right}
+.tenant-customer-dialog .tenant-customer-balance small{font-size:11px;color:var(--ink-soft)}
+.tenant-customer-dialog .tenant-customer-balance strong{font-size:14px;color:var(--ink);white-space:nowrap}
+.tenant-customer-dialog .tenant-customer-list button>svg:last-child{color:var(--brand-dark)}
+@media(max-width:700px){
+ .tenant-customer-dialog .tenant-customer-list{max-height:none;overflow:visible}
+ .tenant-customer-dialog .tenant-customer-list button{grid-template-columns:40px minmax(0,1fr) auto;gap:9px}
+ .tenant-customer-dialog .tenant-customer-avatar{width:40px;height:40px}
+ .tenant-customer-dialog .tenant-customer-list button>svg:last-child{display:none}
+}
+@media(max-width:460px){
+ .tenant-workspace .tenant-customer-launch>button{width:100%;justify-content:center}
+ .tenant-customer-dialog .tenant-customer-list button{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:12px}
+ .tenant-customer-dialog .tenant-customer-avatar{width:36px;height:36px}
+ .tenant-customer-dialog .tenant-customer-balance{grid-column:2;text-align:left}
+}
+@media(prefers-reduced-motion:reduce){.tenant-customer-dialog .tenant-customer-list button{transition:none}}
