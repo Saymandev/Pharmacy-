@@ -421,7 +421,7 @@ html[data-theme="dark"] .tenant-workspace {
 .tenant-workspace .tenant-pos-screen .pos-product-card .pos-product-bottom strong {color: var(--ink);font-size: 17px}
 .tenant-workspace .tenant-pos-screen .pos-product-card .pos-stock-badge {background: var(--brand-wash);color: var(--brand-dark);border-radius: 7px}
 .tenant-workspace .tenant-pos-screen .pos-product-card .pos-add-icon {background: var(--brand-wash);color: var(--brand-dark);border-radius: 9px}
-.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell button.pos-list-row {background: var(--surface)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell button.pos-list-row {background: linear-gradient(90deg, color-mix(in srgb, var(--shop-card-tint, var(--brand-wash)) 36%, var(--surface)), var(--surface) 72%)}
 .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell:hover button.pos-list-row {background: var(--shop-hover)}
 .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell .pos-list-actions button.pos-list-add {background: var(--brand);color: var(--shop-on-accent)}
 .tenant-workspace .tenant-pos-screen .tenant-pos-cart {border-color: var(--line);background: var(--surface);border-radius: 13px}
