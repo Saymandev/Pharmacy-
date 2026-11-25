@@ -523,7 +523,7 @@ html[data-theme="dark"] .tenant-workspace {
     flex-basis: 100%;
     min-width: 0;
   }
-  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-main {min-width: 0}
+  .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-main {display: grid;min-width: 0}
   .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-right {justify-items: end}
   .tenant-workspace .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell .pos-list-actions {width: 100%;padding: 0 12px 8px;justify-content: flex-end}
   .tenant-workspace .tenant-pos-screen .pos-list-actions button {min-height: 40px}
