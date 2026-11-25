@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {ReferencePicker} from './reference-picker';
 import {medicineReferences} from './medicine-form-policy';
-import {FilterPopover} from '@/components/ui/filter-popover';
+import {FilterButton,FilterModal} from '@/components/ui/filter-modal';
 import {Select} from '@/components/ui/select';
 import {DataSkeleton} from '@/components/ui/skeleton';
 import {useLanguage} from '@/lib/i18n/language-provider';
@@ -25,6 +25,7 @@ import './tenant-pos.css';
 import {receiptSnapshot} from './receipt-snapshot';
 import {ReceiptLogo} from './receipt-logo';
 const money=(v:number|string)=>`BDT ${Number(v).toFixed(2)}`;
+const taka=(v:number|string)=>`\u09f3${Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 type Client=ReturnType<typeof createWorkspaceClient>;
 export function TenantPos({context,branch,writesEnabled,onOpenChange,onLeave,onResume,onCartCounts}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void;onLeave?:()=>void;onResume?:()=>void;onCartCounts?:(items:number,held:number)=>void}){
  const {t}=useLanguage(),[open,setOpen]=useState(false),[working,setWorking]=useState(false);
@@ -211,12 +212,12 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
   if(!pending.current){try{let person=customer;if(person){const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}if(!discount.trim()||!vat.trim())throw new Error('Check the discount, VAT and total.');pending.current={body:buildPosDraft(context.tenant.id,branch.id,lines,Number(discount),Number(vat),note,person),key:crypto.randomUUID(),customerName:person?.name??t('Walk-in Customer')};}catch(cause){if(alive.current)notify(cause instanceof Error?cause.message:'Draft could not be saved.','error');return;}}
   const attempt=pending.current;if(attempt.body.status!=='pending')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosDraftResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Draft response could not be verified.',502);pending.current=null;setUncertain(false);clearPosStorage();setSavedDraft({invoiceNumber:result.invoiceNumber});setLines([]);setCheckout(false);setCart(false);setConfirmExit(false);
  }catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;notify(cause instanceof Error?cause.message:'Draft could not be saved.','error');}finally{guard.current=false;if(alive.current)setSaving(false);}}
- return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':' tenant-pos-fullscreen'}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();if(showHeld)setShowHeld(false);else if(scannerOpen&&!scanGuard.current)setScannerOpen(false);else if(!embedded)onClose();else exit();}} onKeyDown={e=>{if(locked||confirmExit||addingCustomer||calculator||receipt||savedDraft||detail)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F3'&&!checkout){e.preventDefault();openScanner();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}}}>
-  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong>{!embedded&&<span>{branch.name}</span>}</div><small>F2 {t('Search')} · F8 {t('Cart')} · F4 {t('Checkout')}</small>{!checkout&&!receipt&&!savedDraft&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={openScanner}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button>{embedded&&onEnterFullscreen&&<button type="button" disabled={locked} onClick={onEnterFullscreen}><Maximize2 size={16}/>{t('Full screen')}</button>}
-   <button type="button" disabled={locked||!lines.length} onClick={holdCart}><Pause size={16}/>{t('Hold cart')}</button>
-   <button type="button" disabled={locked} aria-expanded={showHeld} onClick={()=>setShowHeld(value=>!value)}>{t('Held carts')} ({heldCarts.length})</button>
-   <label className="pos-auto-print"><input type="checkbox" checked={autoPrint} onChange={event=>changeAutoPrint(event.target.checked)}/>{t('Auto-print receipt')}</label>
-  </div>}{!embedded&&<button disabled={locked} onClick={onClose}><Minimize2 size={16}/>{t('Exit full screen')}</button>}</header>
+ return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':' tenant-pos-fullscreen'}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();if(showHeld)setShowHeld(false);else if(scannerOpen&&!scanGuard.current)setScannerOpen(false);else if(!embedded)onClose();else exit();}} onKeyDown={e=>{if(locked||confirmExit||addingCustomer||calculator||receipt||savedDraft||detail||filters)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F3'&&!checkout){e.preventDefault();openScanner();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}
+if(e.key==='F6'){e.preventDefault();if(!filters)setFilters({...query.filters});}
+if(e.key==='F7'){e.preventDefault();modeChosen.current=true;setMode(m=>m==='cards'?'list':'cards');}
+if(e.key==='/'&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable="true"]'))){e.preventDefault();searchInput.current?.focus();}
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchInput.current?.focus();}}}>
+  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong>{!embedded&&<span>{branch.name}</span>}</div><small><kbd>F2</kbd> {t('Search')} · <kbd>F6</kbd> {t('Filters')} · <kbd>F7</kbd> {t('Card mode')}/{t('List mode')} · <kbd>F8</kbd> {t('Cart')} · <kbd>F4</kbd> {t('Checkout')} · <kbd>/</kbd> {t('Search')}</small>{!embedded&&<button disabled={locked} onClick={onClose}><Minimize2 size={16}/>{t('Exit full screen')}</button>}</header>
   {showHeld&&<section className="pos-held-carts" aria-label={t('Held carts')}>
    <p>{t('Held carts stay in this tab until you discard them. They do not reserve stock.')}</p>
    {heldCarts.map(({id,lines:heldLines,customer:heldCustomer})=><div key={id}>
@@ -247,8 +248,8 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
    <form className={`tenant-pos-search${embedded?' tenant-pos-legacy-search':''}`} onSubmit={e=>{e.preventDefault();setQuery(q=>({...q,page:1,search}));}}>
     <label className="pos-search-field"><Search size={18}/><input ref={searchInput} aria-label={t('Search POS medicines')} placeholder={t('Search medicine or scan barcode…')} maxLength={200} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='ArrowDown'){e.preventDefault();dialog.current?.querySelector<HTMLButtonElement>('.tenant-pos-medicines button:not(:disabled)')?.focus();}}}/></label>
     <button type="submit">{t('Search')}</button>
-    <button type="button" ref={filterTrigger} className="pos-filter-toggle" aria-expanded={!!filters} onClick={()=>filters?closeFilters():setFilters({...query.filters})}><Filter size={16}/>{t('Filters')}{Object.keys(query.filters).length>0&&` (${Object.keys(query.filters).length})`}</button>
-    {filters&&<FilterPopover className="tenant-pos-filter-panel" width={390} anchorRef={filterTrigger} onClose={closeFilters}>
+    <FilterButton count={Object.keys(query.filters).length} onClick={()=>setFilters({...query.filters})} expanded={!!filters} className="pos-filter-toggle" shortcutLabel="F6" buttonRef={filterTrigger}/>
+    {filters&&<FilterModal open={!!filters} onClose={closeFilters} activeCount={Object.keys(query.filters).length} onApply={()=>{setQuery({page:1,search,filters:Object.fromEntries(Object.entries(filters).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value))});closeFilters();}} onClear={()=>{setQuery({page:1,search,filters:{}});closeFilters();}}>
      <div className="pos-catalog-filters">
       {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)&&ref.key==='categoryId').map(ref=><div className="pos-reference-filter" key={ref.key}>
        <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead anchored value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
@@ -264,12 +265,17 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
       </details>
       <button type="button" onClick={()=>{setQuery({page:1,search,filters:Object.fromEntries(Object.entries(filters).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value))});closeFilters();}}>{t('Apply filters')}</button>
      </div>
-    </FilterPopover>}
+    </FilterModal>}
     {Object.keys(query.filters).length>0&&<button type="button" onClick={()=>setQuery({page:1,search,filters:{}})}>{t('Clear filters')}</button>}
     <div className="tenant-pos-view-switch" role="group" aria-label={t('Catalog view')}>
      <button type="button" aria-label={t('Card mode')} aria-pressed={mode==='cards'} onClick={()=>{modeChosen.current=true;setMode('cards');}}><LayoutGrid size={17}/><span>{t('Card mode')}</span></button>
      <button type="button" aria-label={t('List mode')} aria-pressed={mode==='list'} onClick={()=>{modeChosen.current=true;setMode('list');}}><List size={17}/><span>{t('List mode')}</span></button>
     </div>
+    {!checkout&&!receipt&&!savedDraft&&<div className="tenant-pos-header-actions"><button type="button" disabled={locked} onClick={openScanner}><Barcode size={16}/>{t('Barcode search')}</button><button type="button" disabled={locked} onClick={()=>setCalculator(true)}><Calculator size={16}/>{t('Calculator')}</button>{embedded&&onEnterFullscreen&&<button type="button" disabled={locked} onClick={onEnterFullscreen}><Maximize2 size={16}/>{t('Full screen')}</button>}
+   <button type="button" disabled={locked||!lines.length} onClick={holdCart}><Pause size={16}/>{t('Hold cart')}</button>
+   <button type="button" disabled={locked} aria-expanded={showHeld} onClick={()=>setShowHeld(value=>!value)}>{t('Held carts')} ({heldCarts.length})</button>
+   <label className="pos-auto-print"><input type="checkbox" checked={autoPrint} onChange={event=>changeAutoPrint(event.target.checked)}/>{t('Auto-print receipt')}</label>
+  </div>}
    </form>
    {scannerOpen&&<form className="tenant-pos-scanner" aria-label={t('Barcode scanner')} onSubmit={scan}>
     <label>{t('Scan barcode')}<input ref={scanInput} value={scanValue} maxLength={200} autoComplete="off" onChange={e=>setScanValue(e.target.value)}/></label>
@@ -280,7 +286,12 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
      const batches=med.stocks.filter(s=>saleableStock(s));
      const stock=batches.reduce((total,batch)=>total+batch.quantity,0);
      const tintIndex=[...med.id].reduce((total,char)=>total+char.charCodeAt(0),0)%6;
-     return <div className="pos-product-cell" key={med.id}><button type="button" data-pos-tint={String(tintIndex)} className="pos-product-card" disabled={!med.isActive||!stock} onClick={()=>add(med)}>
+     return mode==='list'?<div className="pos-product-cell pos-list-cell" key={med.id}><button type="button" className="pos-product-card pos-list-row" disabled={!med.isActive||!stock} onClick={()=>add(med)}>
+      <span className="pos-list-icon"><Package size={20}/></span>
+      <span className="pos-list-main"><span className="pos-list-title"><strong>{med.name}</strong>{med.unit&&<span className="pos-list-badge">{med.unit}</span>}{batches[0]&&batches[0].unit!==med.unit&&<span className="pos-list-pack">{batches[0].unit}</span>}</span><small>{med.genericName||med.unit}</small></span>
+      <span className="pos-list-right"><span className={stock>0?"pos-list-stock is-in":"pos-list-stock is-out"}>{stock>0?`${stock} ${t('In stock')}`:t('Out of stock')}</span><strong className="pos-list-price">{taka(med.salePrice)}</strong></span>
+     </button><button type="button" className="pos-product-detail-trigger pos-list-detail-trigger" aria-label={`${t('View details')} ${med.name}`} onClick={()=>setDetail(med)}>{t('View details')}</button></div>
+     :<div className="pos-product-cell" key={med.id}><button type="button" data-pos-tint={String(tintIndex)} className="pos-product-card" disabled={!med.isActive||!stock} onClick={()=>add(med)}>
       <span className="pos-product-icon"><Package size={19}/></span>
       <span className="pos-product-copy"><strong>{med.name}</strong><small>{med.genericName||med.unit}</small></span>
       <span className="pos-stock-badge">{stock} {med.unit}</span>
