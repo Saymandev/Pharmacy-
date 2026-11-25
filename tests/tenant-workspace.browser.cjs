@@ -7,7 +7,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
  const notificationMode=process.env.TENANT_NOTIFICATION_TEST==='1';let notificationRead=false,notificationVersion=1,foreignNotification=false;
  const profileMode=process.env.TENANT_SHOP_PROFILE_TEST==='1';
  let shopProfile={revision:0,name:'Main Pharmacy',address:'',phone:'',logoMediaId:null};
- const financeMode=process.env.TENANT_FINANCE_TEST==='1';let financePosts=0,financeAccount=null,movementPosts=0;
+ const financeMode=process.env.TENANT_FINANCE_TEST==='1';let financePosts=0,financeAccount=null,movementPosts=0,financeForeignDetail=false;
  const catalogMode=process.env.TENANT_CATALOG_TEST==='1';
  const teamFixture=process.env.TENANT_HR_TEST==='1'?require('./tenant-hr.fixture.cjs')({branchId:a1,secondBranch:b1}):process.env.TENANT_TEAM_INVITATIONS_TEST==='1'?require('./team-invitations.fixture.cjs')({branchId:a1,secondBranch:a2}):process.env.TENANT_TEAM_TEST==='1'?require('./tenant-team.fixture.cjs')({branchId:a1,secondBranch:a2}):null;
  const mediaFixture=process.env.TENANT_MEDIA_TEST==='1'?require('./tenant-media.fixture.cjs')({branchId:a1}):null;
@@ -91,11 +91,19 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    const data=[{id:referenceId,tenantId:tenant,name:'Bank',type:'bank',isActive:true},{id:cashAccountId,tenantId:tenant,name:'Till',type:'cash',isActive:true}];
    res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data,meta:{page:1,pageSize:20,totalItems:2,totalPages:1,hasPreviousPage:false,hasNextPage:false}}));return;
   }
-  if(financeMode&&['/api/v1/finance/accounts','/api/v1/finance/transactions'].includes(url.pathname)){
+  if(financeMode&&url.pathname.startsWith('/api/v1/finance/transactions')&&req.method==='GET'){
    const kind=url.searchParams.get('txnType');
-   const data=url.pathname.endsWith('accounts')?[financeAccount??{id:referenceId,tenantId:tenant,name:'Shop bank',type:'bank',currentBalance:'350.00'}]:[{id:referenceId,tenantId:tenant,branchId:url.searchParams.get('branchId'),txnId:kind==='income'?'IN-1':kind==='expense'?'OUT-1':'TX-1',txnType:kind??'sale',flowType:kind==='expense'?'out':'in',note:'Fixture movement',amount:'30.00',createdAt:'2026-11-01T10:00:00Z'}];
+   const detail=url.pathname.endsWith(`/${referenceId}`);
+   const row={id:referenceId,tenantId:financeForeignDetail&&detail?'b':tenant,branchId:a1,accountId:cashAccountId,account:{id:cashAccountId,name:'Shop till',type:'cash'},txnId:kind==='income'?'IN-1':kind==='expense'?'OUT-1':'TX-1',txnType:kind??'sale',flowType:kind==='expense'?'out':'in',note:'Fixture movement',paymentMethod:'cash',amount:'30.00',createdAt:'2026-11-01T10:00:00Z',transferId:null,saleId:kind?null:referenceId,purchaseId:null,saleReturnId:null,purchaseReturnId:null,customerId:null,expenseId:null,incomeId:null,cashRegisterSessionId:null};
+   const flow=url.searchParams.get('flowType'),method=url.searchParams.get('paymentMethod'),min=url.searchParams.get('minAmount'),max=url.searchParams.get('maxAmount'),start=url.searchParams.get('startDate'),end=url.searchParams.get('endDate');
+   const matching=(!flow||flow===row.flowType)&&(!method||method===row.paymentMethod)&&(!min||Number(row.amount)>=Number(min))&&(!max||Number(row.amount)<=Number(max))&&(!start||row.createdAt.slice(0,10)>=start)&&(!end||row.createdAt.slice(0,10)<=end);
+   const data=detail?row:matching?[row]:[];
    res.writeHead(200,{'content-type':'application/json'});
-   res.end(JSON.stringify({success:true,data,meta:{page:1,pageSize:20,totalItems:1,totalPages:1,hasPreviousPage:false,hasNextPage:false}}));return;
+   res.end(JSON.stringify({success:true,data,...(detail?{}:{meta:{page:1,pageSize:20,totalItems:data.length,totalPages:data.length?1:0,hasPreviousPage:false,hasNextPage:false}})}));return;
+  }
+  if(financeMode&&url.pathname==='/api/v1/finance/accounts'){
+   const data=[financeAccount??{id:referenceId,tenantId:tenant,name:'Shop bank',type:'bank',currentBalance:'350.00'}];
+   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data,meta:{page:1,pageSize:20,totalItems:1,totalPages:1,hasPreviousPage:false,hasNextPage:false}}));return;
   }
   const posCatalog=url.pathname==='/api/v1/pos/medicines';
   if(posCatalog)url.pathname='/api/v1/pharmacy/medicines';
@@ -450,12 +458,19 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await finance.getByRole('button',{name:'Ledger',exact:true}).click();
    assert.equal(await finance.getByRole('button',{name:'Ledger',exact:true}).getAttribute('aria-pressed'),'true');
    await finance.getByRole('cell',{name:'TX-1'}).waitFor();
+   await finance.locator('.tenant-finance-flow-badge').getByText('In',{exact:true}).waitFor();
+   await finance.getByRole('button',{name:'TX-1',exact:true}).click();const transactionDetails=page.getByRole('dialog',{name:'Transaction details'});
+   await transactionDetails.getByText('Shop till',{exact:false}).waitFor();await transactionDetails.getByText('Sale reference',{exact:true}).waitFor();
+   await page.setViewportSize({width:390,height:844});assert.ok(await transactionDetails.evaluate(node=>node.scrollWidth<=node.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-finance-ledger-detail-mobile.png')});await transactionDetails.getByRole('button',{name:'Close transaction details'}).click();assert.ok(await finance.locator('.tenant-finance-responsive-table').evaluate(node=>node.scrollWidth<=node.clientWidth));await page.setViewportSize({width:1280,height:720});
+   financeForeignDetail=true;await finance.getByRole('button',{name:'TX-1',exact:true}).click();await transactionDetails.getByRole('alert').getByText('Transaction details could not be verified.').waitFor();await transactionDetails.getByRole('button',{name:'Close transaction details'}).click();financeForeignDetail=false;
+   await finance.getByRole('button',{name:'Filters',exact:true}).click();let ledgerFilters=finance.getByRole('region',{name:'Filters',exact:true});await ledgerFilters.getByRole('combobox',{name:'Direction'}).selectOption('out');await ledgerFilters.getByRole('button',{name:'Apply filters'}).click();await finance.getByText('No matching records.',{exact:true}).waitFor();assert.ok(upstream.some(record=>record.path.endsWith('/transactions')&&record.query.flowType==='out'));
    await finance.getByRole('button',{name:'Filters',exact:true}).click();
-   const ledgerFilters=finance.getByRole('region',{name:'Filters',exact:true});
+   ledgerFilters=finance.getByRole('region',{name:'Filters',exact:true});
+   await ledgerFilters.getByRole('combobox',{name:'Direction'}).selectOption('in');await ledgerFilters.getByRole('combobox',{name:'Transaction type'}).selectOption('sale');await ledgerFilters.getByRole('combobox',{name:'Payment method'}).selectOption('cash');await ledgerFilters.getByLabel('Minimum amount').fill('20');await ledgerFilters.getByLabel('Maximum amount').fill('40');
    await ledgerFilters.getByLabel('From date').fill('2026-11-01');
    await ledgerFilters.getByRole('button',{name:'Apply filters'}).click();
    await finance.getByRole('cell',{name:'TX-1'}).waitFor();
-   assert.ok(upstream.some(record=>record.path.endsWith('/transactions')&&record.query.startDate==='2026-11-01'));
+   assert.ok(upstream.some(record=>record.path.endsWith('/transactions')&&record.query.startDate==='2026-11-01'&&record.query.txnType==='sale'&&record.query.paymentMethod==='cash'&&record.query.minAmount==='20'&&record.query.maxAmount==='40'));
 
    await finance.getByRole('button',{name:'Income',exact:true}).click();
    await finance.getByRole('cell',{name:'IN-1'}).waitFor();

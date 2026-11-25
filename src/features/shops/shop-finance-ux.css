@@ -29,6 +29,15 @@
 .tenant-finance .tenant-finance-responsive-table td { vertical-align: middle; }
 .tenant-finance .tenant-finance-reference { font-weight: 700; }
 .tenant-finance .tenant-finance-reference button { text-align: start; font-weight: inherit; }
+.tenant-finance .tenant-finance-ledger-row-info{display:grid;gap:5px;min-width:0}
+.tenant-finance .tenant-finance-ledger-row-info>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tenant-finance .tenant-finance-ledger-row-info strong{font-size:12px;color:var(--ink)}
+.tenant-finance .tenant-finance-ledger-row-info small{font-size:11px;line-height:1.4;color:var(--ink-soft);overflow-wrap:anywhere}
+.tenant-finance .tenant-finance-flow-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:4px 8px;background:var(--brand-wash);color:var(--brand-dark);font-size:11px;font-weight:750}
+.tenant-finance .tenant-finance-flow-badge[data-flow=out]{color:var(--danger,var(--ink));background:var(--surface)}
+.tenant-finance .tenant-finance-amount[data-flow=out]{color:var(--danger,var(--ink))}
+.tenant-finance-amount-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tenant-finance-amount-range>label{min-width:0}
 .tenant-finance .tenant-finance-empty {
   padding: 32px 18px;
   text-align: center;
@@ -85,6 +94,9 @@
     font-weight: 600;
   }
   .tenant-finance .tenant-finance-responsive-table .tenant-finance-reference button { text-align: end; }
+  .tenant-finance .tenant-finance-ledger-row-info>div{justify-content:flex-end}
+  .tenant-finance .tenant-finance-ledger-row-info{text-align:end}
   .tenant-finance-dialog .customer-profile-form fieldset { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .tenant-finance-dialog .customer-profile-wide { grid-column: auto; }
 }
+@media(max-width:370px){.tenant-finance-amount-range{grid-template-columns:1fr}}
