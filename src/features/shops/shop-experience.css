@@ -280,6 +280,7 @@ html[data-theme="dark"] .tenant-workspace {
 .tenant-workspace .tenant-dashboard .metric-label {color: var(--ink-soft)}
 .tenant-workspace .tenant-dashboard .metric-icon {color: var(--brand);background: var(--brand-wash)}
 .tenant-workspace .tenant-dashboard .overview-quick-actions {padding: 21px}
+.tenant-workspace .tenant-dashboard .overview-quick-grid {grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr))}
 .tenant-workspace .tenant-dashboard .overview-quick-grid button {
   border: 1px solid var(--line);border-radius: 12px;
   background: var(--canvas);color: var(--ink);
