@@ -6,3 +6,54 @@
 }
 .tenant-hr-dialog .tenant-hr-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tenant-hr-dialog .tenant-hr-groups > button { white-space: normal; overflow-wrap: anywhere; }
+
+/* Branch HR: readable records at phone widths with labeled status and actions. */
+.tenant-hr-dialog .tenant-hr-summary {
+  margin-block: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--canvas);
+}
+.tenant-hr-dialog .tenant-hr-summary > strong { font-size: 15px; }
+.tenant-hr-dialog .tenant-hr-record-table {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tenant-hr-dialog .tenant-hr-record-table table { min-width: 0; }
+.tenant-hr-dialog .tenant-hr-record-table tbody tr:hover { background: var(--brand-wash); }
+.tenant-hr-dialog .tenant-hr-record-table td { overflow-wrap: anywhere; }
+.tenant-hr-dialog .tenant-hr-record-table :is(th,td) { text-align: start; }
+.tenant-hr-dialog .tenant-hr-record-table .tenant-hr-record { min-height: 40px; }
+.tenant-hr-dialog .tenant-hr-record-table .tenant-hr-record:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tenant-hr-dialog .tenant-hr-status { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-weight: 650; }
+.tenant-hr-dialog .tenant-hr-status:is([data-status="active"],[data-status="present"],[data-status="approved"]) {
+  color: var(--success);
+  border-color: color-mix(in srgb,var(--success) 28%,var(--line));
+  background: color-mix(in srgb,var(--success) 9%,var(--surface));
+}
+.tenant-hr-dialog .tenant-hr-status:is([data-status="inactive"],[data-status="terminated"],[data-status="absent"],[data-status="rejected"]) {
+  color: var(--danger);
+  border-color: color-mix(in srgb,var(--danger) 28%,var(--line));
+  background: color-mix(in srgb,var(--danger) 8%,var(--surface));
+}
+.tenant-hr-dialog .tenant-hr-status:is([data-status="pending"],[data-status="on_leave"]) {
+  color: var(--warning);
+  border-color: color-mix(in srgb,var(--warning) 28%,var(--line));
+  background: color-mix(in srgb,var(--warning) 9%,var(--surface));
+}
+@media (max-width: 650px) {
+  .tenant-hr-dialog .tenant-hr-record-table { border: 0; background: transparent; overflow: visible; }
+  .tenant-hr-dialog .tenant-hr-record-table tbody tr {
+    border-radius: 13px;
+    background: var(--surface);
+    padding: 10px 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tenant-hr-dialog .tenant-hr-record-table td { padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  .tenant-hr-dialog .tenant-hr-record-table td:last-child { border-bottom: 0; }
+  .tenant-hr-dialog .tenant-hr-record-table td[data-label]::before { margin-bottom: 6px; font-size: 12px; font-weight: 650; }
+  .tenant-hr-dialog .tenant-hr-record-table td:last-child button { min-height: 40px; }
+}
