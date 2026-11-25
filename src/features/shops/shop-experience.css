@@ -532,3 +532,56 @@ html[data-theme="dark"] .tenant-workspace {
   .tenant-workspace .tenant-pos-screen .pos-product-card,
   .tenant-workspace .sidebar .nav-link {transition: none}
 }
+
+/* Compact Shop POS controls keep a single desktop row even when the global
+   Shop theme is loaded after the POS component stylesheet. */
+.tenant-workspace .tenant-pos-screen .tenant-pos-search {flex-wrap:nowrap;gap:8px;padding:10px 14px}
+.tenant-workspace .tenant-pos-screen .tenant-pos-search .tenant-pos-header-actions {flex:0 0 auto;width:auto;min-width:0;flex-wrap:nowrap;justify-content:flex-start;gap:5px;margin-left:0}
+.tenant-workspace .tenant-pos-screen .tenant-pos-sort .ui-select {flex:0 0 158px;width:158px;max-width:158px}
+@media(max-width:1280px){.tenant-workspace .tenant-pos-screen .tenant-pos-sort .ui-select {flex-basis:140px;width:140px;max-width:140px}}
+@media(max-width:900px){
+ .tenant-workspace .tenant-pos-screen .tenant-pos-search {flex-wrap:wrap}
+ .tenant-workspace .tenant-pos-screen .tenant-pos-sort .ui-select {flex:1 1 auto;width:100%;max-width:none}
+}
+
+/* Command palette: one scroll area, left-aligned results and a single focus
+   ring around the search field. Navigation also works with arrow keys. */
+.tenant-workspace .shop-command-dialog:modal {display:flex;flex-direction:column;height:min(590px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);margin:min(12dvh,88px) auto auto;overflow:hidden}
+.tenant-workspace .shop-command-dialog > header {flex:0 0 auto;align-items:center;padding:18px 20px}
+.tenant-workspace .shop-command-heading {display:flex;align-items:center;gap:13px;min-width:0}
+.tenant-workspace .shop-command-heading-icon {display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:var(--brand-wash);color:var(--brand-dark)}
+.tenant-workspace .shop-command-input {flex:0 0 auto;margin:14px 18px 10px;border-radius:11px;background:var(--surface)}
+.tenant-workspace .shop-command-input input:focus,.tenant-workspace .shop-command-input input:focus-visible {outline:none!important;box-shadow:none!important}
+.tenant-workspace .shop-command-results {flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:6px 13px 16px;scrollbar-gutter:stable}
+.tenant-workspace .shop-command-list-label {display:flex;align-items:center;justify-content:space-between;margin:2px 7px 8px;color:var(--ink-muted);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tenant-workspace .shop-command-results button {display:flex;justify-content:flex-start;align-items:center;gap:12px;min-height:48px;margin-bottom:3px;padding:7px 11px;border:1px solid transparent;border-radius:11px;text-align:left;font-size:14px}
+.tenant-workspace .shop-command-results button[data-active] {border-color:color-mix(in srgb,var(--brand) 25%,var(--line));background:var(--brand-wash);color:var(--brand-dark)}
+.tenant-workspace .shop-command-result-icon {display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:var(--canvas);color:var(--brand-dark)}
+.tenant-workspace .shop-command-result-name {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tenant-workspace .shop-command-result-enter {flex:0 0 auto;color:var(--ink-muted)}
+.tenant-workspace .shop-command-dialog > footer {display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;flex:0 0 auto;padding:12px 18px}
+.tenant-workspace .shop-command-help {display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;white-space:nowrap}
+.tenant-workspace .shop-command-help kbd {padding:2px 5px;border:1px solid var(--line);border-radius:5px;background:var(--canvas);font-family:inherit}
+@media(max-width:580px){
+ .tenant-workspace .shop-command-dialog:modal {width:calc(100vw - 20px);height:min(650px,calc(100dvh - 20px));margin:10px auto auto}
+ .tenant-workspace .shop-command-dialog > header {padding:14px}
+ .tenant-workspace .shop-command-input {margin:10px 12px}
+ .tenant-workspace .shop-command-results {padding-inline:8px}
+ .tenant-workspace .shop-command-dialog > footer {padding:10px 13px}
+}
+
+/* Catalog, customer and sales filters previously scrolled the outer dialog
+   and the inner body independently. Scroll only the form and pin the header. */
+.tenant-workspace dialog.tenant-filter-modal:modal {display:flex;flex-direction:column;box-sizing:border-box;max-height:calc(100dvh - 32px);padding:0;overflow:hidden}
+.tenant-workspace .tenant-filter-modal .tenant-filter-body {display:flex;flex:1 1 auto;flex-direction:column;min-height:0;max-height:none;padding:0;overflow:hidden}
+.tenant-workspace .tenant-filter-modal .tenant-filter-body > header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin:0;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
+.tenant-workspace .tenant-filter-modal .tenant-filter-body > form {display:grid;align-content:start;gap:12px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px 20px 22px}
+@media(max-width:520px){.tenant-workspace .tenant-filter-modal .tenant-filter-body > header {padding:13px 15px}.tenant-workspace .tenant-filter-modal .tenant-filter-body > form {padding:14px 15px}}
+
+/* One continuous product surface, with the Details button inside the card. */
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell {gap:0;border:1px solid var(--line);border-radius:13px;background:var(--pos-cell-tint);overflow:hidden}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell button.pos-product-card {min-height:164px;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell button.pos-product-card:hover:not(:disabled) {transform:none;border:0;box-shadow:none}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell:hover {border-color:color-mix(in srgb,var(--brand) 44%,var(--line));box-shadow:var(--shop-shadow)}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell .pos-product-footer {display:flex;justify-content:flex-start;padding:2px 12px 10px;border:0;background:transparent}
+.tenant-workspace .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell button.pos-product-detail-trigger {display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--brand) 20%,var(--line));border-radius:8px;background:var(--surface);color:var(--brand-dark);font-size:12px;font-weight:650;text-decoration:none}

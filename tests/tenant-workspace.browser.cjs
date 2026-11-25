@@ -346,6 +346,22 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await workspace.getByRole('region',{name:'Shop dashboard'}).screenshot({path:path.resolve('../outputs/tenant-dashboard-home-desktop.png')});
   }
   const go=async label=>{const sidebar=workspace.getByRole('navigation',{name:'Shop navigation'});if(!(await sidebar.isVisible()))await workspace.getByRole('button',{name:'Menu',exact:true}).click();await sidebar.getByRole('button',{name:`Go to ${label}`,exact:true}).click();};
+  await workspace.getByRole('button',{name:'Search shop pages',exact:true}).click();
+  const quickNav=page.getByRole('dialog',{name:'Search shop pages'}),quickInput=quickNav.getByPlaceholder('Search pages…');
+  await quickInput.press('ArrowDown');
+  assert.equal(await quickNav.locator('.shop-command-results button[data-active]').count(),1);
+  await quickInput.fill('Invent');
+  const hasInventoryAccess=await workspace.getByRole('button',{name:'Go to Inventory',exact:true}).count()===1;
+  assert.equal(await quickNav.locator('.shop-command-results button').count(),hasInventoryAccess?1:0,'quick navigation must respect module permissions');
+  if(hasInventoryAccess)assert.equal(await quickNav.locator('.shop-command-results button').first().innerText().then(s=>s.includes('Inventory')),true);
+  else assert.equal(await quickNav.getByText('No matching pages',{exact:true}).count(),1);
+  assert.equal(await quickInput.evaluate(el=>getComputedStyle(el).outlineStyle),'none','quick navigation input should not have a second focus outline');
+  await quickNav.screenshot({path:path.resolve('../outputs/tenant-quick-navigation-desktop.png')});
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await quickNav.evaluate(node=>node.scrollWidth<=node.clientWidth+1),true,'quick navigation stays inside the mobile viewport');
+  await quickNav.screenshot({path:path.resolve('../outputs/tenant-quick-navigation-mobile.png')});
+  await page.setViewportSize({width:1280,height:900});
+  await page.keyboard.press('Escape');await quickNav.waitFor({state:'hidden'});
   if(profileMode){
    await go('Settings');
    const profile=workspace.getByRole('region',{name:'Shop profile',exact:true});
@@ -494,11 +510,11 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    }
    assert.equal(await inline.locator('.tenant-pos-medicines.cards').count(),1);
    if(process.env.TENANT_POS_TEST==='1'){
-    const backgrounds=()=>inline.locator('.pos-product-card').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
+    const backgrounds=()=>inline.locator('.pos-card-cell').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundColor));
     const light=await backgrounds();
     assert.equal(light.length,2);
     assert.equal(new Set(light).size,2);
-    assert.ok(light.every(color=>color.startsWith('linear-gradient')));
+    assert.ok(light.every(color=>color!=='rgba(0, 0, 0, 0)'),'each unified card keeps its own visible token-derived tint');
     await workspace.getByText('Loading section…',{exact:true}).waitFor({state:'hidden'});
     await page.screenshot({path:path.resolve('../outputs/tenant-pos-cards-desktop.png')});
     const originalTheme=await workspace.getAttribute('data-theme');
@@ -518,7 +534,9 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
      else document.documentElement.dataset.theme=rootTheme;
     },[originalTheme,originalRootTheme]);
     await inline.getByRole('button',{name:'List mode',exact:true}).click();
-    assert.equal(new Set(await backgrounds()).size,2);
+    const listTints=await inline.locator('.pos-list-row').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
+    assert.equal(new Set(listTints).size,2);
+    assert.ok(listTints.every(tint=>tint.startsWith('linear-gradient')));
     await page.screenshot({path:path.resolve('../outputs/tenant-pos-list-desktop.png')});
     await inline.getByRole('button',{name:'Card mode',exact:true}).click();
    }
@@ -610,7 +628,18 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   }
   if(posMode){
    await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'}),search=pos.getByRole('textbox',{name:'Search POS medicines'});
+   const moreTools=pos.locator('.tenant-pos-more-tools > summary');
+   await pos.locator('.tenant-pos-medicines.cards .pos-card-cell').first().waitFor();
+   assert.equal(await pos.locator('header small kbd').count(),0,'the shortcut legend belongs in the modal, not the POS title bar');
+   const toolbarLayout=await pos.locator('.tenant-pos-search').evaluate(bar=>({wrap:getComputedStyle(bar).flexWrap,overflow:bar.scrollWidth>bar.clientWidth+1,centers:['.pos-search-field','.tenant-pos-search-submit','.pos-filter-toggle','.tenant-pos-sort','.tenant-pos-view-switch','.tenant-pos-header-actions'].map(selector=>{const rect=bar.querySelector(selector).getBoundingClientRect();return Math.round(rect.top+rect.height/2);})}));
+   assert.equal(toolbarLayout.wrap,'nowrap','desktop POS search toolbar must not wrap');
+   assert.equal(toolbarLayout.overflow,false,'desktop POS search toolbar must fit the viewport');
+   assert.ok(Math.max(...toolbarLayout.centers)-Math.min(...toolbarLayout.centers)<=4,`desktop POS controls must share a row: ${JSON.stringify(toolbarLayout)}`);
+   assert.equal(await pos.locator('.tenant-pos-medicines.cards .pos-card-cell').first().evaluate(cell=>{const footer=cell.querySelector('.pos-product-footer');const outer=cell.getBoundingClientRect(),inside=footer.getBoundingClientRect();return inside.bottom<=outer.bottom+1&&inside.top>=outer.top;}),true,'View details is inside its tinted product card');
+   await page.screenshot({path:path.resolve('../outputs/tenant-pos-compact-toolbar-desktop.png')});
+   await moreTools.click();
    await pos.getByRole('checkbox',{name:'Auto-print receipt'}).check();
+   await moreTools.click();
    await page.evaluate(()=>{
     window.receiptPrints=[];
     const append=document.body.append.bind(document.body);
@@ -673,8 +702,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await page.keyboard.press('F8');
    assert.equal(await qty.inputValue(),'3');
    await qty.fill('2');
-   await pos.getByRole('button',{name:'Hold cart',exact:true}).click();
-   await pos.getByRole('button',{name:'Held carts (1)',exact:true}).click();
+   await moreTools.click();await pos.getByRole('button',{name:'Hold cart',exact:true}).click();
+   await moreTools.click();await pos.getByRole('button',{name:'Held carts (1)',exact:true}).click();
    await pos.getByRole('button',{name:'Resume cart',exact:true}).click();
    assert.equal(await qty.inputValue(),'2');
    await qty.press('Enter');
@@ -817,6 +846,13 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    }
    if(formMode){
     await catalog.getByRole('button',{name:'Filters',exact:true}).click();
+    const medicineFilters=page.getByRole('dialog',{name:'Medicine filters'});
+    assert.deepEqual(await medicineFilters.evaluate(node=>{const body=node.querySelector('.tenant-filter-body'),form=body.querySelector('form');return [node.scrollHeight>node.clientHeight+1,body.scrollHeight>body.clientHeight+1,getComputedStyle(form).overflowY];}),[false,false,'auto'],'only medicine filter form may scroll');
+    await medicineFilters.screenshot({path:path.resolve('../outputs/tenant-medicine-filters-single-scroll.png')});
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await medicineFilters.evaluate(node=>node.scrollHeight<=node.clientHeight+1&&node.querySelector('.tenant-filter-body').scrollHeight<=node.querySelector('.tenant-filter-body').clientHeight+1),true,'mobile filter modal has only the inner scroll');
+    await medicineFilters.screenshot({path:path.resolve('../outputs/tenant-medicine-filters-mobile-single-scroll.png')});
+    await page.setViewportSize({width:1280,height:900});
     await page.getByRole('dialog',{name:'Medicine filters'}).getByRole('button',{name:'Category',exact:true}).click();
     await page.getByRole('combobox',{name:'Search Category',exact:true}).fill('server');await page.getByRole('combobox',{name:'Search Category',exact:true}).press('Enter');await page.getByRole('option',{name:'Server reference',exact:true}).click();
     await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
