@@ -12,6 +12,7 @@ import {paymentAccountType,supplierPaymentMethods,validPaymentAccount,type Payme
 import {financeAccountTypes,validFinanceAccountProfile,validFinancePosting,validFinancePostingResult,type FinanceAccountProfile,type FinancePosting} from './finance-posting-policy';
 import {createWorkspaceClient,WorkspaceError} from './workspace-client';
 import type {ShopContext} from './shop-contract';
+import './shop-finance-ux.css';
 
 type View='accounts'|'ledger'|'income'|'expense';
 type FinanceRow={id:string;label:string;detail:string;amount:number;date?:string;account?:FinanceAccountProfile};
@@ -74,6 +75,7 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
   return()=>{active=false;client.dispose();};
  },[context.tenant.id,branchId,view,filters,page,reload]);
  const views=([...(canAccounts?['accounts']:[]),...(canLedger?['ledger','income','expense']:[])] as View[]);
+ const activeFilterCount=[filters.search,filters.flowType,filters.startDate,filters.endDate].filter(Boolean).length;
  return <section className="tenant-catalog tenant-finance" aria-label={t('Finance')}>
   <div className="tenant-catalog-tabs" role="group" aria-label={t('Finance views')}>{views.map(kind=><button key={kind} type="button" aria-pressed={view===kind} onClick={()=>{setView(kind);setFiltersOpen(false);setFilters({search:''});setSearch('');setPage(1);}}>{t(labels[kind])}</button>)}</div>
   <header className="tenant-finance-heading">
@@ -88,11 +90,11 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
   {movement&&<FinanceMovementDialog context={context} branchId={branchId} kind={movement} onClose={closeMovement} onSaved={()=>{closeMovement();setReload(count=>count+1);setNotice('Finance entry recorded.');}}/>}
   {notice&&<p role="status">{t(notice)}</p>}
   {recording&&canRecord&&(view==='income'||view==='expense')&&<FinanceEntry context={context} branchId={branchId} kind={view} onClose={closeRecording} onSaved={()=>{closeRecording();setReload(count=>count+1);setNotice('Finance entry recorded.');}}/>}
-  <div className="tenant-catalog-search">
+  <div className="tenant-catalog-search tenant-finance-search">
    <form className="tenant-bulk-toolbar" onSubmit={event=>{event.preventDefault();setFilters({...filters,search:search.trim()});setPage(1);}}>
     <label>{t('Search')}<input value={search} maxLength={200} onChange={event=>setSearch(event.target.value)}/></label><button type="submit">{t('Search')}</button>{filters.search&&<button type="button" onClick={()=>{setSearch('');setFilters({...filters,search:''});setPage(1);}}>{t('Clear search')}</button>}
    </form>
-   {view!=='accounts'&&<button ref={filterTrigger} type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{t('Filters')}</button>}
+   {view!=='accounts'&&<button ref={filterTrigger} type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{t('Filters')}{activeFilterCount>0&&<span className="tenant-finance-filter-count" aria-label={`${activeFilterCount} ${t('active filters')}`}>{activeFilterCount}</span>}</button>}
    {view!=='accounts'&&filtersOpen&&<FilterPopover width={360} anchorRef={filterTrigger} onClose={closeFilters}><form className="tenant-finance-filter" onSubmit={event=>{
     event.preventDefault();
     const data=new FormData(event.currentTarget);
@@ -107,7 +109,7 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
     <button type="button" onClick={()=>{setFilters({search:search.trim()});setPage(1);closeFilters();}}>{t('Clear filters')}</button>
    </form></FilterPopover>}
   </div>
-  {error?<p role="alert">{t(error)} <button onClick={()=>setReload(count=>count+1)}>{t('Retry')}</button></p>:busy?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:rows.length?<div className="tenant-stock-table"><table><thead><tr><th>{t(view==='accounts'?'Account':'Reference')}</th><th>{t('Details')}</th><th>{t(view==='accounts'?'Balance':'Amount')}</th>{view!=='accounts'&&<th>{t('Date')}</th>}</tr></thead><tbody>{rows.map(row=><tr key={row.id}><td>{canEditAccount&&row.account?<button type="button" aria-label={`${t('Edit account')} ${row.label}`} onClick={()=>{onOpenChange(true);setAccountForm(row);}}>{row.label}</button>:row.label}{row.account&&!row.account.isActive&&<small> · {t('Inactive')}</small>}</td><td>{view==='accounts'?t(row.detail):row.detail||'—'}</td><td><span className="tenant-finance-amount" data-flow={view==='accounts'?undefined:row.amount<0?'out':'in'}>{currency.format(row.amount)}</span></td>{row.date&&<td>{new Date(row.date).toLocaleDateString(language==='en'?'en-BD':'bn-BD',{timeZone:'Asia/Dhaka'})}</td>}</tr>)}</tbody></table></div>:<p role="status">{t('No matching records.')}</p>}
+  {error?<p role="alert">{t(error)} <button onClick={()=>setReload(count=>count+1)}>{t('Retry')}</button></p>:busy?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:rows.length?<div className="tenant-stock-table tenant-finance-responsive-table" tabIndex={0} aria-label={t(labels[view])}><table><thead><tr><th scope="col">{t(view==='accounts'?'Account':'Reference')}</th><th scope="col">{t('Details')}</th><th scope="col">{t(view==='accounts'?'Balance':'Amount')}</th>{view!=='accounts'&&<th scope="col">{t('Date')}</th>}</tr></thead><tbody>{rows.map(row=><tr key={row.id}><td data-label={t(view==='accounts'?'Account':'Reference')} className="tenant-finance-reference">{canEditAccount&&row.account?<button type="button" aria-label={`${t('Edit account')} ${row.label}`} onClick={()=>{onOpenChange(true);setAccountForm(row);}}>{row.label}</button>:row.label}{row.account&&!row.account.isActive&&<small> · {t('Inactive')}</small>}</td><td data-label={t('Details')}>{view==='accounts'?t(row.detail):row.detail||'—'}</td><td data-label={t(view==='accounts'?'Balance':'Amount')}><span className="tenant-finance-amount" data-flow={view==='accounts'?undefined:row.amount<0?'out':'in'}>{currency.format(row.amount)}</span></td>{row.date&&<td data-label={t('Date')}>{new Date(row.date).toLocaleDateString(language==='en'?'en-BD':'bn-BD',{timeZone:'Asia/Dhaka'})}</td>}</tr>)}</tbody></table></div>:<p role="status" className="tenant-finance-empty">{t('No matching records.')}</p>}
   {meta&&<nav className="tenant-catalog-pages" aria-label={t('Results pages')}><span>{meta.totalItems} {t('records')}</span>{meta.totalPages>1&&<><button disabled={!meta.hasPreviousPage} onClick={()=>setPage(page-1)}>{t('Previous')}</button><span>{page} / {meta.totalPages}</span><button disabled={!meta.hasNextPage} onClick={()=>setPage(page+1)}>{t('Next')}</button></>}</nav>}
  </section>;
 }
@@ -175,7 +177,7 @@ function FinanceEntry({context,branchId,kind,onClose,onSaved}:{context:ShopConte
   }finally{saving.current=false;if(client.current===transport)setWorking(false);}
  }
  const heading=t(kind==='income'?'Record income':'Record expense');
- return <dialog ref={dialog} className="pos-add-customer-dialog" aria-label={heading} onCancel={event=>{event.preventDefault();if(!locked)onClose();}}>
+ return <dialog ref={dialog} className="pos-add-customer-dialog tenant-finance-dialog" aria-label={heading} onCancel={event=>{event.preventDefault();if(!locked)onClose();}}>
   <form className="customer-profile-form" onSubmit={save}>
    <h3>{heading}</h3>
    {error&&<p role="alert">{t(error)}</p>}
@@ -239,7 +241,7 @@ function FinanceAccountEditor({tenantId,account,onClose,onSaved}:{tenantId:strin
   }finally{inFlight.current=false;if(client.current===transport)setWorking(false);}
  }
  const title=t(account?'Edit account':'Add account');
- return <dialog ref={dialog} className="pos-add-customer-dialog" aria-label={title} onCancel={event=>{event.preventDefault();if(!locked)onClose();}}>
+ return <dialog ref={dialog} className="pos-add-customer-dialog tenant-finance-dialog" aria-label={title} onCancel={event=>{event.preventDefault();if(!locked)onClose();}}>
   <form className="customer-profile-form" onSubmit={save}>
    <h3>{title}</h3>
    {error&&<p role="alert">{t(error)}</p>}
