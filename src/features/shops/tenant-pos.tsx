@@ -313,8 +313,8 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchI
    <main className={`tenant-pos-catalog ${cart||embedded?'with-cart':''}${embedded?' pos-restored-cashier':''}${cart?' cart-open':''}`}><section className="tenant-pos-products" aria-label={t('POS medicines')}>{busy?<DataSkeleton rows={6}>{t('Loading…')}</DataSkeleton>:<><p className="tenant-pos-products-meta">{rows.length} {t('medicines')}</p><div className={`tenant-pos-medicines ${mode}`}>{rows.map((med,index)=>{
      const batches=med.stocks.filter(s=>saleableStock(s));
      const stock=batches.reduce((total,batch)=>total+batch.quantity,0);
-     const tintIndex=[...med.name].reduce((hash,char)=>(Math.imul(hash^char.charCodeAt(0),16777619)>>>0),2166136261)%6;
-     return mode==='list'?<div className="pos-product-cell pos-list-cell" key={med.id}><button type="button" className="pos-product-card pos-list-row" disabled={!med.isActive||!stock} onClick={()=>add(med)}>
+     const tintIndex=[...(med.categoryId||med.id)].reduce((hash,char)=>(Math.imul(hash^char.charCodeAt(0),16777619)>>>0),2166136261)%6;
+     return mode==='list'?<div className="pos-product-cell pos-list-cell" key={med.id}><button type="button" data-pos-tint={String(tintIndex)} className="pos-product-card pos-list-row" disabled={!med.isActive||!stock} onClick={()=>add(med)}>
       <span className="pos-list-icon"><Package size={18}/></span>
       <span className="pos-list-main"><span className="pos-list-title"><strong>{med.name}</strong>{med.unit&&<span className="pos-list-badge">{med.unit}</span>}{batches[0]&&batches[0].unit!==med.unit&&<span className="pos-list-pack">{batches[0].unit}</span>}</span><small>{med.genericName||med.unit}</small></span>
       <span className="pos-list-right"><span className={stock>0?"pos-list-stock is-in":"pos-list-stock is-out"}>{stock>0?`${stock} ${t('In stock')}`:t('Out of stock')}</span><strong className="pos-list-price">{taka(med.salePrice)}</strong></span>
