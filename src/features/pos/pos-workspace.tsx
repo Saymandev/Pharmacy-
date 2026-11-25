@@ -62,6 +62,25 @@ async function fetchCustomers(params: URLSearchParams) {
   }
 }
 
+function PosProductDetailDialog({ medicine, branchId, onClose, onAdd, money, medicineName }: { medicine: Medicine; branchId: string; onClose: () => void; onAdd: (medicine: Medicine) => boolean; money: (value: number) => string; medicineName: (medicine: Medicine) => string }) {
+  const { t, language } = useLanguage();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const node = dialog.current; if (!node) return; const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null; node.showModal(); return () => { node.close(); if (previous?.isConnected) previous.focus(); }; }, []);
+  const stocks = sellableStocks(medicine.stocks ?? [], branchId);
+  const available = stocks.reduce((total, stock) => total + stock.quantity, 0);
+  const rows = [
+    [t("Sale price"), money(numeric(medicine.salePrice) || numeric(stocks[0]?.mrp) || numeric(medicine.mrp))],
+    [t("Total"), `${available} ${medicine.unit || t("pcs")}`],
+    ...(medicine.barcode ? [[t("Barcode"), medicine.barcode]] : []),
+    ...(medicine.category?.name ? [[t("Category"), medicine.category.name]] : []),
+    ...(medicine.genericName ? [[t("Generic name"), medicine.genericName]] : []),
+    ...(medicine.medicineManufacturer?.name ? [[t("Manufacturer"), medicine.medicineManufacturer.name]] : []),
+    ...(medicine.strength ? [[t("Strength"), medicine.strength]] : []),
+    ...(medicine.dosageForm ? [[t("Dosage form"), medicine.dosageForm]] : []),
+  ] as Array<[string, string]>;
+  return <dialog ref={dialog} className="pos-product-detail-dialog" aria-label={medicineName(medicine)} onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}><div className="pos-product-detail"><header><div><h2>{medicineName(medicine)}</h2>{language === "bn" && medicine.nameBangla && medicine.nameBangla !== medicine.name && <p>{medicine.nameBangla}</p>}</div><button type="button" className="pos-detail-close" aria-label={t("Close")} onClick={onClose}><X size={17} /></button></header><div className="pos-product-detail-meta">{rows.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>{stocks.length > 0 && <div className="pos-product-detail-batches">{stocks.map(stock => <div key={stock.id}><span>{stock.batchNumber} · {new Date(stock.expiryDate).toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB")}</span><strong>{stock.quantity} {stock.unit} · {money(numeric(stock.mrp))}</strong></div>)}</div>}<footer><button type="button" className="pos-detail-cancel" onClick={onClose}>{t("Close")}</button><Button variant="primary" className="pos-detail-add" disabled={available <= 0} onClick={() => { if (onAdd(medicine)) onClose(); }}><Plus size={16} />{t("Add")}</Button></footer></div></dialog>;
+}
+
 export function PosWorkspace() {
   const { hasPermission, user } = useAuth();
   const { activeBranchId: branchId, activeBranch } = useActiveBranch();
@@ -113,6 +132,7 @@ export function PosWorkspace() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [savedView, setViewMode] = useBrowserPreference<"cards" | "list" | "table">("pharmacy.pos-view", "cards", catalogViews);
   const viewMode = savedView === "table" ? "list" : savedView;
+  useEffect(() => { const root = document.documentElement; function sync() { const value = root.dataset.posTemplate; if (value === "cards" || value === "list") setViewMode(value); } sync(); const observer = new MutationObserver(sync); observer.observe(root, { attributes: true, attributeFilter: ["data-pos-template"] }); return () => observer.disconnect(); }, []);
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [quickStockId, setQuickStockId] = useState("");
   const [quantityFocus, requestQuantityFocus] = useState(0);
@@ -124,6 +144,7 @@ export function PosWorkspace() {
   const [heldOpen, setHeldOpen] = useState(false);
   const [heldCarts, setHeldCarts] = useState<{ id: string; branchId: string; cart: CartLine[]; customer: Customer | null; discount: number; discountMode: "percent" | "fixed"; payments: PaymentLine[]; createdAt: string }[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [detailMedicine, setDetailMedicine] = useState<Medicine | null>(null);
   useEffect(() => {
     if (!cartOpen) return;
     const dialog = cartDialog.current;
@@ -637,7 +658,7 @@ export function PosWorkspace() {
   useEffect(() => {
     function shortcuts(event: KeyboardEvent) {
       const modal = document.querySelector("dialog[open]");
-      if (saving || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || (modal && modal !== cartDialog.current) || calculatorOpen || opening || closing || historyOpen || customerQuickOpen || accountQuickOpen || document.querySelector(".ui-select-popup:popover-open")) return;
+      if (saving || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || (modal && modal !== cartDialog.current) || detailMedicine || calculatorOpen || opening || closing || historyOpen || customerQuickOpen || accountQuickOpen || document.querySelector(".ui-select-popup:popover-open")) return;
       if ((event.key === "F2" || event.key === "F1") && !checkoutOpen && !heldOpen && !receipt) { event.preventDefault(); focusSearch(); }
       if (event.key === "F7") { event.preventDefault(); if (!checkoutOpen && !heldOpen && !receipt) setCartOpen(true); return; }
       if (event.key === "F6" && quickLine && !checkoutOpen && !heldOpen && !receipt) { event.preventDefault(); setCartOpen(false); requestQuantityFocus(value => value + 1); }
@@ -651,12 +672,13 @@ export function PosWorkspace() {
         if (heldOpen) setHeldOpen(false);
         else if (checkoutOpen) setCheckoutOpen(false);
         else if(scannerOpen){setScannerOpen(false);setScanPending(0);searchInput.current?.focus();}
-        else setCartOpen(false);
+        else if (cartOpen) setCartOpen(false);
+        else if (expanded) setExpanded(false);
       }
     }
     window.addEventListener("keydown", shortcuts);
     return () => window.removeEventListener("keydown", shortcuts);
-  }, [calculatorOpen, quickLine, focusSearch, saving, checkoutOpen, heldOpen, receipt, canCreateSales, cart.length,scannerOpen,scanPending,searchCommitting,opening,closing,historyOpen,customerQuickOpen,accountQuickOpen,openCheckout]);
+  }, [calculatorOpen, quickLine, focusSearch, saving, checkoutOpen, heldOpen, receipt, canCreateSales, cart.length,scannerOpen,scanPending,searchCommitting,opening,closing,historyOpen,customerQuickOpen,accountQuickOpen,detailMedicine,expanded,cartOpen,openCheckout]);
 
   const customerPicker = <div className="pos-customer-wrap">
         {customer ? <div className="pos-selected-customer"><span className="pos-customer-icon"><UserRound size={16} /></span><span><strong>{language === "bn" ? customer.nameBangla || customer.name : customer.name}</strong><small>{customer.phone} · {t("Due")} {money(numeric(customer.balance))}</small></span><button className="pos-icon-action" onClick={() => { setCustomer(null); setCustomerQuery(""); setCustomerOpen(true); }} aria-label={t("Change customer")} title={t("Change customer")}><X size={15} /></button></div> : <><label className="pos-field-caption" htmlFor="customer-search">{t("Customer")} <span>{t("optional")}</span></label><div className="pos-input-with-icon"><UserRound size={16} /><input id="customer-search" value={customerQuery} onChange={(event) => { setCustomerQuery(event.target.value); setCustomerOpen(true); }} onFocus={() => setCustomerOpen(true)} placeholder={t("Search name or phone")} autoComplete="off" onKeyDown={(event) => { if (event.key === "Escape") setCustomerOpen(false); if (event.key === "Enter" && customers[0]) { event.preventDefault(); setCustomer(customers[0]); setCustomerQuery(""); setCustomerOpen(false); } }} /></div><small className="pos-opd-hint">{t("No customer selected. This will be a walk-in sale.")}</small>{customerOpen && customerQuery.trim() && <div className="pos-customer-options">{customerSearchLoading ? <DataSkeleton rows={2}>{t("Searching customers…")}</DataSkeleton> : customerSearchError ? <div className="pos-customer-search-state is-error">{t(customerSearchError)}</div> : customers.length > 0 ? customers.map((item) => <button key={item.id} type="button" onClick={() => { setCustomer(item); setCustomerQuery(""); setCustomerOpen(false); }}><strong>{language === "bn" ? item.nameBangla || item.name : item.name}</strong><small>{item.phone} · {t("Balance")} {money(numeric(item.balance))}</small></button>) : <div className="pos-customer-search-state">{t("No matching customer found.")}</div>}</div>}</>}
@@ -675,6 +697,7 @@ export function PosWorkspace() {
   </>;
 
   const checkoutContent = <>
+    {!session && <div className="pos-checkout-register-banner" role="alert"><CircleAlert size={16} /><span>{t("Register closed")} · {t("Open the cash register before completing a sale.")}</span><button type="button" disabled={saving} onClick={() => { setRegisterBranch(branchId); setOpening(true); }}>{t("Open register")}</button></div>}
     <div className="pos-checkout-heading"><div><p className="eyebrow">{t("STEP 2 OF 2 · CHECKOUT")}</p><h2 id="pos-checkout-title">{t("Review & pay")}</h2><p>{totalUnits} {t(totalUnits === 1 ? "unit" : "units")} · {customer ? language === "bn" ? customer.nameBangla || customer.name : customer.name : t("Walk-in customer")}</p></div><button type="button" disabled={saving} className="pos-checkout-back" onClick={() => { setCheckoutOpen(false); setCartOpen(true); }}><ChevronRight size={15}/> {t("Back to cart")}</button><button type="button" className="pos-checkout-calculator" aria-label={t("Calculator")} title="F9" disabled={saving} onClick={() => setCalculatorOpen(true)}><Calculator size={16}/><span>{t("Calculator")}</span></button><button type="button" className="purchase-close pos-checkout-close" disabled={saving} aria-label={t("Close checkout")} onClick={() => setCheckoutOpen(false)}><X size={18}/></button></div>
     {error && <div className="pos-alert pos-alert-error pos-checkout-error" role="alert"><CircleAlert size={16}/><span>{t(error)}</span></div>}
     <div className="pos-checkout-body"><div className="pos-checkout-main">
@@ -737,12 +760,13 @@ export function PosWorkspace() {
         </div>}
         {scannerOpen&&canCreateSales&&branchId&&!checkoutOpen&&!heldOpen&&!receipt&&!opening&&!closing&&!historyOpen&&<BarcodeScanner key={branchId} branchId={branchId} onMedicine={addMedicine} onPendingChange={setScanPending} onClose={()=>{setScannerOpen(false);setScanPending(0);searchInput.current?.focus();}}/>}
         <div className="pos-results-meta"><span>{loading ? t("Loading catalog…") : searchCommitting ? t("Finding your selection…") : catalogRefreshing ? t("Updating results…") : `${visibleMedicines.length} ${t(unitId ? "matching" : "shown")}${!unitId && totalProducts > medicines.length ? ` ${t("of")} ${totalProducts}` : ""} ${t("medicines")}`}</span><span><span className="pos-dot-green"/> {t("Batch stock · selected branch")}</span></div>
-        {loading && !visibleMedicines.length ? <DataSkeleton variant={viewMode === "list" ? "table" : "cards"} rows={6}>{t("Loading catalog…")}</DataSkeleton> : viewMode === "list" ? <><CatalogList medicines={visibleMedicines} branchId={branchId} selected={query.trim() ? keyboardProduct : -1} canAdd={canCreateSales} onAdd={addMedicine} money={money}/>{!loading && !visibleMedicines.length && <p className="pos-list-empty">{t("No matching medicines")}</p>}</> : <div className="pos-product-grid">{visibleMedicines.map((medicine, index) => {
+        {loading && !visibleMedicines.length ? <DataSkeleton variant={viewMode === "list" ? "table" : "cards"} rows={6}>{t("Loading catalog…")}</DataSkeleton> : viewMode === "list" ? <><CatalogList medicines={visibleMedicines} branchId={branchId} selected={query.trim() ? keyboardProduct : -1} canAdd={canCreateSales} onAdd={addMedicine} onDetails={setDetailMedicine} money={money}/>{!loading && !visibleMedicines.length && <p className="pos-list-empty">{t("No matching medicines")}</p>}</> : <div className="pos-product-grid">{visibleMedicines.map((medicine, index) => {
           const available = sellableStocks(medicine.stocks ?? [], branchId).reduce((sum, stock) => sum + stock.quantity, 0);
           const earliest = sellableStocks(medicine.stocks ?? [], branchId).sort((a,b) => a.expiryDate.localeCompare(b.expiryDate))[0];
-          return <button type="button" key={medicine.id} style={{ "--medicine-hue": Math.round(index * 360 / Math.max(visibleMedicines.length, 1)) } as React.CSSProperties} data-keyboard-active={query.trim() && index === keyboardProduct ? "true" : undefined} data-pos-result={index} className={`pos-product-card ${available === 0 ? "out-of-stock" : ""}`} onClick={event => addMedicine(medicine, event.detail === 0)} disabled={available === 0 || !canCreateSales}>
+          const tintIndex = [...(medicine.category?.id ?? medicine.id)].reduce((total, char) => total + char.charCodeAt(0), 0) % 6;
+          return <div className="pos-product-cell" key={medicine.id} data-keyboard-active={query.trim() && index === keyboardProduct ? "true" : undefined} data-pos-result={index}><button type="button" data-pos-tint={String(tintIndex)} className={`pos-product-card ${available === 0 ? "out-of-stock" : ""}`} onClick={event => addMedicine(medicine, event.detail === 0)} disabled={available === 0 || !canCreateSales}>
             <span className="pos-product-icon"><Package size={19}/></span><span className="pos-product-copy"><strong>{medicineName(medicine)}</strong><small>{[medicine.strength, medicine.dosageForm || medicine.genericName].filter(Boolean).join(" · ") || t("Pharmacy medicine")}</small><small className="pos-product-brand">{medicine.medicineManufacturer?.name || medicine.category?.name || t("Catalog item")}</small></span><span className={`pos-stock-badge ${available > 0 ? "" : "empty"}`}>{available > 0 ? `${available} ${medicine.unit || t("pcs")}` : t("Out of stock")}</span><span className="pos-product-bottom"><span><strong>{money(numeric(medicine.salePrice) || numeric(earliest?.mrp) || numeric(medicine.mrp))}</strong><small>{earliest ? `${t("Batch")} ${earliest.batchNumber}` : medicine.barcode || t("No batch")}</small></span><span className="pos-add-icon"><Plus size={17}/></span></span>
-          </button>;
+          </button><button type="button" className="pos-product-detail-trigger" aria-label={`${t("View details")} ${medicineName(medicine)}`} onClick={() => setDetailMedicine(medicine)}>{t("View details")}</button></div>;
         })}{!loading && visibleMedicines.length === 0 && <div className="pos-no-products"><Package size={22}/><strong>{t("No matching medicines")}</strong><span>{unitId && hasMoreProducts ? t("Load more results to find medicines in this unit.") : t("Try another name or clear some filters.")}</span></div>}</div>}
         {hasMoreProducts && <button type="button" className="pos-load-more" disabled={loading} onClick={() => void loadProducts(productPage + 1, true)}>{loading ? t("Loading more…") : `${t("Load more medicines")}${!unitId && totalProducts > medicines.length ? ` · ${totalProducts - medicines.length} ${t("remaining")}` : ""}`}</button>}
         <div className="pos-catalog-footer"><span><Activity size={14}/> {t("Prices and batch availability come from current stock.")}</span><span>{t("Whole-unit quantities only")}</span></div>
@@ -751,6 +775,7 @@ export function PosWorkspace() {
     </div>
     <button className="pos-mobile-cart-bar" onClick={() => setCartOpen(true)} aria-keyshortcuts="F7" title={t("Open current sale")+" (F7)"} aria-label={t("Open current sale")}><span className="pos-mobile-cart-icon"><ShoppingCart size={18}/><i>{totalUnits}</i></span><span><strong>{totalUnits} {t(totalUnits === 1 ? "item" : "items")}</strong><small>{t("Tap to review order")}</small></span><strong className="pos-mobile-cart-total">{money(total)}</strong><kbd className="pos-cart-shortcut">F7</kbd><ChevronRight size={17}/></button>
     {cartOpen && <dialog ref={cartDialog} className="pos-cart-modal" aria-label={t("Current sale")} onCancel={() => setCartOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) { const box = event.currentTarget.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) setCartOpen(false); } }}>{cartContent}</dialog>}
+    {detailMedicine && <PosProductDetailDialog medicine={detailMedicine} branchId={branchId} onClose={() => setDetailMedicine(null)} onAdd={medicine => addMedicine(medicine, false)} money={money} medicineName={medicineName} />}
     {checkoutOpen && <div className="pos-checkout-backdrop" role="presentation" onClick={(event) => { if (!saving && event.target === event.currentTarget) setCheckoutOpen(false); }}><section className="pos-checkout-dialog pos-review-dialog" data-settlement={paymentAllocation.error ? "invalid" : due > 0 ? paid > 0 ? "partial" : "due" : "paid"} role="dialog" aria-modal="true" aria-labelledby="pos-checkout-title" onClick={(event) => event.stopPropagation()}>{checkoutContent}</section></div>}
     {checkoutOpen && calculatorOpen && <PosCalculator onClose={() => setCalculatorOpen(false)}/>}
     {receipt && <ReceiptPreview receipt={receipt} onClose={() => setReceipt(null)}/>}
