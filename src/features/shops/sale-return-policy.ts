@@ -23,8 +23,14 @@ export function saleReturnPayload(source:SaleAllowance,quantities:Record<string,
  const items=source.items.flatMap(i=>{const raw=(quantities[i.saleItemId]??'').trim();if(!raw||raw==='0')return [];if(!/^\d+$/.test(raw)||!qty(raw)||Number(raw)<1||Number(raw)>Number(i.remainingQuantity))throw new Error('Return quantity exceeds the available allowance.');return [{saleItemId:i.saleItemId,quantity:Number(raw)}];});
  const body={saleId:source.saleId,note:note.trim(),items};if(!validSaleReturnBody(body)||source.status!=='completed')throw new Error('Choose at least one available item to return.');return body;
 }
+/** Scope-only summary validation for a branch-wide return list. The source
+ * invoice is fetched and fully validated before opening return details. */
+export function validSaleReturnListingRecord(v:unknown,tenantId:string,branchId:string):v is SaleReturnRecord{
+ if(!obj(v)||!uuid(v.id)||v.tenantId!==tenantId||v.branchId!==branchId||!uuid(v.saleId)||!uuid(v.customerId)||v.type!=='pos'||typeof v.invoiceNumber!=='string'||!['pending','completed','rejected'].includes(String(v.status))||typeof v.createdAt!=='string'||!Number.isFinite(Date.parse(v.createdAt))||(v.note!=null&&typeof v.note!=='string')||!['totalPrice','dueReduction','advanceCredit','cashCredit','refundedAmount'].every(k=>amount(v[k])))return false;
+ try{const credit=cents(v.advanceCredit)+cents(v.cashCredit);return cents(v.refundedAmount)<=cents(v.cashCredit)&&(v.status==='completed'?cents(v.dueReduction)+credit===cents(v.totalPrice):cents(v.dueReduction)+credit+cents(v.refundedAmount)===BigInt(0));}catch{return false;}
+}
 export function validSaleReturnRecord(v:unknown,sale:SaleDetail):v is SaleReturnRecord{
- if(!obj(v)||!uuid(v.id)||v.tenantId!==sale.tenantId||v.branchId!==sale.branchId||v.saleId!==sale.id||v.customerId!==sale.customerId||v.type!=='pos'||typeof v.invoiceNumber!=='string'||!['pending','completed','rejected'].includes(String(v.status))||typeof v.createdAt!=='string'||!Number.isFinite(Date.parse(v.createdAt))||(v.note!=null&&typeof v.note!=='string')||!['totalPrice','dueReduction','advanceCredit','cashCredit','refundedAmount'].every(k=>amount(v[k])))return false;
+ if(!validSaleReturnListingRecord(v,sale.tenantId,sale.branchId)||v.saleId!==sale.id||v.customerId!==sale.customerId)return false;
  try{const credit=cents(v.advanceCredit)+cents(v.cashCredit);return cents(v.totalPrice)<=cents(sale.netPrice)&&cents(v.refundedAmount)<=cents(v.cashCredit)&&(v.status==='completed'?cents(v.dueReduction)+credit===cents(v.totalPrice):cents(v.dueReduction)+credit+cents(v.refundedAmount)===BigInt(0))&&(sale.customer.isWalkIn?cents(v.advanceCredit)===BigInt(0):cents(v.cashCredit)===BigInt(0));}catch{return false;}
 }
 export function validSaleReturnDetail(v:unknown,sale:SaleDetail):v is SaleReturnDetail{
