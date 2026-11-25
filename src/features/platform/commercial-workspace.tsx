@@ -204,6 +204,8 @@ export function PlanCatalog({
   const editorDialog=useRef<HTMLDialogElement>(null),statusDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const node=editorDialog.current;if(editorOpen)node?.showModal();return()=>node?.close();},[editorOpen]);
   useEffect(()=>{const node=statusDialog.current;if(statusPlan)node?.showModal();return()=>node?.close();},[statusPlan]);
+  const [previewPlan,setPreviewPlan]=useState<PlanVersion|null>(null);const previewDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const node=previewDialog.current;if(previewPlan)node?.showModal();return()=>node?.close();},[previewPlan]);
   const closeEditor=()=>{if(c.disabled)return;setEditorOpen(false);onLock(false);};
   const closeStatus=()=>{if(c.disabled)return;setStatusPlan(null);onLock(false);};
   const { client: transportRef, setError: reportError } = c;
@@ -337,10 +339,7 @@ export function PlanCatalog({
                     <p>
                               BDT {p.config.price} / {t(p.config.term.kind)}
                     </p>
-                    <details>
-                      <summary>{t("Preview agreed terms")}</summary>
-                      <PlanTerms config={p.config} />
-                    </details>
+                    <button type="button" onClick={() => setPreviewPlan(p)}>{t("Preview agreed terms")}</button>
                   </div>
                   {canManage && (
                     <ActionMenu label={`${t("Actions")}: ${p.config.name} · v${p.version}`} disabled={c.disabled} items={[
@@ -379,6 +378,7 @@ export function PlanCatalog({
             </nav>}
           </>
         )}
+        {previewPlan && (<dialog ref={previewDialog} className="platform-confirm commercial-editor-dialog" aria-label={t("Preview agreed terms")} onCancel={event => { event.preventDefault(); setPreviewPlan(null); }}><div className="commercial-editor"><header><h3>{previewPlan.config.name} · v{previewPlan.version}</h3><button type="button" onClick={() => setPreviewPlan(null)}>{t("Close")}</button></header><PlanTerms config={previewPlan.config} /></div></dialog>)}
         {canManage && editorOpen && (<dialog ref={editorDialog} className="platform-confirm commercial-editor-dialog" aria-label={t(editing?'Edit draft':'Create plan draft')} onCancel={e=>{e.preventDefault();closeEditor();}}>
           <form onSubmit={save} className="commercial-editor">
             <header>
@@ -654,6 +654,7 @@ export function ShopSubscription({
     [morePlans, setMorePlans] = useState(false);
   const [extensionDays, setExtensionDays] = useState(7);
   const cancelDialog = useRef<HTMLDialogElement>(null);
+  const termsDialog = useRef<HTMLDialogElement>(null);
   const [startAt,setStartAt]=useState(()=>new Date(Date.now()+21600000).toISOString().slice(0,16));
   const { client: transportRef, alive: aliveRef, setError: reportError } = c;
   const load = useCallback(async () => {
@@ -781,10 +782,8 @@ export function ShopSubscription({
                   BDT {subscription.snapshot.price} /{" "}
                   {t(subscription.snapshot.term.kind)}
                 </p>
-                <details>
-                  <summary>{t("Preview agreed terms")}</summary>
-                  <PlanTerms config={subscription.snapshot} />
-                </details>
+                <button type="button" onClick={() => termsDialog.current?.showModal()}>{t("Preview agreed terms")}</button>
+                <dialog ref={termsDialog} className="platform-confirm commercial-editor-dialog" aria-label={t("Preview agreed terms")}><div className="commercial-editor"><header><h3>{subscription.snapshot.name}</h3><button type="button" onClick={() => termsDialog.current?.close()}>{t("Close")}</button></header><PlanTerms config={subscription.snapshot} /></div></dialog>
                 {onOpenBilling && (
                   <button type="button" disabled={c.disabled} onClick={onOpenBilling}>
                     {t("Review shop billing")}
