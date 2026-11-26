@@ -8,10 +8,11 @@ import {sessionBoundary} from '@/lib/api/session-boundary';
 import {type ShopContext} from './shop-contract';
 import {type WorkspaceBranch} from './workspace-contract';
 import {createWorkspaceClient,WorkspaceError} from './workspace-client';
-import {validPurchaseBody,validPurchaseResult,purchaseTotals,type PurchaseBody} from './purchase-policy';
+import {validPurchaseBody,validPurchaseResult,purchaseTotals,purchaseLinePreview,type PurchaseBody} from './purchase-policy';
 import {purchaseMedicineDefaults} from './purchase-medicine-defaults';
 type Line={key:string;medicineId:string;unit:string;price:string;salePrice:string;mrp:string;quantity:string;batchNumber:string;expiryDate:string;rackNumber:string;discountAmount:string;prefillLoading:boolean;prefillError:string};
-const newLine=():Line=>({key:crypto.randomUUID(),medicineId:'',unit:'Pcs',price:'0',salePrice:'0',mrp:'0',quantity:'1',batchNumber:'',expiryDate:'',rackNumber:'',discountAmount:'0',prefillLoading:false,prefillError:''});
+const deliveryDefaults=()=>({unit:'Pcs',price:'0',salePrice:'0',mrp:'0',quantity:'1',batchNumber:'',expiryDate:'',rackNumber:'',discountAmount:'0'});
+const newLine=():Line=>({key:crypto.randomUUID(),medicineId:'',...deliveryDefaults(),prefillLoading:false,prefillError:''});
 const fields=[['batchNumber','Batch number'],['expiryDate','Expiry date'],['quantity','Quantity'],['unit','Unit'],['price','Unit cost'],['salePrice','Sale price'],['mrp','MRP'],['discountAmount','Line discount'],['rackNumber','Rack']] as const;
 export function PurchaseEditor({context,branch,onClose,onSaved}:{context:ShopContext;branch:WorkspaceBranch;onClose:()=>void;onSaved:(reference:string)=>void}){
  const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null),client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null),active=useRef(false),submitting=useRef(false),attempt=useRef<{body:PurchaseBody;key:string}|null>(null),medicineRequests=useRef(new Map<string,number>());
@@ -22,7 +23,7 @@ export function PurchaseEditor({context,branch,onClose,onSaved}:{context:ShopCon
  function close(){if(!submitting.current&&!uncertain)onClose();}
  async function selectMedicine(key:string,id:string){
   const revision=(medicineRequests.current.get(key)??0)+1;medicineRequests.current.set(key,revision);
-  setError('');setLines(current=>current.map(line=>line.key===key?{...line,medicineId:id,unit:'Pcs',price:'0',salePrice:'0',mrp:'0',prefillLoading:!!id,prefillError:''}:line));
+  setError('');setLines(current=>current.map(line=>line.key===key?{...line,...(line.medicineId===id?{}:deliveryDefaults()),medicineId:id,unit:'Pcs',price:'0',salePrice:'0',mrp:'0',prefillLoading:!!id,prefillError:''}:line));
   if(!id||!client.current)return;
   try{
    const medicine=await client.current.medicine(id,branch.id);
@@ -62,6 +63,7 @@ export function PurchaseEditor({context,branch,onClose,onSaved}:{context:ShopCon
     {line.prefillLoading&&<p role="status" className="tenant-purchase-prefill-note">{t('Loading medicine prices and unit…')}</p>}
     {line.prefillError&&<p role="alert" className="shop-access-error">{t(line.prefillError)}</p>}
     <div className="tenant-editor-grid">{fields.map(([key,label])=><label key={key}><span>{t(label)}{key==='rackNumber'?'':' *'}</span><input aria-label={`${t(label)} ${index+1}`} disabled={line.prefillLoading&&['unit','price','salePrice','mrp'].includes(key)} required={key!=='rackNumber'} type={key==='expiryDate'?'date':'text'} inputMode={['price','salePrice','mrp','discountAmount'].includes(key)?'decimal':key==='quantity'?'numeric':undefined} maxLength={key==='unit'?50:100} value={line[key]} onChange={event=>setLines(value=>value.map(item=>item.key===line.key?{...item,[key]:event.target.value}:item))}/></label>)}</div>
+    <PurchaseLineEstimate line={line} index={index} t={t}/>
     <small className="tenant-purchase-prefill-note">{t('Unit and catalog prices fill automatically. Enter the new batch number and expiry for this delivery.')}</small>
    </section>)}
    <button type="button" disabled={lines.length>=50} onClick={()=>setLines(value=>[...value,newLine()])}>{t('Add purchase line')}</button>
@@ -76,4 +78,8 @@ export function PurchaseEditor({context,branch,onClose,onSaved}:{context:ShopCon
    </footer>
   </form>
  </dialog>;
+}
+function PurchaseLineEstimate({line,index,t}:{line:Line;index:number;t:(key:string)=>string}){
+ const estimate=line.medicineId&&!line.prefillLoading&&!line.prefillError?purchaseLinePreview(line.quantity,line.price,line.discountAmount):null;
+ return <div className="tenant-purchase-line-preview"><span>{t('Line total')} <small>({t('Quantity')} × {t('Unit cost')} − {t('Line discount')})</small></span><output aria-label={`${t('Line total')} ${index+1}`}>{estimate===null?'—':`BDT ${estimate.toFixed(2)}`}</output></div>;
 }

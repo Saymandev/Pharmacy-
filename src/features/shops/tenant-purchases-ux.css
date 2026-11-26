@@ -50,6 +50,10 @@
 .tenant-purchase-detail-dialog .tenant-purchase-lines>.tenant-purchase-line p{margin:0;font-size:12px;color:var(--ink-soft)}
 .tenant-purchase-detail-dialog .tenant-purchase-lines>.tenant-purchase-line>span{font-size:13px;line-height:1.45}
 .tenant-purchase-editor .tenant-purchase-prefill-note{display:block;margin:7px 0;color:var(--ink-soft);font-size:12px;line-height:1.5}
+.tenant-purchase-editor .tenant-purchase-line-preview{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;padding:11px 13px;margin:11px 0;border:1px solid var(--line);border-radius:10px;background:var(--brand-wash)}
+.tenant-purchase-editor .tenant-purchase-line-preview>span{font-size:13px;font-weight:700;color:var(--ink)}
+.tenant-purchase-editor .tenant-purchase-line-preview small{font-weight:500;color:var(--ink-soft)}
+.tenant-purchase-editor .tenant-purchase-line-preview output{font-size:15px;font-variant-numeric:tabular-nums;font-weight:800;color:var(--brand-dark)}
 @media(max-width:700px){
  .tenant-workspace .tenant-purchase-hub .tenant-feature-cards{grid-template-columns:minmax(0,1fr)}
  .tenant-workspace .tenant-purchase-hub .tenant-feature-cards>.tenant-purchase-hub-card{min-height:170px}
