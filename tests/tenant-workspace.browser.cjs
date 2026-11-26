@@ -609,7 +609,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await manager.getByRole('tab',{name:'Advance ledger',exact:true}).click();
    const ledgerFiltersButton=manager.getByRole('region',{name:'Customer detail'}).getByRole('button',{name:/^Filters/});
    const ledgerFilterModal=page.getByRole('dialog',{name:'Ledger filters',exact:true});
-   await ledgerFiltersButton.click();await ledgerFilterModal.locator('select').selectOption('refunded');await ledgerFilterModal.getByRole('button',{name:'Apply filters',exact:true}).click();await ledgerFilterModal.waitFor({state:'hidden'});await manager.getByText('No advance activity for these filters.',{exact:true}).waitFor();await manager.locator('.customer-wallet').getByText('BDT 30.00',{exact:true}).waitFor();
+   await ledgerFiltersButton.click();assert.ok(await ledgerFilterModal.evaluate(node=>node.getBoundingClientRect().width>=700&&getComputedStyle(node.querySelector('.tenant-filter-body form')).gridTemplateColumns.split(' ').length>=3),'customer ledger filters use the roomy multi-column layout');await ledgerFilterModal.locator('select').selectOption('refunded');await ledgerFilterModal.getByRole('button',{name:'Apply filters',exact:true}).click();await ledgerFilterModal.waitFor({state:'hidden'});await manager.getByText('No advance activity for these filters.',{exact:true}).waitFor();await manager.locator('.customer-wallet').getByText('BDT 30.00',{exact:true}).waitFor();
    await manager.getByRole('button',{name:'Refund advance',exact:true}).click();await manager.getByRole('spinbutton',{name:'Amount',exact:true}).fill('31');await manager.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);await manager.getByRole('checkbox').check();await manager.getByRole('button',{name:'Confirm refund advance',exact:true}).click();await manager.getByRole('alert').getByText('Refund exceeds the current advance balance.',{exact:true}).waitFor();assert.equal(customerRefunded,0);await manager.getByRole('spinbutton',{name:'Amount',exact:true}).fill('5');await manager.getByRole('button',{name:'Confirm refund advance',exact:true}).click();await manager.getByRole('button',{name:'Retry same request',exact:true}).click();await manager.locator('.customer-wallet').getByText('BDT 25.00',{exact:true}).waitFor();assert.equal(customerRefunded,1);assert.equal(await manager.locator('.customer-ledger-events li').count(),1);await manager.locator('.wallet-debit').getByText('− BDT 5.00',{exact:true}).waitFor();await manager.locator('.customer-ledger-direction').getByText('Out',{exact:true}).waitFor();await manager.getByText('Transaction reference',{exact:true}).waitFor();
    await ledgerFiltersButton.click();const box=await ledgerFilterModal.boundingBox();await page.mouse.click(Math.max(4,box.x-12),Math.max(4,box.y-12));await ledgerFilterModal.waitFor({state:'hidden'});await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.resolve('../outputs/tenant-customer-ledger-mobile.png')});assert.ok(await manager.evaluateAll(dialogs=>dialogs.every(n=>n.scrollWidth<=n.clientWidth)));
    foreignLedger=true;await manager.getByRole('button',{name:'Reload ledger',exact:true}).click();await manager.getByRole('alert').getByText('Advance ledger could not be verified.',{exact:true}).waitFor();assert.equal(await manager.locator('.customer-ledger-events').count(),0);foreignLedger=false;await manager.getByRole('button',{name:'Close customer details',exact:true}).click();
@@ -690,6 +690,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    const filters=pos.locator('button.pos-filter-toggle');
    await filters.click();
    const filterPanel=page.getByRole('dialog',{name:'Filters',exact:true});
+   assert.ok(await filterPanel.evaluate(node=>node.getBoundingClientRect().width>=700&&getComputedStyle(node.querySelector('.pos-catalog-filters')).gridTemplateColumns.split(' ').length>=3),'POS filters use the wide three-column layout');
+   assert.equal(await filterPanel.getByLabel('Exact barcode',{exact:true}).isVisible(),true,'commonly used barcode filter stays visible without expanding advanced fields');
    assert.deepEqual(await pos.evaluate(node=>{
     const {x,y,width,height}=node.getBoundingClientRect();
     return [x,y,width,height];
@@ -810,6 +812,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    const medicineFilters=page.getByRole('dialog',{name:'Medicine filters'});
    const filterBox=await medicineFilters.boundingBox(),viewport=page.viewportSize();
    assert.ok(filterBox&&filterBox.x>=0&&filterBox.y>=0&&filterBox.x+filterBox.width<=viewport.width+1&&filterBox.y+filterBox.height<=viewport.height+1);
+   assert.ok(filterBox.width>=700&&await medicineFilters.evaluate(node=>getComputedStyle(node.querySelector('.tenant-filter-body form')).gridTemplateColumns.split(' ').length>=3),'catalog filters show three columns at desktop width');
    await medicineFilters.getByLabel('Barcode',{exact:true}).fill('00123');
    await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
    assert.ok(upstream.some(call=>call.query.barcode==='00123'&&call.query.branchId===a1));
@@ -946,6 +949,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
     await medicineFilters.screenshot({path:path.resolve('../outputs/tenant-medicine-filters-single-scroll.png')});
     await page.setViewportSize({width:390,height:844});
     assert.equal(await medicineFilters.evaluate(node=>node.scrollHeight<=node.clientHeight+1&&node.querySelector('.tenant-filter-body').scrollHeight<=node.querySelector('.tenant-filter-body').clientHeight+1),true,'mobile filter modal has only the inner scroll');
+    assert.equal(await medicineFilters.evaluate(node=>getComputedStyle(node.querySelector('.tenant-filter-body form')).gridTemplateColumns.split(' ').length),1,'mobile medicine filters use a single column');
     await medicineFilters.screenshot({path:path.resolve('../outputs/tenant-medicine-filters-mobile-single-scroll.png')});
     await page.setViewportSize({width:1280,height:900});
     await page.getByRole('dialog',{name:'Medicine filters'}).getByRole('button',{name:'Category',exact:true}).click();

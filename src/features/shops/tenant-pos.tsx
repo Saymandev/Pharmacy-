@@ -294,22 +294,22 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchI
     <FilterButton count={Object.keys(query.filters).length} onClick={()=>setFilters({...query.filters})} expanded={!!filters} className="pos-filter-toggle" shortcutLabel="F6" buttonRef={filterTrigger}/>
     {filters&&<FilterModal open={!!filters} onClose={closeFilters} activeCount={Object.keys(query.filters).length} onApply={()=>{setQuery({page:1,search,filters:Object.fromEntries(Object.entries(filters).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value))});closeFilters();}} onClear={()=>{setQuery({page:1,search,filters:{}});closeFilters();}}>
      <div className="pos-catalog-filters">
+      <label>{t('Exact medicine name')}<input maxLength={200} value={filters.name??''} onChange={e=>setFilters({...filters,name:e.target.value})}/></label>
+      <label>{t('Exact Bangla medicine name')}<input maxLength={200} value={filters.nameBangla??''} onChange={e=>setFilters({...filters,nameBangla:e.target.value})}/></label>
+      <label>{t('Exact barcode')}<input maxLength={100} value={filters.barcode??''} onChange={e=>setFilters({...filters,barcode:e.target.value})}/></label>
       {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)&&ref.key==='categoryId').map(ref=><div className="pos-reference-filter" key={ref.key}>
        <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead anchored value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
       </div>)}
+      <label>{t('Dosage form')}<input maxLength={80} value={filters.dosageForm??''} onChange={e=>setFilters({...filters,dosageForm:e.target.value})}/></label>
+      <label>{t('Strength')}<input maxLength={80} value={filters.strength??''} onChange={e=>setFilters({...filters,strength:e.target.value})}/></label>
       <label><span>{t('In stock only')}</span><input type="checkbox" checked={filters.registeredOnly!=='false'} onChange={e=>setFilters({...filters,registeredOnly:e.target.checked?'':'false'})}/></label>
       <details className="pos-advanced-filters">
        <summary>{t('More filters')}</summary>
        {medicineReferences.filter(ref=>context.permissions.includes(ref.permission)&&ref.key!=='categoryId').map(ref=><div className="pos-reference-filter" key={ref.key}>
         <ReferencePicker tenantId={context.tenant.id} kind={ref.kind} label={ref.label} canRead anchored value={filters[ref.key]??''} onChange={id=>setFilters({...filters,[ref.key]:id})}/>
        </div>)}
-      <label>{t('Dosage form')}<input maxLength={80} value={filters.dosageForm??''} onChange={e=>setFilters({...filters,dosageForm:e.target.value})}/></label>
-      <label>{t('Strength')}<input maxLength={80} value={filters.strength??''} onChange={e=>setFilters({...filters,strength:e.target.value})}/></label>
-      <label>{t('Exact medicine name')}<input maxLength={200} value={filters.name??''} onChange={e=>setFilters({...filters,name:e.target.value})}/></label>
-      <label>{t('Exact Bangla medicine name')}<input maxLength={200} value={filters.nameBangla??''} onChange={e=>setFilters({...filters,nameBangla:e.target.value})}/></label>
       <label>{t('Exact generic name')}<input maxLength={200} value={filters.genericName??''} onChange={e=>setFilters({...filters,genericName:e.target.value})}/></label>
       <label>{t('Exact Bangla generic name')}<input maxLength={200} value={filters.genericNameBangla??''} onChange={e=>setFilters({...filters,genericNameBangla:e.target.value})}/></label>
-      <label>{t('Exact barcode')}<input maxLength={100} value={filters.barcode??''} onChange={e=>setFilters({...filters,barcode:e.target.value})}/></label>
       <label>{t('Exact unit')}<input maxLength={50} value={filters.unit??''} onChange={e=>setFilters({...filters,unit:e.target.value})}/></label>
       </details>
      </div>

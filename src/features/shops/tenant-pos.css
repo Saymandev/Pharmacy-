@@ -219,6 +219,33 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
   grid-column: 1 / -1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.filter-modal-dialog .pos-catalog-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.filter-modal-dialog .pos-catalog-filters > :is(label,.pos-reference-filter) {min-width:0}
+.filter-modal-dialog .pos-catalog-filters label {align-items:stretch;min-height:0}
+.filter-modal-dialog .pos-catalog-filters label:has(> input[type=checkbox]) {display:flex;align-items:center;gap:12px}
+.filter-modal-dialog .pos-advanced-filters[open] {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+  gap:14px;
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--canvas);
+}
+.filter-modal-dialog .pos-advanced-filters summary {grid-column:1/-1;margin:0}
+.filter-modal-dialog .pos-advanced-filters > :not(summary) {min-width:0;margin:0}
+@media(max-width:790px) {
+  .filter-modal-dialog .pos-catalog-filters,
+  .filter-modal-dialog .pos-advanced-filters[open] {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px) {
+  .filter-modal-dialog .pos-catalog-filters,
+  .filter-modal-dialog .pos-advanced-filters[open] {grid-template-columns:minmax(0,1fr)}
+}
 .pos-catalog-filters > button { grid-column: 1 / -1; }
 @media(max-width:768px) {
   .tenant-pos-view-switch button span { display: none; }

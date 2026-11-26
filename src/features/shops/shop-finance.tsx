@@ -95,7 +95,7 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
     <label>{t('Search')}<input value={search} maxLength={200} onChange={event=>setSearch(event.target.value)}/></label><button type="submit">{t('Search')}</button>{filters.search&&<button type="button" onClick={()=>{setSearch('');setFilters({...filters,search:''});setPage(1);}}>{t('Clear search')}</button>}
    </form>
    {view!=='accounts'&&<button ref={filterTrigger} type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{t('Filters')}{activeFilterCount>0&&<span className="tenant-finance-filter-count" aria-label={`${activeFilterCount} ${t('active filters')}`}>{activeFilterCount}</span>}</button>}
-   {view!=='accounts'&&filtersOpen&&<FilterPopover width={360} anchorRef={filterTrigger} onClose={closeFilters}><form className="tenant-finance-filter" onSubmit={event=>{
+   {view!=='accounts'&&filtersOpen&&<FilterPopover width={580} anchorRef={filterTrigger} onClose={closeFilters}><form className="tenant-finance-filter" onSubmit={event=>{
     event.preventDefault();
     const data=new FormData(event.currentTarget);
     const startDate=String(data.get('startDate')??''),endDate=String(data.get('endDate')??'');
