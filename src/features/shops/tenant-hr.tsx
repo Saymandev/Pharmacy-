@@ -7,7 +7,7 @@ import {DataSkeleton} from '@/components/ui/skeleton';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {createWorkspaceClient,WorkspaceError} from './workspace-client';
-import {hrKinds,hrDefs,hrName,hrFormValues,hrFormBody,validHrBody,validHrPage,validHrReceipt,type HrKind,type HrRow,type HrPage,type HrAction,type HrField} from './hr-contract';
+import {hrKinds,hrDefs,hrName,hrFormValues,hrFormBody,validHrBody,validHrPage,validHrReceipt,hrDateFilterError,hrDatePreset,type HrKind,type HrRow,type HrPage,type HrAction,type HrField} from './hr-contract';
 import {validTeamPage,type TeamMember} from './team-policy';
 import type {WorkspaceBootstrap,WorkspaceBranch} from './workspace-contract';
 import './team-workspace.css';import './tenant-hr.css';
