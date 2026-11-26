@@ -28,31 +28,40 @@ export function ShopNotifications({context}:{context:ShopContext}){
  const [search,setSearch]=useState(''),[query,setQuery]=useState({page:1,search:'',unread:false});
  const [revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[working,setWorking]=useState(false);
  const [error,setError]=useState(''),[saveError,setSaveError]=useState('');
+ const [connection,setConnection]=useState<'connecting'|'live'|'retrying'>('connecting');
  const canUpdate=context.permissions.includes('notification:update');
  useEffect(()=>{
   const session=sessionBoundary.capture().signal,transport=createWorkspaceClient(context.tenant.id,session);
   client.current=transport;
-  let active=true,socket:Socket|undefined,retry:ReturnType<typeof setTimeout>|undefined;
+  let active=true,socket:Socket|undefined,retry:ReturnType<typeof setTimeout>|undefined,attempt=0;
   const refresh=()=>setRevision(count=>count+1);
   const close=()=>{active=false;clearTimeout(retry);socket?.removeAllListeners();socket?.disconnect();};
+  const schedule=()=>{if(!active)return;clearTimeout(retry);setConnection('retrying');socket?.removeAllListeners();socket?.disconnect();
+   retry=setTimeout(()=>void connect(),Math.min(30000,3000*2**Math.min(attempt++,4)));
+  };
   async function connect(){
    try{
     const value=await transport.notificationTicket() as {ticket?:unknown;socketUrl?:unknown};
-    if(!active||typeof value?.ticket!=='string'||typeof value.socketUrl!=='string')return;
+    if(!active)return;
+    if(typeof value?.ticket!=='string'||typeof value.socketUrl!=='string')throw new Error('Notification ticket is unavailable.');
     socket=io(value.socketUrl+'/tenant',{transports:['websocket'],reconnection:false,auth:{ticket:value.ticket}});
-    socket.on('connect',refresh);
+    socket.on('connect',()=>{attempt=0;setConnection('live');refresh();});
     socket.on('notification:updated',(hint:unknown)=>{
      if(hint&&typeof hint==='object'&&'scope'in hint&&hint.scope==='notifications')refresh();
     });
-    const reconnect=()=>{socket?.removeAllListeners();socket?.disconnect();if(active)retry=setTimeout(()=>void connect(),15000);};
-    socket.on('disconnect',reconnect);
-    socket.on('connect_error',reconnect);
-   }catch{/* REST refresh remains available when realtime is unconfigured. */}
+    socket.on('disconnect',schedule);
+    socket.on('connect_error',schedule);
+   }catch{schedule();}
   }
   void connect();
+  const poll=setInterval(()=>{if(document.visibilityState==='visible')refresh();},60000);
+  const visible=()=>{if(document.visibilityState==='visible')refresh();};
+  const online=()=>{if(!socket?.connected){clearTimeout(retry);attempt=0;void connect();}refresh();};
   window.addEventListener('focus',refresh);
+  document.addEventListener('visibilitychange',visible);
+  window.addEventListener('online',online);
   session.addEventListener('abort',close,{once:true});
-  return()=>{close();window.removeEventListener('focus',refresh);session.removeEventListener('abort',close);client.current=null;transport.dispose();};
+  return()=>{close();clearInterval(poll);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',online);session.removeEventListener('abort',close);client.current=null;transport.dispose();};
  },[context.tenant.id]);
  useEffect(()=>{
   const transport=client.current;
@@ -87,6 +96,7 @@ export function ShopNotifications({context}:{context:ShopContext}){
  return <section className="tenant-catalog tenant-notifications" aria-label={t('Notifications')}>
   <div className="tenant-bulk-toolbar">
    <strong>{new Intl.NumberFormat(languageTag).format(unreadCount)} {t('Unread')}</strong>
+   <span role="status" className="tenant-notification-connection" data-state={connection}>{t(connection==='live'?'Live updates connected':connection==='connecting'?'Connecting to live updates…':'Live updates reconnecting. Refresh remains available.')}</span>
    <button type="button" onClick={()=>setRevision(count=>count+1)}>{t('Refresh')}</button>
    {canUpdate&&<button type="button" disabled={working||loading||!unreadCount} onClick={()=>void markRead()}>{t('Mark all as read')}</button>}
   </div>
