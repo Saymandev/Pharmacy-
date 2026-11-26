@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {hrFormValues,hrFormBody,validHrBody,validHrRow,validHrPage,validHrReceipt,realHrDay} from '../src/features/shops/hr-contract.ts';
+import {hrFormValues,hrFormBody,validHrBody,validHrRow,validHrPage,validHrReceipt,realHrDay,hrDateFilterError,hrDatePreset} from '../src/features/shops/hr-contract.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 const branch='11111111-1111-4111-8111-111111111111',id='22222222-2222-4222-8222-222222222222',stamp='2026-11-17T00:00:00Z';
@@ -16,6 +16,23 @@ test('HR projections reject foreign scopes, credential fields and forged nested 
 });
 test('HR tenant BFF is allowlisted; biometrics and legacy user links cannot be called',()=>{
  const cfg={session:'true',workspace:'true',writes:'true',base:'https://backend.test/api/v1'};assert.ok(tenantWorkspaceTarget('a',['hr','employees'],'GET',cfg));assert.ok(tenantWorkspaceTarget('a',['hr','employees',id,'membership'],'PATCH',cfg));assert.ok(tenantWorkspaceTarget('a',['hr','leaves',id,'decision'],'PATCH',cfg));assert.equal(tenantWorkspaceTarget('a',['hr','employees'],'POST',{...cfg,writes:'false'}),null);for(const path of [['hr','time-cards','webhook'],['hr','attendance-transactions','webhook'],['hr','users',id],['hr','employees',id,'password']])assert.equal(tenantWorkspaceTarget('a',path,'POST',cfg),null);
+});
+test('HR leave rejections need an auditable reason, while approvals can omit a note',()=>{
+ const base={branchId:branch,expectedUpdatedAt:stamp,status:'rejected',note:null};
+ assert.equal(validHrBody(base,'leaves','decision'),false);
+ assert.equal(validHrBody({...base,note:'No'},'leaves','decision'),false);
+ assert.equal(validHrBody({...base,note:'Not enough leave allowance'},'leaves','decision'),true);
+ assert.equal(validHrBody({...base,status:'approved'},'leaves','decision'),true);
+ assert.equal(validHrBody({...base,status:'approved'},'employees','decision'),false);
+});
+test('HR date presets use the shop timezone and reversed ranges are rejected',()=>{
+ const moment=new Date('2026-11-25T19:00:00Z'); // 01:00 on Thursday, Nov 26 in Dhaka.
+ assert.deepEqual(hrDatePreset('today',moment),{from:'2026-11-26',to:'2026-11-26'});
+ assert.deepEqual(hrDatePreset('week',moment),{from:'2026-11-23',to:'2026-11-26'});
+ assert.deepEqual(hrDatePreset('month',moment),{from:'2026-11-01',to:'2026-11-26'});
+ assert.equal(hrDateFilterError('2026-11-27','2026-11-26'),'From date must be on or before to date.');
+ assert.equal(hrDateFilterError('2026-02-31','2026-03-01'),'Enter valid HR filter dates.');
+ assert.equal(hrDateFilterError('2026-11-01','2026-11-30'),null);
 });
 test('HR transport pins route scope, server filters and exact mutation payload; disposal rejects late replies',async()=>{
  const calls=[],client=createWorkspaceClient('a',new AbortController().signal,async(url,options)=>{calls.push({url,options});return Response.json({success:true,data:{}});});await client.hrList('employees',branch,2,{search:'Cashier',status:'active'});assert.ok(calls[0].url.includes('page=2')&&calls[0].url.includes('search=Cashier'));await client.hrCommand('employees','create',null,staff,'hr-test-key-123456');assert.deepEqual(JSON.parse(calls[1].options.body),staff);assert.ok(!('Authorization'in calls[1].options.headers)&&!('X-Tenant-Id'in calls[1].options.headers));client.dispose();await assert.rejects(client.hrList('employees',branch,1));

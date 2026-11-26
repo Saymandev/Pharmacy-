@@ -6,3 +6,4 @@
 }
 .tenant-hr-dialog .tenant-hr-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tenant-hr-dialog .tenant-hr-groups > button { white-space: normal; overflow-wrap: anywhere; }
+.tenant-hr-date-presets{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}.tenant-hr-date-presets button{flex:1 1 110px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);padding:8px 10px;min-width:0}.tenant-hr-date-presets button:hover,.tenant-hr-date-presets button:focus-visible{border-color:var(--brand);background:var(--brand-wash)}.tenant-hr-filter-error{display:block;color:var(--danger,#b42318);font-size:13px;grid-column:1/-1;margin:0}.tenant-hr-filters h3{grid-column:1/-1}.tenant-hr-dialog .tenant-hr-filters{width:min(720px,calc(100vw - 32px));max-width:100%}
