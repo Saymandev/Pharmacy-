@@ -86,3 +86,10 @@
 .customer-ledger-event-info dd{margin:0;font-size:13px;font-weight:650;overflow-wrap:anywhere}
 .customer-ledger-event-note{font-size:12px;margin:12px 0 0}
 @media(max-width:480px){.customer-detail-tabs{flex-wrap:wrap}.tenant-customer-dialog .customer-detail-tabs button{font-size:12px;padding:8px 6px}.customer-ledger-event-info{grid-template-columns:1fr}.customer-ledger-event-top>strong{width:100%;margin-left:0}}
+
+/* Add Customer stays above the list instead of replacing it. */
+.tenant-customer-create-dialog{box-sizing:border-box;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:22px;overflow:auto;overscroll-behavior:contain}
+.tenant-customer-create-dialog .customer-profile-form{max-width:none;margin:0}
+.tenant-customer-create-dialog .customer-profile-form h3{font-size:21px}
+.tenant-customer-create-dialog .customer-profile-form footer{position:sticky;bottom:-22px;margin-bottom:-22px;padding:14px 0 22px}
+@media(max-width:520px){.tenant-customer-create-dialog{padding:14px}.tenant-customer-create-dialog .customer-profile-form fieldset{padding:12px}.tenant-customer-create-dialog .customer-profile-form footer{bottom:-14px;margin-bottom:-14px;padding-bottom:14px}.tenant-customer-create-dialog .customer-profile-form footer button{flex:1}}

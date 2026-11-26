@@ -610,6 +610,7 @@ export const workspaceBangla: Record<string, string> = {
   "Advance ledger": "অ্যাডভান্স লেজার",
   "Customer detail sections": "কাস্টমার ডিটেইলসের সেকশন",
   "Customer sales history": "কাস্টমারের বিক্রয়ের ইতিহাস",
+  "Customer sales filters": "কাস্টমারের বিক্রয় ফিল্টার",
   "Invoices in the selected branch only.": "শুধু নির্বাচিত ব্রাঞ্চের ইনভয়েস।",
   "Invoice search": "ইনভয়েস সার্চ",
   "Customer sales pages": "কাস্টমারের বিক্রয়ের পেজ",
