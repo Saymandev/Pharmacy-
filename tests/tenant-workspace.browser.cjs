@@ -377,6 +377,10 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   await page.keyboard.press('Escape');await quickNav.waitFor({state:'hidden'});
   if(profileMode){
    await go('Settings');
+   await workspace.getByRole('heading',{name:'Workspace & access',exact:true}).waitFor();
+   await workspace.getByRole('navigation',{name:'Settings sections',exact:true}).getByRole('link',{name:'Shop profile',exact:true}).waitFor();
+   const settingsPanel=workspace.locator('.tenant-settings-view');
+   assert.equal(await settingsPanel.evaluate(node=>node.scrollWidth<=node.clientWidth+1),true,'settings layout must not overflow');
    const profile=workspace.getByRole('region',{name:'Shop profile',exact:true});
    await profile.getByLabel('Shop name').fill('Renamed Pharmacy');
    await profile.getByLabel('Phone').fill('01700112233');
