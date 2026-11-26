@@ -3,8 +3,12 @@
 // This is not staging UAT: no real identity provider or production database is contacted.
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
+const screenshotDir=path.resolve(__dirname,'../../outputs');
+fs.mkdirSync(screenshotDir,{recursive:true});
 
 async function listen(server) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -267,7 +271,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await registration.getByLabel('Full name').fill('New Pharmacy Owner');
     await registration.getByLabel('Username',{exact:true}).fill('new-owner');
     await registration.getByLabel('Password',{exact:true}).fill('test-registration-password');
-    await registration.screenshot({path:'/workspace/outputs/owner-transfer-registration-mobile.png'});
+    await registration.screenshot({path:path.join(screenshotDir,'owner-transfer-registration-mobile.png')});
     await registration.getByRole('button',{name:'Create account',exact:true}).click();
     await registration.getByText('Account created. Sign in to accept the transfer.',{exact:true}).waitFor();
     await registration.getByRole('button',{name:'Back to sign in'}).click();
@@ -289,7 +293,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await issuer.getByText('Transfer complete', {exact:true}).waitFor();
     await receiver.getByRole('button', {name:'Check transfer status'}).click();
     await receiver.getByText('Transfer complete', {exact:true}).waitFor();
-    await receiver.screenshot({path:'/workspace/outputs/owner-self-service-mobile.png'});
+    await receiver.screenshot({path:path.join(screenshotDir,'owner-self-service-mobile.png')});
     await receiver.addInitScript(() => {
       localStorage.setItem('pharmacy.language', 'bn');
       localStorage.setItem('pharmacy.theme', 'dark');
@@ -300,7 +304,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await receiver.getByText('ওনার ট্রান্সফার হয়েছে', {exact:true}).waitFor();
     assert.equal(await receiver.locator('html').getAttribute('data-theme'),'dark');
     assert.equal(await receiver.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
-    await receiver.screenshot({path:'/workspace/outputs/owner-self-service-bn-dark.png'});
+    await receiver.screenshot({path:path.join(screenshotDir,'owner-self-service-bn-dark.png')});
     assert.equal(traffic.filter(entry=>entry.path.includes('/owner-self-service/') && entry.body?.action==='confirm').length,1);
     await adminA.getByRole('button',{name:'Platform access',exact:true}).click();
     await adminA.getByRole('button',{name:'Create platform role',exact:true}).click();
@@ -314,7 +318,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     const assignment=adminA.getByRole('dialog',{name:'Assign platform role'});
     await assignment.getByLabel('Platform role',{exact:true}).selectOption({label:'Shop reviewer'});
     await assignment.getByLabel('Reason',{exact:true}).fill('Assign scoped operator role');
-    await assignment.screenshot({path:'/workspace/outputs/platform-role-assignment.png'});
+    await assignment.screenshot({path:path.join(screenshotDir,'platform-role-assignment.png')});
     await assignment.getByRole('button',{name:'Confirm',exact:true}).click();
     await adminA.getByRole('button',{name:'Change platform role',exact:true}).waitFor();
     await adminA.getByRole('button',{name:'Invite platform user',exact:true}).click();
@@ -348,7 +352,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await platformRecipient.getByRole('button',{name:'Accept invitation',exact:true}).click();
     await platformRecipient.getByRole('heading',{name:'Invitation accepted',exact:true}).waitFor();
     assert.ok(platformInvite.acceptedAt);
-    await platformRecipient.screenshot({path:'/workspace/outputs/platform-invitation-mobile.png'});
+    await platformRecipient.screenshot({path:path.join(screenshotDir,'platform-invitation-mobile.png')});
     const eligibleRow=adminA.getByRole('listitem').filter({hasText:'eligible-operator'});
     await eligibleRow.getByRole('button',{name:'Appoint Global Super Admin',exact:true}).click();
     const appointment=adminA.getByRole('dialog',{name:'Appoint Global Super Admin'});
@@ -363,7 +367,7 @@ const capabilities = ['platform:shops:read', 'platform:audit:read', 'platform:sh
     await eligibleRow.getByText('Global Super Admin',{exact:true}).waitFor();
     await eligibleRow.getByRole('button',{name:'Remove Global Super Admin access',exact:true}).click();
     const removal=adminA.getByRole('dialog',{name:'Remove Global Super Admin access'});
-    await removal.screenshot({path:'/workspace/outputs/global-admin-dialog.png'});
+    await removal.screenshot({path:path.join(screenshotDir,'global-admin-dialog.png')});
     await removal.getByLabel('Reason',{exact:true}).fill('End temporary platform administrator appointment');
     await removal.getByLabel('Current password',{exact:true}).fill('fixture-global-password');
     await removal.getByRole('checkbox').check();
