@@ -69,7 +69,7 @@
   .tenant-finance .tenant-finance-actions { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
   .tenant-finance .tenant-finance-search .tenant-bulk-toolbar { flex-basis: 100%; flex-wrap: wrap; }
   .tenant-finance .tenant-finance-search .tenant-bulk-toolbar label { flex: 1 1 100%; }
-  .tenant-finance .tenant-finance-responsive-table {
+  .tenant-workspace .tenant-finance .tenant-finance-responsive-table {
     overflow: visible;
     border: 0;
     background: transparent;
