@@ -25,6 +25,8 @@ type Action = {
 const money = (n: number) => "BDT " + (n / 100).toFixed(2);
 export function BillingWorkspace({
   target,
+  shopName,
+  shopSlug,
   capabilities,
   writesEnabled,
   blocked,
@@ -32,6 +34,8 @@ export function BillingWorkspace({
   onSaved,
 }: {
   target: string;
+  shopName: string;
+  shopSlug: string;
   capabilities: string[];
   writesEnabled: boolean;
   blocked: boolean;
@@ -677,6 +681,8 @@ export function BillingWorkspace({
           action={action}
           data={data}
           target={target}
+          shopName={shopName}
+          shopSlug={shopSlug}
           onLock={onLock}
           onClose={() => setAction(null)}
           onSaved={(value) => {
@@ -712,6 +718,8 @@ function BillingCommand({
   action,
   data,
   target,
+  shopName,
+  shopSlug,
   onLock,
   onClose,
   onSaved,
@@ -719,6 +727,8 @@ function BillingCommand({
   action: Action;
   data: BillingView;
   target: string;
+  shopName: string;
+  shopSlug: string;
   onLock: (v: boolean) => void;
   onClose: () => void;
   onSaved: (value: unknown) => void;
@@ -823,6 +833,12 @@ function BillingCommand({
           <h2>{t(action.title)}</h2>
           <p>{t("Check the shop, amount and reference before confirming.")}</p>
         </header>
+        <div className="billing-confirm-target">
+          <span>{t("Selected shop")}</span>
+          <strong>{shopName}</strong>
+          <small>{shopSlug}</small>
+          <small>{t("Confirm this shop before changing billing records.")}</small>
+        </div>
         {error && <p role="alert">{t(error)}</p>}
         {uncertain && (
           <p role="status">

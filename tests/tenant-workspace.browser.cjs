@@ -6,7 +6,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
 (async()=>{
  const notificationMode=process.env.TENANT_NOTIFICATION_TEST==='1';let notificationRead=false,notificationVersion=1,foreignNotification=false;
  const profileMode=process.env.TENANT_SHOP_PROFILE_TEST==='1';
- let shopProfile={revision:0,name:'Main Pharmacy',address:'',phone:'',logoMediaId:null};
+ let shopProfile={revision:0,name:'Main Pharmacy',address:'',phone:'',logoMediaId:null},profileCommits=0;const profileReceipts=new Map();
  const financeMode=process.env.TENANT_FINANCE_TEST==='1';let financePosts=0,financeAccount=null,movementPosts=0;
  const catalogMode=process.env.TENANT_CATALOG_TEST==='1';
  const teamFixture=process.env.TENANT_HR_TEST==='1'?require('./tenant-hr.fixture.cjs')({branchId:a1,secondBranch:b1}):process.env.TENANT_TEAM_INVITATIONS_TEST==='1'?require('./team-invitations.fixture.cjs')({branchId:a1,secondBranch:a2}):process.env.TENANT_TEAM_TEST==='1'?require('./tenant-team.fixture.cjs')({branchId:a1,secondBranch:a2}):null;
@@ -50,7 +50,13 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   const chunks=[];for await(const chunk of req)chunks.push(chunk);const raw=Buffer.concat(chunks),multipart=String(req.headers['content-type']??'').startsWith('multipart/form-data'),body=raw.length&&!multipart&&String(req.headers['content-type']??'').includes('application/json')?JSON.parse(raw.toString()):undefined;
   const url=new URL(req.url,'http://fixture'),tenant=req.headers['x-tenant-id'],key=req.headers['idempotency-key'];upstream.push({path:url.pathname,query:Object.fromEntries(url.searchParams),tenant,authorization:req.headers.authorization,method:req.method,body,key});
   if(profileMode&&url.pathname==='/api/v1/settings/shop-profile'){
-   if(req.method==='PATCH')shopProfile={...body,revision:body.revision+1};
+   if(req.method==='PATCH'){
+    if(!profileReceipts.has(key)){
+     shopProfile={...body,revision:body.revision+1};profileCommits++;profileReceipts.set(key,shopProfile);
+     res.writeHead(503,{'content-type':'application/json'});res.end(JSON.stringify({success:false,message:'Save committed but response lost'}));return;
+    }
+    assert.deepEqual(profileReceipts.get(key),shopProfile,'retry must not change the committed profile');
+   }
    res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:shopProfile}));return;
   }
   if(profileMode&&url.pathname==='/api/v1/media/upload-multiple'){
@@ -377,7 +383,13 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await profile.getByLabel('Address').fill('Dhaka');
    await profile.getByLabel('Upload shop logo').setInputFiles({name:'logo.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==','base64')});
    await profile.getByRole('button',{name:'Save shop profile'}).click();
+   await profile.getByRole('button',{name:'Retry same request',exact:true}).waitFor();
+   assert.equal(await profile.getByLabel('Shop name').isDisabled(),true,'uncertain profile save must freeze editing');
+   await profile.getByRole('button',{name:'Retry same request',exact:true}).click();
    await profile.getByText('Shop profile saved.').waitFor();
+   assert.equal(profileCommits,1,'lost response must not create a second profile mutation');
+   const saves=upstream.filter(row=>row.path==='/api/v1/settings/shop-profile'&&row.method==='PATCH');
+   assert.equal(saves.length,2);assert.equal(saves[0].key,saves[1].key);assert.deepEqual(saves[0].body,saves[1].body);
    assert.equal(shopProfile.logoMediaId,referenceId);
    assert.equal(shopProfile.name,'Renamed Pharmacy');
    assert.equal(shopProfile.address,'Dhaka');

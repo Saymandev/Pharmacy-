@@ -1,4 +1,5 @@
 export const billingBangla:Record<string,string>={
+ 'Selected shop':'নির্বাচিত শপ','Confirm this shop before changing billing records.':'বিলিং রেকর্ড পরিবর্তনের আগে সঠিক শপটি নিশ্চিত করুন।',
  'Change or negotiate plan':'প্ল্যান চেঞ্জ বা নেগোশিয়েট করুন','Change at renewal':'রিনিউয়ালের সময় চেঞ্জ','Request a negotiated plan':'নেগোশিয়েটেড প্ল্যান রিকোয়েস্ট',
  'Review a renewal quote or request a dedicated agreement. Approval and billing settlement are separate.':'রিনিউয়াল কোট দেখুন অথবা ডেডিকেটেড অ্যাগ্রিমেন্ট রিকোয়েস্ট করুন। অ্যাপ্রুভাল ও বিলিং সেটেলমেন্ট আলাদা।',
  'Change request type':'চেঞ্জ রিকোয়েস্টের ধরন','Available plan':'অ্যাভেইলেবল প্ল্যান','Choose a plan':'প্ল্যান বাছাই করুন','Loading available plans…':'অ্যাভেইলেবল প্ল্যান লোড হচ্ছে…',

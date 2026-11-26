@@ -43,6 +43,7 @@ jobs:
           for suite in customer team media hr register finance; do
             if ! node "tests/run-tenant-${suite}-browser.cjs"; then failed=1; fi
           done
+          if ! TENANT_SHOP_PROFILE_TEST=1 node tests/tenant-workspace.browser.cjs; then failed=1; fi
           if ! node tests/run-billing-portal-browser.cjs; then failed=1; fi
           exit "$failed"
       - name: Verify shop onboarding and activation UI
