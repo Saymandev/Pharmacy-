@@ -26,6 +26,7 @@ const money = (n: number) => "BDT " + (n / 100).toFixed(2);
 export function BillingWorkspace({
   target,
   shopName,
+  shopSlug,
   capabilities,
   writesEnabled,
   blocked,
@@ -34,6 +35,7 @@ export function BillingWorkspace({
 }: {
   target: string;
   shopName: string;
+  shopSlug: string;
   capabilities: string[];
   writesEnabled: boolean;
   blocked: boolean;
@@ -680,6 +682,7 @@ export function BillingWorkspace({
           data={data}
           target={target}
           shopName={shopName}
+          shopSlug={shopSlug}
           onLock={onLock}
           onClose={() => setAction(null)}
           onSaved={(value) => {
@@ -716,6 +719,7 @@ function BillingCommand({
   data,
   target,
   shopName,
+  shopSlug,
   onLock,
   onClose,
   onSaved,
@@ -724,6 +728,7 @@ function BillingCommand({
   data: BillingView;
   target: string;
   shopName: string;
+  shopSlug: string;
   onLock: (v: boolean) => void;
   onClose: () => void;
   onSaved: (value: unknown) => void;
@@ -831,6 +836,7 @@ function BillingCommand({
         <div className="billing-confirm-target">
           <span>{t("Selected shop")}</span>
           <strong>{shopName}</strong>
+          <small>{shopSlug}</small>
           <small>{t("Confirm this shop before changing billing records.")}</small>
         </div>
         {error && <p role="alert">{t(error)}</p>}
