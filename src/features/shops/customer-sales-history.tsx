@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {ArrowUpRight,ReceiptText,X} from 'lucide-react';
 import {Select} from '@/components/ui/select';
 import {DataSkeleton} from '@/components/ui/skeleton';
+import {FilterButton,FilterModal} from '@/components/ui/filter-modal';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {type ShopContext} from './shop-contract';
@@ -17,8 +18,8 @@ const dateTime=(value:string)=>new Date(value).toLocaleString('en-GB',{timeZone:
 const statuses=['pending','completed','rejected','returned'] as const;
 
 export function CustomerSalesHistory({context,branch,customerId,refresh}:{context:ShopContext;branch:WorkspaceBranch;customerId:string;refresh:number}){
- const {t}=useLanguage(),client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null),invoiceDialog=useRef<HTMLDialogElement>(null),invoiceTrigger=useRef<HTMLButtonElement|null>(null);
- const [draft,setDraft]=useState({search:'',status:'',startDate:'',endDate:''}),[query,setQuery]=useState({page:1,filters:{customerId} as Record<string,string>}),[rows,setRows]=useState<SaleRecord[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState('');
+ const {t}=useLanguage(),client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null),invoiceDialog=useRef<HTMLDialogElement>(null),invoiceTrigger=useRef<HTMLButtonElement|null>(null),filterTrigger=useRef<HTMLButtonElement>(null);
+ const [draft,setDraft]=useState({search:'',status:'',startDate:'',endDate:''}),[query,setQuery]=useState({page:1,filters:{customerId} as Record<string,string>}),[rows,setRows]=useState<SaleRecord[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[filtersOpen,setFiltersOpen]=useState(false);
  const [invoice,setInvoice]=useState<SaleDetail|null>(null),[invoiceBusy,setInvoiceBusy]=useState(false),[invoiceError,setInvoiceError]=useState('');
  const revision=useRef(0);
  useEffect(()=>{const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal),sequence=revision;client.current=transport;return()=>{sequence.current++;transport.dispose();};},[context.tenant.id]);
@@ -35,20 +36,28 @@ export function CustomerSalesHistory({context,branch,customerId,refresh}:{contex
   if(!validSaleDetail(value,context.tenant.id,branch.id)||value.customerId!==customerId||value.id!==id)throw new Error('Customer invoice could not be verified.');
   setInvoice(value);
  }catch(cause){if(current===revision.current)setInvoiceError(cause instanceof Error?cause.message:'Invoice could not be loaded.');}finally{if(current===revision.current)setInvoiceBusy(false);}}
- function apply(event:FormEvent){event.preventDefault();if(draft.startDate&&draft.endDate&&draft.startDate>draft.endDate){setError('Start date must be on or before end date.');return;}setQuery({page:1,filters:{customerId,...Object.fromEntries(Object.entries(draft).filter(([,value])=>!!value.trim()))}});}
- function clear(){setDraft({search:'',status:'',startDate:'',endDate:''});setQuery({page:1,filters:{customerId}});}
+ const activeFilters=['status','startDate','endDate'].filter(key=>(query.filters[key]??'').trim()).length;
+ function openFilters(){setDraft(value=>({...value,status:query.filters.status??'',startDate:query.filters.startDate??'',endDate:query.filters.endDate??''}));setFiltersOpen(true);}
+ function closeFilters(){setDraft(value=>({...value,status:query.filters.status??'',startDate:query.filters.startDate??'',endDate:query.filters.endDate??''}));setFiltersOpen(false);}
+ function apply(){if(draft.startDate&&draft.endDate&&draft.startDate>draft.endDate){setError('Start date must be on or before end date.');return;}setError('');setQuery({page:1,filters:{customerId,...Object.fromEntries(Object.entries(draft).filter(([,value])=>!!value.trim()))}});setFiltersOpen(false);}
+ function submitSearch(event:FormEvent){event.preventDefault();apply();}
+ function clear(){setDraft({search:'',status:'',startDate:'',endDate:''});setQuery({page:1,filters:{customerId}});setFiltersOpen(false);setError('');}
  return <section className="customer-sales-history" aria-label={t('Customer sales history')}>
   <div className="customer-section-heading"><div><h3>{t('Customer sales history')}</h3><p>{t('Invoices in the selected branch only.')}</p></div><span className="customer-section-count">{meta?.totalItems??'—'} {t('invoices')}</span></div>
-  <form className="customer-sales-filters" onSubmit={apply}>
+  <form className="customer-sales-toolbar" onSubmit={submitSearch}>
    <label>{t('Invoice search')}<input type="search" maxLength={200} value={draft.search} onChange={event=>setDraft(v=>({...v,search:event.target.value}))} placeholder={t('Invoice number')}/></label>
-   <label>{t('Status')}<Select value={draft.status} onChange={event=>setDraft(v=>({...v,status:event.target.value}))}><option value="">{t('All')}</option>{statuses.map(status=><option value={status} key={status}>{t(status)}</option>)}</Select></label>
+   <button type="submit">{t('Search')}</button>
+   <FilterButton count={activeFilters} onClick={openFilters} expanded={filtersOpen} buttonRef={filterTrigger}/>
+   <button type="button" onClick={clear}>{t('Clear')}</button>
+  </form>
+  {filtersOpen&&<FilterModal open={filtersOpen} onClose={closeFilters} title={t('Customer sales filters')} activeCount={activeFilters} onApply={apply} onClear={clear}>
+   <label>{t('Status')}<Select aria-label={t('Status')} value={draft.status} onChange={event=>setDraft(v=>({...v,status:event.target.value}))}><option value="">{t('All')}</option>{statuses.map(status=><option value={status} key={status}>{t(status)}</option>)}</Select></label>
    <label>{t('From date')}<input type="date" value={draft.startDate} onChange={event=>setDraft(v=>({...v,startDate:event.target.value}))}/></label>
    <label>{t('To date')}<input type="date" value={draft.endDate} onChange={event=>setDraft(v=>({...v,endDate:event.target.value}))}/></label>
-   <div className="customer-sales-filter-actions"><button type="submit">{t('Apply filters')}</button><button type="button" onClick={clear}>{t('Clear')}</button></div>
-  </form>
+  </FilterModal>}
   {error&&<p role="alert">{t(error)}</p>}
   {busy?<DataSkeleton rows={3}>{t('Loading…')}</DataSkeleton>:<><ul className="customer-sales-list">{rows.map(row=><li key={row.id}><button type="button" onClick={event=>void openInvoice(row.id,event.currentTarget)} aria-label={`${t('Open invoice')} ${row.invoiceNumber}`}>
-   <span className="customer-sale-icon"><ReceiptText size={20}/></span><span className="customer-sale-main"><strong>{row.invoiceNumber}</strong><small>{dateTime(row.createdAt)} · {t(row.status)}</small></span><span className="customer-sale-amounts"><strong>{money(row.netPrice)}</strong><small>{t('Paid')}: {money(row.paidAmount)}</small><small>{t('Outstanding due')}: {money(row.dueAmount)}</small></span><ArrowUpRight size={17} aria-hidden="true"/>
+   <span className="customer-sale-icon"><ReceiptText size={20}/></span><span className="customer-sale-main"><strong>{row.invoiceNumber}</strong><small>{dateTime(row.createdAt)}</small><span className="customer-sale-status" data-status={row.status}>{t(row.status)}</span></span><span className="customer-sale-amounts"><strong>{money(row.netPrice)}</strong><small>{t('Paid')}: {money(row.paidAmount)}</small><small className={Number(row.dueAmount)>0?'customer-sale-due':undefined}>{t('Outstanding due')}: {money(row.dueAmount)}</small></span><ArrowUpRight size={17} aria-hidden="true"/>
   </button></li>)}</ul>{!rows.length&&<p className="customer-sales-empty">{t('No sales found for this customer in the selected branch.')}</p>}
   <nav aria-label={t('Customer sales pages')}><button type="button" disabled={!meta?.hasPreviousPage} onClick={()=>setQuery(v=>({...v,page:v.page-1}))}>{t('Previous')}</button><span>{query.page} / {Math.max(1,meta?.totalPages??0)}</span><button type="button" disabled={!meta?.hasNextPage} onClick={()=>setQuery(v=>({...v,page:v.page+1}))}>{t('Next')}</button></nav></>}
   <dialog ref={invoiceDialog} className="tenant-customer-dialog customer-invoice-dialog" aria-label={t('Invoice details')} onCancel={event=>{event.preventDefault();closeInvoice();}} onClick={event=>{if(event.target!==event.currentTarget)return;const rect=event.currentTarget.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeInvoice();}}>

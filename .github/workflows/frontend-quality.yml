@@ -67,6 +67,7 @@ jobs:
         run: |
           node tests/appearance.browser.cjs
           node tests/receipts.browser.cjs
+          node tests/customers.browser.cjs
       - name: Collect Shop UI smoke-test screenshots
         if: always()
         run: |
