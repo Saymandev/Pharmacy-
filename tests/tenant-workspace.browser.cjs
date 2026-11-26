@@ -1000,6 +1000,16 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
     const calls=upstream.filter(call=>call.path.endsWith('/stocks/transfer'));assert.equal(calls.length,3);assert.equal(calls[1].key,calls[2].key);assert.deepEqual(calls[1].body,calls[2].body);assert.equal(calls[1].body.expectedQuantity,6);assert.equal(await page.evaluate(()=>sessionStorage.getItem('pharmacy.workspace-branch:u:a:member-a')),a1);
     await catalog.getByRole('button',{name:'View history Main medicine a-BATCH',exact:true}).click();await catalog.getByRole('cell',{name:'−2 Pcs',exact:true}).waitFor();
     assert.ok(upstream.some(call=>call.path.endsWith('/stocks/history')&&call.query.stockId===stockIdA&&call.query.branchId===a1));
+    const historyDirection=catalog.getByRole('group',{name:'Quick movement direction'});
+    await historyDirection.getByRole('button',{name:'Out',exact:true}).click();await catalog.getByRole('cell',{name:'−2 Pcs',exact:true}).waitFor();
+    assert.ok(upstream.some(call=>call.path.endsWith('/stocks/history')&&call.query.type==='out'&&call.query.stockId===stockIdA));
+    await historyDirection.getByRole('button',{name:'All',exact:true}).click();await catalog.getByRole('cell',{name:'−2 Pcs',exact:true}).waitFor();
+    await catalog.getByRole('group',{name:'History view'}).getByRole('button',{name:'Card mode'}).click();
+    const historyCard=catalog.locator('.tenant-history-card');await historyCard.getByText('−2 Pcs',{exact:true}).waitFor();
+    await historyCard.getByRole('button',{name:'Movement details Main medicine 2',exact:true}).click();await page.getByRole('dialog',{name:'Stock movement',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Close movement details'}).click();
+    await page.setViewportSize({width:390,height:844});assert.ok(await catalog.locator('.tenant-history-grid').evaluate(node=>node.scrollWidth<=node.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-history-card-view-mobile.png')});await page.setViewportSize({width:1280,height:900});
+    await catalog.getByRole('group',{name:'History view'}).getByRole('button',{name:'List mode'}).click();await catalog.getByRole('cell',{name:'−2 Pcs',exact:true}).waitFor();
     await catalog.getByRole('button',{name:'Next',exact:true}).click();await catalog.getByRole('cell',{name:'+1 Pcs',exact:true}).waitFor();
     await catalog.getByRole('button',{name:'Previous',exact:true}).click();await catalog.getByRole('cell',{name:'−2 Pcs',exact:true}).waitFor();
     await catalog.getByRole('button',{name:'Filters',exact:true}).click();const filters=page.getByRole('dialog',{name:'Medicine filters'});

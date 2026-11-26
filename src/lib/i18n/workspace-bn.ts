@@ -907,6 +907,8 @@ export const workspaceBangla: Record<string, string> = {
   "Stock changed. Reload the batch before transferring.": "স্টক পরিবর্তন হয়েছে। ট্রান্সফারের আগে ব্যাচ রিলোড করুন।",
   "Stock medicine": "স্টকের মেডিসিন",
   "Inventory view": "ইনভেন্টরি ভিউ",
+  "History view": "হিস্টরি ভিউ",
+  "Quick movement direction": "মুভমেন্টের দ্রুত দিক নির্বাচন",
   "Expired": "মেয়াদোত্তীর্ণ",
   "Expiry valid": "মেয়াদ আছে",
   "Stock saved. Current quantity:": "স্টক সেভ হয়েছে। বর্তমান কোয়ান্টিটি:",
