@@ -51,7 +51,7 @@ export function CustomerSalesHistory({context,branch,customerId,refresh}:{contex
    <button type="button" onClick={clear}>{t('Clear')}</button>
   </form>
   {filtersOpen&&<FilterModal open={filtersOpen} onClose={closeFilters} title={t('Customer sales filters')} activeCount={activeFilters} onApply={apply} onClear={clear}>
-   <label>{t('Status')}<Select value={draft.status} onChange={event=>setDraft(v=>({...v,status:event.target.value}))}><option value="">{t('All')}</option>{statuses.map(status=><option value={status} key={status}>{t(status)}</option>)}</Select></label>
+   <label>{t('Status')}<Select aria-label={t('Status')} value={draft.status} onChange={event=>setDraft(v=>({...v,status:event.target.value}))}><option value="">{t('All')}</option>{statuses.map(status=><option value={status} key={status}>{t(status)}</option>)}</Select></label>
    <label>{t('From date')}<input type="date" value={draft.startDate} onChange={event=>setDraft(v=>({...v,startDate:event.target.value}))}/></label>
    <label>{t('To date')}<input type="date" value={draft.endDate} onChange={event=>setDraft(v=>({...v,endDate:event.target.value}))}/></label>
   </FilterModal>}
