@@ -532,3 +532,14 @@ body { line-height: 1.55; }
 .customer-branch-due { margin: 10px 0; font-size: 13px; }
 .customer-auto-collection > button:not(.purchase-primary-action) { border: 1px solid var(--border, #dce5df); border-radius: 7px; padding: 8px 12px; font-size: 12px; }
 .customer-dues-panel .customer-collection textarea { width: 100%; padding: 9px; min-height: 60px; border: 1px solid var(--border, #dce5df); border-radius: 7px; background: var(--panel, #fff); color: inherit; }
+
+/* Native Add/Edit Customer dialog: top-layer visibility and predictable keyboard focus. */
+.app-frame .customer-editor-modal{box-sizing:border-box;position:fixed;width:min(760px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 24px 84px #071c2645}
+.app-frame .customer-editor-modal::backdrop{background:color-mix(in srgb,var(--ink) 63%,transparent);backdrop-filter:blur(4px)}
+.app-frame .customer-editor-modal .customer-editor-drawer{width:100%;height:auto;max-height:none;margin:0;padding:26px;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none}
+.app-frame .customer-editor-modal .customer-editor-drawer :is(input,select,textarea){min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--canvas);color:var(--ink);font-size:14px}
+.app-frame .customer-editor-modal .customer-editor-actions{position:sticky;bottom:-26px;display:flex;justify-content:flex-end;gap:10px;margin:22px -26px -26px;padding:15px 26px;border-top:1px solid var(--line);background:var(--surface)}
+.app-frame .customer-editor-modal .customer-editor-actions button{min-height:44px;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+.app-frame .customer-editor-modal .customer-editor-cancel{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.app-frame .customer-editor-modal .customer-editor-actions .purchase-primary-action{position:static;width:auto;margin:0;box-shadow:none}
+@media(max-width:520px){.app-frame .customer-editor-modal{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:14px}.app-frame .customer-editor-modal .customer-editor-drawer{padding:18px}.app-frame .customer-editor-modal .customer-editor-actions{bottom:-18px;margin:18px -18px -18px;padding:13px 18px}.app-frame .customer-editor-modal .customer-editor-actions button{flex:1}.app-frame .customer-editor-modal .customer-form-grid{grid-template-columns:1fr;gap:4px}}
