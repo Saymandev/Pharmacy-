@@ -18,7 +18,7 @@ const moduleLabel=(key:string)=>({billing:'Shop billing',user:'Team members',rol
 const actionLabel=(key:string)=>({read:'View',create:'Create',update:'Edit',delete:'Remove',export:'Export'}[key]??key);
 const statusLabel=(status:string)=>({ACTIVE:'Active',SUSPENDED:'Suspended',REVOKED:'Revoked',INVITED:'Invited'}[status]??status);
 export function TeamWorkspace({context,writesEnabled,recoveryEnabled,onClose,inline=false}:{context:WorkspaceBootstrap;writesEnabled:boolean;recoveryEnabled:boolean;onClose:()=>void;inline?:boolean}){
- const {t}=useLanguage(),title=useId(),menuId=useId(),filterId=useId(),dialog=useRef<HTMLDialogElement>(null),menuRef=useRef<HTMLDivElement>(null),mainRef=useRef<HTMLElement>(null),client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null),alive=useRef(false);
+ const {t}=useLanguage(),title=useId(),menuId=useId(),filterId=useId(),dialog=useRef<HTMLDialogElement>(null),menuRef=useRef<HTMLDivElement>(null),mainRef=useRef<HTMLElement>(null),client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null),alive=useRef(false),mutationGuard=useRef(false);
  const filterTrigger=useRef<HTMLButtonElement>(null);
  const [filtersOpen,setFiltersOpen]=useState(false);
  function closeFilters(){setFiltersOpen(false);filterTrigger.current?.focus({preventScroll:true});}
@@ -44,15 +44,17 @@ export function TeamWorkspace({context,writesEnabled,recoveryEnabled,onClose,inl
  function roleEditor(row:TeamRole|null){setRoleName(row?.name??'');setDescription(row?.description??'');setPermissions(row?[...row.permissions]:[]);setPermissionSearch('');setView({kind:'role',row});}
  function memberEditor(row:TeamMember){setRoleId(row.roleId);setAllBranches(row.allBranches);setBranchIds([...row.branchIds]);setHomeBranchId(row.homeBranchId??'');setView({kind:'member',row});}
  async function send(attempt:Attempt){
+  if(mutationGuard.current)return;
+  mutationGuard.current=true;
   setBusy(true);setPending(attempt);setError('');setNotice('');
   try{const value=await client.current!.teamCommand(attempt.kind,attempt.id,attempt.body,attempt.key);if(!alive.current)return;
    if(!validTeamReceipt(value,context.tenant.id,attempt.kind,attempt.id,attempt.kind==='member.status'?(attempt.body as {status:string}).status:undefined))throw new WorkspaceError('Team save result could not be verified.',502);
    setPending(null);setView({kind:'list'});setNotice('Team changes saved for this shop.');reload();
   }catch(cause){if(!alive.current)return;setError(cause instanceof Error?cause.message:'Team result is unknown.');if(cause instanceof WorkspaceError&&cause.status>=400&&cause.status<500&&cause.status!==408){setPending(null);if(cause.status===401||cause.status===403){setView({kind:'list'});setCatalog(null);setMembers(null);}else if(cause.status===409){setView({kind:'list'});setCatalog(null);setMembers(null);setVersion(v=>v+1);}}}
-  finally{if(alive.current)setBusy(false);}
+  finally{mutationGuard.current=false;if(alive.current)setBusy(false);}
  }
- function saveRole(e:FormEvent){e.preventDefault();if(view.kind!=='role')return;const kind=view.row?'role.update':'role.create',body={name:roleName.trim(),description:description.trim(),permissions:[...permissions].sort(),...(view.row?{expectedUpdatedAt:view.row.updatedAt}:{})};if(!validTeamBody(body,kind)){setError('Choose valid role details and include View access for administration actions.');return;}void send({kind,id:view.row?.id??null,body,key:crypto.randomUUID()});}
- function saveMember(e:FormEvent){e.preventDefault();if(view.kind!=='member')return;const body={expectedUpdatedAt:view.row.updatedAt,roleId,allBranches,branchIds:allBranches?[]:branchIds,homeBranchId:homeBranchId||null};if(!validTeamBody(body,'member.access')||branchIds.some(id=>!catalog?.branches.some(b=>b.id===id))&&!allBranches){setError('Choose an available role and active branches.');return;}void send({kind:'member.access',id:view.row.id,body,key:crypto.randomUUID()});}
+ function saveRole(e:FormEvent){e.preventDefault();if(view.kind!=='role'||locked)return;const kind=view.row?'role.update':'role.create',body={name:roleName.trim(),description:description.trim(),permissions:[...permissions].sort(),...(view.row?{expectedUpdatedAt:view.row.updatedAt}:{})};if(!validTeamBody(body,kind)){setError('Choose valid role details and include View access for administration actions.');return;}void send({kind,id:view.row?.id??null,body,key:crypto.randomUUID()});}
+ function saveMember(e:FormEvent){e.preventDefault();if(view.kind!=='member'||locked)return;const body={expectedUpdatedAt:view.row.updatedAt,roleId,allBranches,branchIds:allBranches?[]:branchIds,homeBranchId:homeBranchId||null};if(!validTeamBody(body,'member.access')||branchIds.some(id=>!catalog?.branches.some(b=>b.id===id))&&!allBranches){setError('Choose an available role and active branches.');return;}void send({kind:'member.access',id:view.row.id,body,key:crypto.randomUUID()});}
  function showMenu(row:TeamMember,button:HTMLButtonElement){const rect=button.getBoundingClientRect();setMenu({row,top:Math.max(12,Math.min(rect.bottom+5,innerHeight-260)),left:Math.max(12,Math.min(rect.right-230,innerWidth-242))});menuRef.current?.showPopover();}
  function menuAction(next:()=>void){menuRef.current?.hidePopover();next();}
  function changePermission(key:string,checked:boolean){setPermissions(old=>{const next=new Set(old);if(checked){next.add(key);if(['team:invite','user:update','user:delete'].includes(key))next.add('user:read');if(['role:create','role:update','role:delete'].includes(key))next.add('role:read');if(['billing:request','billing:proof'].includes(key))next.add('billing:read');}else{next.delete(key);if(key==='user:read')for(const k of ['team:invite','user:update','user:delete'])next.delete(k);if(key==='billing:read')for(const k of ['billing:request','billing:proof'])next.delete(k);if(key==='role:read')for(const k of ['role:create','role:update','role:delete'])next.delete(k);}return [...next];});}
