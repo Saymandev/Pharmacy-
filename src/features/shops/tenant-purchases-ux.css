@@ -54,6 +54,30 @@
 .tenant-purchase-editor .tenant-purchase-line-preview>span{font-size:13px;font-weight:700;color:var(--ink)}
 .tenant-purchase-editor .tenant-purchase-line-preview small{font-weight:500;color:var(--ink-soft)}
 .tenant-purchase-editor .tenant-purchase-line-preview output{font-size:15px;font-variant-numeric:tabular-nums;font-weight:800;color:var(--brand-dark)}
+.tenant-purchase-editor>header{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
+.tenant-purchase-editor>header>div:first-child{flex:1 1 200px;min-width:0}
+.tenant-purchase-editor .tenant-purchase-steps{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tenant-purchase-editor .tenant-purchase-steps>span{padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--canvas);color:var(--ink-soft);font-size:12px;font-weight:700;white-space:nowrap}
+.tenant-purchase-editor .tenant-purchase-steps>span[data-current="true"]{border-color:var(--brand);background:var(--brand-wash);color:var(--brand-dark)}
+.tenant-purchase-editor .tenant-purchase-supplier-label{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tenant-purchase-editor .tenant-purchase-add-supplier{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:6px 9px;border:1px solid var(--brand);border-radius:9px;background:var(--brand-wash);color:var(--brand-dark);font-size:12px;font-weight:750}
+.tenant-purchase-editor .tenant-purchase-field-groups{display:grid;grid-template-columns:minmax(250px,1fr) minmax(300px,1.3fr);gap:13px;margin:13px 0 6px}
+.tenant-purchase-editor .tenant-purchase-field-groups>section{min-width:0;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--canvas)}
+.tenant-purchase-editor .tenant-purchase-field-groups h4{margin:0 0 13px;font-size:13px;font-weight:750;color:var(--ink)}
+.tenant-purchase-editor .tenant-purchase-field-groups .tenant-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tenant-purchase-editor .tenant-purchase-field-groups label{min-width:0}
+.tenant-purchase-editor .tenant-purchase-field-hint{display:block;margin-top:5px;font-size:11px;font-weight:500;line-height:1.45;color:var(--ink-soft)}
+.tenant-supplier-quick-dialog.workspace-branch-dialog{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow-x:hidden;overscroll-behavior:contain}
+.tenant-supplier-quick-dialog header>div{min-width:0}
+.tenant-supplier-quick-dialog header p{margin:5px 0 0;font-size:12px;line-height:1.5;color:var(--ink-soft)}
+.tenant-supplier-quick-dialog .tenant-supplier-quick-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.tenant-supplier-quick-dialog .tenant-supplier-quick-fields label{display:grid;align-content:start;gap:7px;min-width:0;font-size:13px;font-weight:700}
+.tenant-supplier-quick-dialog .tenant-supplier-quick-fields label:first-child,.tenant-supplier-quick-dialog .tenant-supplier-quick-fields label:nth-child(3){grid-column:1/-1}
+.tenant-supplier-quick-dialog .tenant-supplier-quick-fields input{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);color:var(--ink);font:inherit;font-weight:500}
+.tenant-supplier-quick-dialog .tenant-supplier-quick-note{font-size:12px;line-height:1.5;color:var(--ink-soft)}
+.tenant-supplier-quick-dialog form>footer{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding-top:13px;border-top:1px solid var(--line)}
+.tenant-supplier-quick-dialog form>footer button[type="submit"]{background:var(--brand-dark);color:var(--surface);border-color:var(--brand-dark);font-weight:750}
+@media(max-width:820px){.tenant-purchase-editor .tenant-purchase-field-groups{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  .tenant-workspace .tenant-purchase-hub .tenant-feature-cards{grid-template-columns:minmax(0,1fr)}
  .tenant-workspace .tenant-purchase-hub .tenant-feature-cards>.tenant-purchase-hub-card{min-height:170px}
@@ -74,6 +98,15 @@
  .tenant-purchase-detail-dialog .tenant-purchase-summary-grid{grid-template-columns:minmax(0,1fr)}
  .tenant-purchase-detail-dialog .tenant-purchase-summary-grid>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
  .tenant-purchase-detail-dialog .tenant-purchase-detail-heading{flex-wrap:wrap}
+ .tenant-purchase-editor .tenant-purchase-field-groups>section{padding:12px}
+}
+@media(max-width:560px){
+ .tenant-purchase-editor .tenant-purchase-steps{order:3;width:100%;gap:6px}
+ .tenant-purchase-editor .tenant-purchase-steps>span{flex:1 1 110px;text-align:center;white-space:normal}
+ .tenant-purchase-editor .tenant-purchase-field-groups .tenant-editor-grid{grid-template-columns:minmax(0,1fr)}
+ .tenant-supplier-quick-dialog .tenant-supplier-quick-fields{grid-template-columns:minmax(0,1fr)}
+ .tenant-supplier-quick-dialog .tenant-supplier-quick-fields label:first-child,.tenant-supplier-quick-dialog .tenant-supplier-quick-fields label:nth-child(3){grid-column:auto}
+ .tenant-supplier-quick-dialog form>footer button{flex:1 1 120px}
 }
 @media(max-width:400px){.tenant-purchase-list-dialog .tenant-bulk-toolbar>button{flex:1 1 100px}}
 @media(prefers-reduced-motion:reduce){.tenant-workspace .tenant-purchase-hub .tenant-purchase-hub-card{transition:none}.tenant-workspace .tenant-purchase-hub .tenant-purchase-hub-card:hover{transform:none}}
