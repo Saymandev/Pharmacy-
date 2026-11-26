@@ -54,6 +54,19 @@
   width: 20px;
   height: 20px;
 }
+.billing-confirm-target {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  border: 1px solid var(--brand);
+  border-radius: 10px;
+  background: var(--brand-wash);
+  overflow-wrap: anywhere;
+}
+.billing-confirm-target span,
+.billing-confirm-target small { color: var(--ink-soft); font-size: 12px; }
+.billing-confirm-target strong { color: var(--ink); font-size: 16px; }
 .billing-document {
   background: #fff;
   color: #17221d;
