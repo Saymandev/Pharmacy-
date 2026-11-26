@@ -838,6 +838,14 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.deepEqual(await batchInput.evaluate(node=>{const style=getComputedStyle(node);return [style.outlineOffset,style.boxShadow];}),['-2px','none']);
    await batchInput.fill('a-BATCH');await page.getByRole('button',{name:'Apply filters',exact:true}).click();await catalog.getByRole('cell',{name:'a-BATCH',exact:true}).waitFor();
    assert.ok(upstream.some(call=>call.query.batchNumber==='a-BATCH'&&call.query.branchId===a1));
+   await catalog.getByRole('tab',{name:'Stock history',exact:true}).click();await catalog.getByRole('cell',{name:'+5 Pcs',exact:true}).waitFor();
+   const historyView=catalog.getByRole('group',{name:'History view'});await historyView.getByRole('button',{name:'Card mode'}).click();
+   const catalogHistoryCard=catalog.locator('.tenant-history-card');await catalogHistoryCard.getByText('+5 Pcs',{exact:true}).waitFor();
+   await catalogHistoryCard.getByRole('button',{name:'Movement details Main medicine 5',exact:true}).click();await page.getByRole('dialog',{name:'Stock movement',exact:true}).waitFor();await page.getByRole('button',{name:'Close movement details'}).click();
+   await page.setViewportSize({width:390,height:844});assert.ok(await catalog.locator('.tenant-history-grid').evaluate(node=>node.scrollWidth<=node.clientWidth));await page.setViewportSize(medicineViewport);
+   const catalogDirection=catalog.getByRole('group',{name:'Quick movement direction'});await catalogDirection.getByRole('button',{name:'Out',exact:true}).click();await catalog.getByText('No matching records in this branch.',{exact:true}).waitFor();
+   await catalogDirection.getByRole('button',{name:'All',exact:true}).click();await catalogHistoryCard.getByText('+5 Pcs',{exact:true}).waitFor();
+   await historyView.getByRole('button',{name:'List mode'}).click();await catalog.getByRole('cell',{name:'+5 Pcs',exact:true}).waitFor();
    await catalog.getByRole('tab',{name:'Medicine catalog',exact:true}).click();await catalog.getByRole('button',{name:/Main medicine/}).waitFor();
    const catalogFooter=catalog.locator('.tenant-catalog-footer');
    if(bulkMode){await catalogFooter.getByRole('group',{name:'Catalog tools'}).waitFor();assert.equal(await catalogFooter.getByRole('group',{name:'Catalog tools'}).getByRole('button',{name:'New purchase',exact:true}).count(),1);}
