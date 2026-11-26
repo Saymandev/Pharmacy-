@@ -126,8 +126,11 @@
  .floating-filter .floating-filter-heading > button { display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px; min-height:36px; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); }
  .floating-filter-heading > button > svg { display:block; }
  .floating-filter > :is(form,details,fieldset,.record-filter,.purchase-filter-clear,.return-clear-filters) { grid-column:1/-1; min-width:0; }
- .app-frame .floating-filter > form { position:static !important; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; width:100%; max-height:none; margin:0; padding:0; border:0; background:transparent; box-shadow:none; }
- .floating-filter label { display:grid; min-width:0; gap:6px; font-size:12px; }
+ .app-frame .floating-filter > form { position:static !important; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); align-items:end; gap:14px; width:100%; max-height:none; margin:0; padding:0; border:0; background:transparent; box-shadow:none; }
+ .floating-filter > form > button[type=submit] { grid-column:1; }
+ .floating-filter label { display:grid; align-content:start; min-width:0; gap:7px; font-size:12px; font-weight:700; color:var(--ink-soft,var(--ux-muted)); }
+ .floating-filter :is(input,select,textarea) { min-height:44px; border-radius:10px; }
+ .floating-filter :is(input,select,textarea):focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
  .floating-filter :is(input,select,textarea) { width:100%; min-width:0; }
  .floating-filter input:is([type=checkbox],[type=radio]) { width:16px; min-height:16px; flex:0 0 16px; }
  .floating-filter label:has(> input[type=checkbox]) { display:flex; grid-column:1/-1; align-items:center; justify-content:flex-start; gap:8px; }
@@ -177,17 +180,19 @@
 
 /* Shared filter popup modal (filter-modal.tsx): centred dialog, theme
    variables only. Works in light + dark via --surface/--ink/--line/--brand. */
-.filter-modal-dialog{width:min(560px,calc(100vw - 24px));max-height:min(640px,calc(100vh - 32px));margin:auto;padding:0;border:1px solid var(--line,var(--ux-line));border-radius:16px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));box-shadow:0 24px 60px rgb(7 28 38 / 28%)}
+.filter-modal-dialog{width:min(760px,calc(100vw - 24px));max-height:min(720px,calc(100dvh - 32px));margin:auto;padding:0;border:1px solid var(--line,var(--ux-line));border-radius:16px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));box-shadow:0 24px 60px rgb(7 28 38 / 28%)}
 .filter-modal-dialog::backdrop{background:rgb(0 22 15 / 55%)}
 .filter-modal{display:grid;gap:0;max-height:inherit}
 .filter-modal>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line,var(--ux-line))}
 .filter-modal>header>div{display:flex;align-items:center;gap:8px;min-width:0}
 .filter-modal>header h2{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:700;color:var(--ink,var(--ux-text))}
 .filter-modal-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid var(--line,var(--ux-line));border-radius:10px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text))}
-.filter-modal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px;overflow-y:auto}
-.filter-modal-fields label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--ink,var(--ux-text))}
+.filter-modal-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:20px;overflow-y:auto}
+.filter-modal-fields>.pos-catalog-filters{grid-column:1/-1}
+.filter-modal-fields label{display:grid;gap:7px;font-size:12px;font-weight:700;color:var(--ink-soft,var(--ux-muted))}
 .filter-modal-fields label>span{font-size:13px}
-.filter-modal-fields input,.filter-modal-fields select{min-height:44px;width:100%;border:1px solid var(--line,var(--ux-line));border-radius:10px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));font:inherit;padding:8px 10px}
+.filter-modal-fields input,.filter-modal-fields select{min-height:44px;width:100%;border:1px solid var(--line,var(--ux-line));border-radius:10px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));font:inherit;font-weight:500;padding:8px 10px}
+.filter-modal-fields :is(input,select):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .filter-modal-fields input[type="checkbox"]{width:20px;height:20px;min-height:0}
 .filter-modal-fields details{grid-column:1/-1;display:grid;gap:12px}
 .filter-modal-fields summary{cursor:pointer;font-weight:700}
@@ -196,4 +201,5 @@
 .filter-count-badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand);color:var(--on-brand,#fff);font-size:12px;font-weight:700}
 .filter-modal-trigger{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--line,var(--ux-line));border-radius:10px;background:var(--surface,var(--ux-surface));color:var(--ink,var(--ux-text));font-size:13px;font-weight:600}
 .filter-modal-trigger kbd,.filter-modal kbd{padding:2px 6px;border:1px solid var(--line,var(--ux-line));border-bottom-width:2px;border-radius:6px;background:var(--surface,var(--ux-surface));color:var(--ink-soft,var(--ux-muted));font-size:11px;font-family:inherit}
-@media(max-width:600px){.filter-modal-fields{grid-template-columns:1fr}}
+@media(max-width:790px){.filter-modal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.filter-modal-fields{grid-template-columns:1fr;padding:15px}.filter-modal>header,.filter-modal>footer{padding-inline:15px}}
