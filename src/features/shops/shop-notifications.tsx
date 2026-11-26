@@ -7,7 +7,7 @@ import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {validCatalogPage,type CatalogMeta} from './catalog-contract';
 import type {ShopContext} from './shop-contract';
-import {createWorkspaceClient} from './workspace-client';
+import {createWorkspaceClient,WorkspaceError} from './workspace-client';
 
 type NotificationRow={id:string;title:string;message:string;createdAt:string;isRead:boolean};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,10 +24,12 @@ export function ShopNotifications({context}:{context:ShopContext}){
  const {t,language}=useLanguage();
  const client=useRef<ReturnType<typeof createWorkspaceClient>|null>(null);
  const mutation=useRef(false);
+ const loadedScope=useRef<string|null>(null),retries=useRef(0);
  const [rows,setRows]=useState<NotificationRow[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[unreadCount,setUnreadCount]=useState(0);
  const [search,setSearch]=useState(''),[query,setQuery]=useState({page:1,search:'',unread:false});
- const [revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[working,setWorking]=useState(false);
+ const [revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[working,setWorking]=useState(false);
  const [error,setError]=useState(''),[saveError,setSaveError]=useState('');
+ const [lastCheckedAt,setLastCheckedAt]=useState<string|null>(null);
  const [connection,setConnection]=useState<'connecting'|'live'|'retrying'>('connecting');
  const canUpdate=context.permissions.includes('notification:update');
  useEffect(()=>{
@@ -62,25 +64,43 @@ export function ShopNotifications({context}:{context:ShopContext}){
   window.addEventListener('online',online);
   session.addEventListener('abort',close,{once:true});
   return()=>{close();clearInterval(poll);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',online);session.removeEventListener('abort',close);client.current=null;transport.dispose();};
- },[context.tenant.id]);
+ },[context.tenant.id,context.userId]);
+ useEffect(()=>{
+  const signal=sessionBoundary.capture().signal;
+  const wipe=()=>{loadedScope.current=null;setRows([]);setMeta(null);setUnreadCount(0);setLastCheckedAt(null);setError('');};
+  signal.addEventListener('abort',wipe,{once:true});
+  return()=>signal.removeEventListener('abort',wipe);
+ },[context.tenant.id,context.userId]);
+ const scopeKey=JSON.stringify([context.tenant.id,context.userId,context.allBranches,context.branchIds,query]);
  useEffect(()=>{
   const transport=client.current;
-  let active=true;
+  let active=true,retry:ReturnType<typeof setTimeout>|undefined;
+  const keepCurrent=loadedScope.current===scopeKey;
   queueMicrotask(async()=>{
    if(!active||!transport)return;
-   setLoading(true);setRows([]);setMeta(null);setUnreadCount(0);setError('');
+   if(keepCurrent)setRefreshing(true);
+   else{setLoading(true);setRows([]);setMeta(null);setUnreadCount(0);setLastCheckedAt(null);}
+   setError('');
+   let invalid=false;
    try{
     const result=await transport.notifications(query.page,query.search,query.unread);
     if(!active)return;
     const value=result as {data?:unknown;pagination?:unknown;unreadCount?:number};
     const page={data:value?.data,meta:value?.pagination};
-    if(!validCatalogPage(page,query.page,(row):row is NotificationRow=>validNotification(row,context))||typeof value.unreadCount!=='number'||!Number.isSafeInteger(value.unreadCount)||value.unreadCount<0)throw new Error('Notifications could not be verified.');
-    setRows(page.data);setMeta(page.meta);setUnreadCount(value.unreadCount);
-   }catch(cause){if(active)setError(cause instanceof Error?cause.message:'Notifications could not be loaded.');}
-   finally{if(active)setLoading(false);}
+    if(!validCatalogPage(page,query.page,(row):row is NotificationRow=>validNotification(row,context))||typeof value.unreadCount!=='number'||!Number.isSafeInteger(value.unreadCount)||value.unreadCount<0){invalid=true;throw new Error('Notifications could not be verified.');}
+    loadedScope.current=scopeKey;retries.current=0;
+    setRows(page.data);setMeta(page.meta);setUnreadCount(value.unreadCount);setLastCheckedAt(new Date().toISOString());
+   }catch(cause){if(active){
+     const denied=cause instanceof WorkspaceError&&[401,403].includes(cause.status),revoked=sessionBoundary.capture().signal.aborted;
+     if(invalid||denied||revoked){loadedScope.current=null;setRows([]);setMeta(null);setUnreadCount(0);setLastCheckedAt(null);}
+     setError(cause instanceof Error?cause.message:'Notifications could not be loaded.');
+     const retryable=!invalid&&!denied&&!revoked&&(!(cause instanceof WorkspaceError)||cause.status>=500||[408,429].includes(cause.status));
+     if(retryable){const delay=Math.min(30000,3000*2**Math.min(retries.current++,3));retry=setTimeout(()=>{if(active)setRevision(count=>count+1);},delay);}
+    }}
+   finally{if(active){setLoading(false);setRefreshing(false);}}
   });
-  return()=>{active=false;};
- },[context,query,revision]);
+  return()=>{active=false;clearTimeout(retry);};
+ },[context,query,revision,scopeKey]);
  async function markRead(id?:string){
   const transport=client.current;
   if(!transport||!canUpdate||mutation.current)return;
@@ -97,7 +117,8 @@ export function ShopNotifications({context}:{context:ShopContext}){
   <div className="tenant-bulk-toolbar">
    <strong>{new Intl.NumberFormat(languageTag).format(unreadCount)} {t('Unread')}</strong>
    <span role="status" className="tenant-notification-connection" data-state={connection}>{t(connection==='live'?'Live updates connected':connection==='connecting'?'Connecting to live updates…':'Live updates reconnecting. Refresh remains available.')}</span>
-   <button type="button" onClick={()=>setRevision(count=>count+1)}>{t('Refresh')}</button>
+   <span role="status" className="tenant-notification-last-sync">{refreshing?t('Checking inbox…'):lastCheckedAt?`${t('Last checked')}: ${new Date(lastCheckedAt).toLocaleTimeString(languageTag,{timeZone:'Asia/Dhaka'})}`:t('Inbox not yet synchronized')}</span>
+   <button type="button" disabled={refreshing} onClick={()=>setRevision(count=>count+1)}>{t('Refresh')}</button>
    {canUpdate&&<button type="button" disabled={working||loading||!unreadCount} onClick={()=>void markRead()}>{t('Mark all as read')}</button>}
   </div>
   <form className="tenant-bulk-toolbar" onSubmit={event=>{event.preventDefault();setQuery(current=>({...current,page:1,search:search.trim()}));}}>
@@ -106,7 +127,8 @@ export function ShopNotifications({context}:{context:ShopContext}){
    <label><input type="checkbox" checked={query.unread} onChange={event=>setQuery(current=>({...current,page:1,unread:event.target.checked}))}/>{t('Unread only')}</label>
   </form>
   {saveError&&<p role="alert">{t(saveError)}</p>}
-  {error?<p role="alert">{t(error)}</p>:loading?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:rows.length?<ul className="tenant-notification-list">{rows.map(row=><li key={row.id}>
+  {error&&<p role="alert">{t(error)}{lastCheckedAt&&<span> {t('Showing last synced notifications. Refresh will retry automatically.')}</span>}</p>}
+  {loading?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:error&&!lastCheckedAt?null:rows.length?<ul className="tenant-notification-list">{rows.map(row=><li key={row.id}>
    <article data-unread={!row.isRead||undefined}><header><strong>{row.title}</strong><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString(languageTag,{timeZone:'Asia/Dhaka'})}</time></header>
    <p>{row.message}</p>{!row.isRead&&<span className="tenant-notification-unread">{t('Unread')}</span>}{!row.isRead&&canUpdate&&<button type="button" disabled={working} onClick={()=>void markRead(row.id)}>{t('Mark as read')}</button>}</article>
   </li>)}</ul>:<p role="status">{t('No notifications found.')}</p>}

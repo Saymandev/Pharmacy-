@@ -74,6 +74,10 @@ export const workspaceBangla: Record<string, string> = {
   'Notifications could not be loaded.': 'নোটিফিকেশন লোড হয়নি।',
   'Notifications could not be updated.': 'নোটিফিকেশন আপডেট হয়নি।',
   'Read receipt could not be verified.': 'পঠিত স্ট্যাটাস যাচাই করা যায়নি।',
+  'Checking inbox…': 'ইনবক্স যাচাই হচ্ছে…',
+  'Last checked': 'সর্বশেষ যাচাই',
+  'Inbox not yet synchronized': 'ইনবক্স এখনো সিঙ্ক হয়নি',
+  'Showing last synced notifications. Refresh will retry automatically.': 'সর্বশেষ সিঙ্ক করা নোটিফিকেশন দেখানো হচ্ছে। স্বয়ংক্রিয়ভাবে আবার চেষ্টা করা হবে।',
 
   'Check the accounts, amount and note.': 'অ্যাকাউন্ট, পরিমাণ ও নোট চেক করুন।',
   'Finance entry recorded.': 'ফিন্যান্স এন্ট্রি সেভ হয়েছে।',

@@ -4,7 +4,7 @@ const a1='11111111-1111-4111-8111-111111111111',a2='22222222-2222-4222-8222-2222
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));return server.address().port;}
 (async()=>{
- const notificationMode=process.env.TENANT_NOTIFICATION_TEST==='1';let notificationRead=false,notificationVersion=1,foreignNotification=false;
+ const notificationMode=process.env.TENANT_NOTIFICATION_TEST==='1';let notificationRead=false,notificationVersion=1,foreignNotification=false,notificationOutageOnce=false;
  const profileMode=process.env.TENANT_SHOP_PROFILE_TEST==='1';
  let shopProfile={revision:0,name:'Main Pharmacy',address:'',phone:'',logoMediaId:null},profileCommits=0;const profileReceipts=new Map();
  const financeMode=process.env.TENANT_FINANCE_TEST==='1';let financePosts=0,financeAccount=null,movementPosts=0;
@@ -67,6 +67,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{ticket:'fixture-notifications-ticket',namespace:'/tenant'}}));return;
   }
   if(notificationMode&&url.pathname.startsWith('/api/v1/communication/notifications')){
+   if(notificationOutageOnce){notificationOutageOnce=false;res.writeHead(503,{'content-type':'application/json'});res.end(JSON.stringify({success:false,message:'Temporary notification outage'}));return;}
    const row={id:referenceId,tenantId:foreignNotification?'b':tenant,userId:'u',branchId:a1,title:`Shop notice ${notificationVersion}`,message:'Fixture message',createdAt:'2026-11-24T00:00:00Z',isRead:notificationRead};
    const rows=notificationRead&&url.searchParams.get('isRead')==='false'?[]:[row];
    if(req.method==='PATCH')notificationRead=true;
@@ -409,6 +410,12 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.ok(entitlementSocket);
    notificationVersion=2;
    entitlementSocket.send('42/tenant,["notification:updated",{"scope":"notifications"}]');
+   await inbox.getByText('Shop notice 2',{exact:true}).waitFor();
+   notificationOutageOnce=true;
+   await inbox.getByRole('button',{name:'Refresh',exact:true}).click();
+   await inbox.getByRole('alert').getByText('Temporary notification outage').waitFor();
+   assert.equal(await inbox.getByText('Shop notice 2',{exact:true}).count(),1,'a transient refresh failure must retain the verified inbox');
+   await inbox.getByRole('button',{name:'Refresh',exact:true}).click();
    await inbox.getByText('Shop notice 2',{exact:true}).waitFor();
    await inbox.getByRole('checkbox',{name:'Unread only'}).check();
    await inbox.getByRole('button',{name:'Mark as read',exact:true}).click();
