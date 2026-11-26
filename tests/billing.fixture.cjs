@@ -192,6 +192,8 @@ module.exports = () => {
       });
       async function confirm(title, fill) {
         const d = page.getByRole("dialog", { name: title, exact: true });
+        await d.locator('.billing-confirm-target').getByText('Main Pharmacy',{exact:true}).waitFor();
+        assert.equal(await d.locator('.billing-confirm-target').getByText('Second Pharmacy',{exact:true}).count(),0,'financial confirmation must identify the selected shop only');
         if (fill) await fill(d);
         await d
           .getByRole("textbox", { name: "Billing reason", exact: true })
