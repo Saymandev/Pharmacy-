@@ -33,7 +33,7 @@ jobs:
       - name: Verify Shop Owner dashboard, module navigation and core workflows
         run: |
           failed=0
-          for suite in reports catalog pos sales; do
+          for suite in reports catalog bulk pos sales; do
             if ! node "tests/run-tenant-${suite}-browser.cjs"; then failed=1; fi
           done
           exit "$failed"

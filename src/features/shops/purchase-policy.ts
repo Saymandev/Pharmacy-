@@ -9,6 +9,13 @@ export function purchaseCents(value:unknown):bigint{
  if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>99999999.99||Math.abs(value*100-Math.round(value*100))>0.00001)throw new Error('Use non-negative prices with at most two decimals.');
  return BigInt(Math.round(value*100));
 }
+/** A display-only estimate; invalid or incomplete input must not show a payable total. */
+export function purchaseLinePreview(quantity:string,unitCost:string,discount:string):number|null{
+ const money=/^(0|[1-9]\d*)(\.\d{1,2})?$/;
+ if(!/^\d+$/.test(quantity)||!Number.isSafeInteger(Number(quantity))||Number(quantity)<1||Number(quantity)>99999999||!money.test(unitCost)||!money.test(discount))return null;
+ try{const gross=purchaseCents(Number(unitCost))*BigInt(quantity),deduction=purchaseCents(Number(discount));return gross>limit||deduction>gross?null:Number(gross-deduction)/100;}
+ catch{return null;}
+}
 export function purchaseTotals(body:PurchaseBody){
  let subtotal=BigInt(0);
  for(const line of body.purchaseItems){const gross=purchaseCents(line.price)*BigInt(line.quantity),discount=purchaseCents(line.discountAmount);if(gross>limit||discount>gross)throw new Error('Line discount or amount is outside the supported range.');subtotal+=gross-discount;}
