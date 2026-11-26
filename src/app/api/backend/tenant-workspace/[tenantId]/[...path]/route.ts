@@ -15,6 +15,7 @@ import {validPendingSaleBody} from '@/features/shops/pending-sale-policy';
 import {validPosDraftBody} from '@/features/shops/pos-draft-policy';
 import {validFinanceAccountProfile,validFinanceMovement,validFinancePosting} from '@/features/shops/finance-posting-policy';
 import {validShopProfile} from '@/features/shops/shop-profile-policy';
+import {validShopTaxSave} from '@/features/shops/shop-tax-policy';
 import {validCustomerProfile,validAdvanceBody} from '@/features/shops/customer-policy';
 import {validSaleReturnBody,validSaleReturnStatus} from '@/features/shops/sale-return-policy';
 
@@ -26,6 +27,11 @@ async function proxy(request:Request,context:Context){
   if(mutating&&!isSameOriginRequest(request))return Response.json({success:false,message:'Request origin could not be verified.'},{status:403,headers:noStore});
   const {tenantId,path}=await context.params,target=tenantWorkspaceTarget(tenantId,path,request.method);
   if(!target)return Response.json({success:false,message:'Shop workspace is not available.'},{status:404,headers:noStore});
+  if(path[0]==='settings'&&path[1]==='pos'){
+    const query=new URL(request.url).searchParams;
+    if(query.size!==1||!query.has('branchId')||!/^[0-9a-f-]{36}$/i.test(query.get('branchId')??''))return Response.json({success:false,message:'Invalid shop tax branch.'},{status:422,headers:noStore});
+  }
+  if(path[0]==='settings'&&path[1]==='tax'&&new URL(request.url).search)return Response.json({success:false,message:'Unexpected shop tax query.'},{status:422,headers:noStore});
   const token=(await cookies()).get('pharmacy_access')?.value;
   if(!token)return Response.json({success:false,message:'Sign in to open your shop.'},{status:401,headers:noStore});
   const preview=path[0]==='pharmacy'&&path[1]==='medicines'&&path[2]==='import-preview';
@@ -63,6 +69,9 @@ async function proxy(request:Request,context:Context){
     }else if(path[0]==='settings'&&path[1]==='shop-profile'){
       try{body=await request.text();if(body.length>4096||!validShopProfile(JSON.parse(body)))throw new Error('Invalid profile');}
       catch{return Response.json({success:false,message:'Invalid shop profile fields.'},{status:422,headers:noStore});}
+      headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
+    }else if(path[0]==='settings'&&path[1]==='tax'){
+      try{body=await request.text();if(new TextEncoder().encode(body).byteLength>4096||!validShopTaxSave(JSON.parse(body)))throw new Error('Invalid tax');}catch{return Response.json({success:false,message:'Invalid tax settings. Check the rate and exclusive pricing.'},{status:422,headers:noStore});}
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='settings'){
       try{body=await request.text();if(new TextEncoder().encode(body).byteLength>4096||!validCustomizationBody(JSON.parse(body),path[2]==='restore'))throw new Error('Invalid customization');}catch{return Response.json({success:false,message:'Invalid customization fields.'},{status:422,headers:noStore});}
