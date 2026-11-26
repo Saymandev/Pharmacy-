@@ -1,1 +1,31 @@
 .billing-change-request{display:grid;gap:12px}.billing-change-quote{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--ink);display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}.billing-change-quote h4{font-size:16px;font-weight:700;margin:0}.billing-change-quote dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0}.billing-change-quote dd{margin:0;text-align:right;font-weight:650}.billing-change-quote p{font-size:13px;color:var(--ink-soft)}.billing-requested-quote{width:100%;display:grid;gap:12px}.billing-change-request fieldset{display:grid;grid-template-columns:1fr}@media(max-width:480px){.billing-change-quote dl{grid-template-columns:1fr}.billing-change-quote dd{text-align:left;margin-bottom:6px}}
+.billing-change-request{gap:18px;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--surface);min-width:0}
+.billing-plans-heading{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap}
+.billing-plans-heading>div{display:grid;gap:5px;min-width:0}.billing-plans-heading h3{font-size:20px;margin:0}.billing-plans-heading p{font-size:13px;color:var(--ink-soft);line-height:1.55}
+.billing-plans-eyebrow{text-transform:uppercase;letter-spacing:.09em;font-size:10px;color:var(--brand-dark);font-weight:800}
+.billing-plans-tag{font-size:11px;padding:5px 10px;border-radius:999px;background:var(--brand-wash);color:var(--brand-dark);font-weight:750;white-space:nowrap}
+.billing-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:14px;align-items:start;min-width:0}
+.billing-plan-card{padding:18px;display:grid;gap:14px;min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft);overflow-wrap:anywhere}
+.billing-plan-card-selected{border-color:var(--brand-dark);box-shadow:0 0 0 1px var(--brand-dark)}
+.billing-plan-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--ink-soft)}
+.billing-plan-status{display:inline-flex;padding:4px 9px;border-radius:100px;background:var(--brand-wash);color:var(--brand-dark);font-weight:700}
+.billing-plan-card h4{font-size:18px;margin:0;font-weight:750}
+.billing-plan-price{display:grid;gap:4px}.billing-plan-price strong{font-size:28px;font-weight:800;letter-spacing:-.025em}.billing-plan-price span{font-size:12px;color:var(--ink-soft)}
+.billing-plan-highlights,.billing-plan-details ul{list-style:none;margin:0;padding:14px 0 0;display:grid;gap:9px;border-top:1px solid var(--line)}
+.billing-plan-highlights li,.billing-plan-details li{display:flex;align-items:start;gap:9px;font-size:12px;line-height:1.45}
+.billing-plan-highlights li::before,.billing-plan-details li::before{content:'✓';color:var(--brand-dark);font-weight:800;flex-shrink:0}
+.billing-plan-capacity{display:flex;gap:6px;flex-wrap:wrap}.billing-plan-capacity span{padding:6px 9px;font-size:11px;border:1px solid var(--line);border-radius:8px;color:var(--ink-soft);line-height:1.35}
+.shop-billing-dialog .billing-plan-details-toggle{width:100%;background:transparent;font-weight:650}
+.billing-plan-details{padding:12px;display:grid;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.billing-plan-details strong{font-size:12px}.billing-plan-details ul{padding-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.billing-plan-details p{color:var(--ink-soft);font-size:12px;line-height:1.5}
+.shop-billing-dialog .billing-plan-choose{width:100%;background:var(--brand-dark);color:var(--surface);border-color:var(--brand-dark);font-weight:750}
+.billing-plan-pages{display:flex;gap:9px;flex-wrap:wrap}
+.billing-plans-disclaimer,.billing-plans-empty,.billing-plan-renewal-note{font-size:12px;color:var(--ink-soft);line-height:1.55}
+.billing-plans-error{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.shop-billing-dialog .billing-plan-request-toggle{justify-self:start;background:var(--brand-wash);border-color:var(--brand-dark);color:var(--brand-dark);font-weight:750}
+.billing-plan-request-form{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);min-width:0}
+.billing-plan-request-form>p{font-size:13px;color:var(--ink-soft);line-height:1.55}
+.billing-plan-request-form fieldset{grid-template-columns:1fr}
+.shop-billing-dialog .billing-plan-request-form button[type=submit]{background:var(--brand-dark);border-color:var(--brand-dark);color:var(--surface);font-weight:750}
+@media(max-width:600px){.billing-change-request{padding:14px;gap:15px}.billing-plan-card{padding:15px}.billing-plan-request-form{padding:14px}.billing-plan-price strong{font-size:24px}.billing-plans-heading h3{font-size:18px}.billing-plan-grid{grid-template-columns:minmax(0,1fr)}}
