@@ -32,6 +32,8 @@ export const reportValueLabels:Record<string,string>={
  'withdraw':'Withdrawal','adjustment':'Account adjustment','income':'Operational income',
  'expense':'Operational expense','income-reversal':'Income correction','expense-reversal':'Expense correction',
 };
+/** Translate only controlled event codes. Never reinterpret business references or notes. */
+export function reportEventLabel(field:string,value:string){return ['classification','flowType','txnType','event'].includes(field)?reportValueLabels[value]??value:value;}
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const text=(v:unknown,max=2000)=>typeof v==='string'&&v.length<=max;
 const date=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v));

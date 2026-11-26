@@ -1,5 +1,5 @@
 import type {ReportModel} from '../reports/report-model';
-import {reportCsvDocument,reportColumns,reportLabels,reportTitles,reportValueLabels,type ReportDataset,type ReportDocument,type TenantSummary} from './report-policy.ts';
+import {reportCsvDocument,reportColumns,reportLabels,reportTitles,reportEventLabel,type ReportDataset,type ReportDocument,type TenantSummary} from './report-policy.ts';
 export function saveReportBlob(blob:Blob,filename:string){const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 export function summaryMetrics(value:TenantSummary,t:(s:string)=>string=s=>s){const s=value.summary;return [
  ...(['sales','purchases'] as const).flatMap(group=>Object.entries(s[group]).map(([key,value])=>({label:`${group==='sales'?'Sales':'Purchases'} · ${reportLabels[key]??key}`,key,value}))),
@@ -35,7 +35,7 @@ export async function exportTenantReport(kind:'summary'|ReportDataset,value:Tena
  const columns=kind==='summary'?['metric','value']:reportColumns[kind];
  const formatted=(key:string,raw:string|null|undefined)=>{
   if(raw==null)return '—';
-  if(['classification','flowType','txnType','event'].includes(key))return t(reportValueLabels[raw]??raw);
+  if(['classification','flowType','txnType','event'].includes(key))return t(reportEventLabel(key,raw));
   if(['eventAt','completedAt','documentDate'].includes(key))return new Date(raw).toLocaleString(context.language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka'});
   return raw;
  };
