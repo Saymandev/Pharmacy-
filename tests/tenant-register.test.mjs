@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {validRegister,validRegisterBody} from '../src/features/shops/register-policy.ts';
+import {registerHistoryDateError,registerReconciliation,validRegister,validRegisterBody} from '../src/features/shops/register-policy.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 const id='11111111-1111-4111-8111-111111111111',row={id,tenantId:'a',branchId:id,userId:'u',status:'open',openingBalance:'100',closingBalance:'95',actualBalance:null,difference:null,openingNote:null,closingNote:null,openedAt:'2026-11-11T01:00:00Z',closedAt:'2026-11-11T01:00:00Z'};
@@ -20,3 +20,19 @@ test('register retry retains exact body/key and disposed sessions cannot send',a
 });
 
 test('inherited ledger deficits remain visible and require a nonnegative count and explanation',()=>{assert.ok(validRegister({...row,closingBalance:-20},'a',id,'u'));assert.ok(validRegisterBody({branchId:id,expectedBalance:-20,actualBalance:0,closingNote:'Inherited deficit reviewed'},true));assert.equal(validRegisterBody({branchId:id,expectedBalance:-20,actualBalance:-20},true),false);assert.equal(validRegisterBody({branchId:id,expectedBalance:-20,actualBalance:0},true),false);assert.equal(validRegisterBody({branchId:id,openingBalance:-20}),false);});
+
+test('register reconciliation previews short/over/balanced cents, including inherited deficits',()=>{
+ assert.deepEqual(registerReconciliation('',100),{state:'unentered',difference:null});
+ assert.deepEqual(registerReconciliation('99',100),{state:'short',difference:-1});
+ assert.deepEqual(registerReconciliation('100.01','100.00'),{state:'over',difference:0.01});
+ assert.deepEqual(registerReconciliation('100.00','100'),{state:'balanced',difference:0});
+ assert.deepEqual(registerReconciliation('0',-20),{state:'over',difference:20});
+ assert.equal(registerReconciliation('1.001',100).state,'unentered');
+});
+
+test('register history rejects reversed or impossible dates before API calls',()=>{
+ assert.equal(registerHistoryDateError('',''),'');
+ assert.equal(registerHistoryDateError('2024-02-29','2024-03-01'),'');
+ assert.match(registerHistoryDateError('2026-11-26','2026-11-25'),/Start date/);
+ assert.match(registerHistoryDateError('2026-02-30',''),/valid filter/);
+});

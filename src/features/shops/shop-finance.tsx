@@ -9,13 +9,13 @@ import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {validCatalogPage,type CatalogMeta} from './catalog-contract';
 import {paymentAccountType,supplierPaymentMethods,validPaymentAccount,type PaymentAccount,type SupplierPayment} from './purchase-payment-policy';
-import {financeAccountTypes,validFinanceAccountProfile,validFinancePosting,validFinancePostingResult,type FinanceAccountProfile,type FinancePosting} from './finance-posting-policy';
+import {financeAccountTypes,financeFilterDateError,validFinanceAccountProfile,validFinancePosting,validFinancePostingResult,type FinanceAccountProfile,type FinancePosting} from './finance-posting-policy';
 import {createWorkspaceClient,WorkspaceError} from './workspace-client';
 import type {ShopContext} from './shop-contract';
 import './shop-finance-ux.css';
 
 type View='accounts'|'ledger'|'income'|'expense';
-type FinanceRow={id:string;label:string;detail:string;amount:number;date?:string;account?:FinanceAccountProfile};
+type FinanceRow={id:string;label:string;detail:string;amount:number;date?:string;account?:FinanceAccountProfile;kind?:string;flow?:'in'|'out';accountLabel?:string;method?:string};
 type Filters={search:string;flowType?:string;startDate?:string;endDate?:string};
 const labels={accounts:'Accounts',ledger:'Ledger',income:'Income',expense:'Expenses'} as const;
 const currency=new Intl.NumberFormat('en-BD',{style:'currency',currency:'BDT'});
@@ -29,7 +29,9 @@ function parseRow(value:unknown,view:View,tenantId:string,branchId:string):Finan
  if(view==='accounts')return typeof row.name==='string'&&typeof row.type==='string'?{id:row.id,label:row.name,detail:row.type,amount:Number(amount),account:typeof row.isActive==='boolean'?{name:row.name,type:row.type,isActive:row.isActive,description:typeof row.description==='string'?row.description:null}:undefined}:null;
  if(row.branchId!==branchId||typeof row.txnId!=='string'||typeof row.createdAt!=='string'||!Number.isFinite(Date.parse(row.createdAt))||(row.flowType!=='in'&&row.flowType!=='out'))return null;
  if(view!=='ledger'&&row.txnType!==view)return null;
- return {id:row.id,label:row.txnId,detail:typeof row.note==='string'?row.note:'',amount:(row.flowType==='out'?-1:1)*Number(amount),date:row.createdAt};
+ const related=row.account&&typeof row.account==='object'&&!Array.isArray(row.account)?row.account as Record<string,unknown>:null;
+ return {id:row.id,label:row.txnId,detail:typeof row.note==='string'?row.note:'',amount:(row.flowType==='out'?-1:1)*Number(amount),date:row.createdAt,
+  kind:typeof row.txnType==='string'?row.txnType:'',flow:row.flowType,accountLabel:related?.tenantId===tenantId&&typeof related.name==='string'?related.name:'',method:typeof row.paymentMethod==='string'?row.paymentMethod:''};
 }
 
 export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{context:ShopContext;branchId:string;writesEnabled:boolean;onOpenChange:(open:boolean)=>void}){
@@ -51,8 +53,9 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
  const [search,setSearch]=useState('');
  const [page,setPage]=useState(1);
  const [filtersOpen,setFiltersOpen]=useState(false);
+ const [filterError,setFilterError]=useState('');
  const filterTrigger=useRef<HTMLButtonElement>(null);
- function closeFilters(){setFiltersOpen(false);filterTrigger.current?.focus({preventScroll:true});}
+ function closeFilters(){setFiltersOpen(false);setFilterError('');filterTrigger.current?.focus({preventScroll:true});}
  const [reload,setReload]=useState(0);
  const [rows,setRows]=useState<FinanceRow[]>([]);
  const [meta,setMeta]=useState<CatalogMeta|null>(null);
@@ -94,22 +97,24 @@ export function ShopFinance({context,branchId,writesEnabled,onOpenChange}:{conte
    <form className="tenant-bulk-toolbar" onSubmit={event=>{event.preventDefault();setFilters({...filters,search:search.trim()});setPage(1);}}>
     <label>{t('Search')}<input value={search} maxLength={200} onChange={event=>setSearch(event.target.value)}/></label><button type="submit">{t('Search')}</button>{filters.search&&<button type="button" onClick={()=>{setSearch('');setFilters({...filters,search:''});setPage(1);}}>{t('Clear search')}</button>}
    </form>
-   {view!=='accounts'&&<button ref={filterTrigger} type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{t('Filters')}{activeFilterCount>0&&<span className="tenant-finance-filter-count" aria-label={`${activeFilterCount} ${t('active filters')}`}>{activeFilterCount}</span>}</button>}
-   {view!=='accounts'&&filtersOpen&&<FilterPopover width={580} anchorRef={filterTrigger} onClose={closeFilters}><form className="tenant-finance-filter" onSubmit={event=>{
+   {view!=='accounts'&&<button ref={filterTrigger} type="button" aria-expanded={filtersOpen} onClick={()=>{setFilterError('');setFiltersOpen(!filtersOpen);}}>{t('Filters')}{activeFilterCount>0&&<span className="tenant-finance-filter-count" aria-label={`${activeFilterCount} ${t('active filters')}`}>{activeFilterCount}</span>}</button>}
+   {view!=='accounts'&&filtersOpen&&<FilterPopover width={720} anchorRef={filterTrigger} onClose={closeFilters}><form className="tenant-finance-filter" onSubmit={event=>{
     event.preventDefault();
     const data=new FormData(event.currentTarget);
     const startDate=String(data.get('startDate')??''),endDate=String(data.get('endDate')??'');
-    if(startDate&&endDate&&startDate>endDate){setError('Start date must be on or before end date');return;}
+    const invalid=financeFilterDateError(startDate,endDate);
+    if(invalid){setFilterError(invalid);return;}
     setFilters({search:search.trim(),flowType:String(data.get('flowType')??''),startDate,endDate});setPage(1);closeFilters();
    }}>
+    <p className="tenant-finance-filter-intro">{t('Filter transactions for the selected branch. Leave a date blank to keep that end open.')}</p>
     {view==='ledger'&&<label>{t('Direction')}<Select name="flowType" defaultValue={filters.flowType}><option value="">{t('All')}</option><option value="in">{t('In')}</option><option value="out">{t('Out')}</option></Select></label>}
     <label>{t('From date')}<input name="startDate" type="date" defaultValue={filters.startDate}/></label>
     <label>{t('To date')}<input name="endDate" type="date" defaultValue={filters.endDate}/></label>
-    <button type="submit">{t('Apply filters')}</button>
-    <button type="button" onClick={()=>{setFilters({search:search.trim()});setPage(1);closeFilters();}}>{t('Clear filters')}</button>
+    {filterError&&<p className="tenant-finance-filter-error" role="alert">{t(filterError)}</p>}
+    <div className="tenant-finance-filter-actions"><button type="button" onClick={()=>{setFilters({search:search.trim()});setPage(1);closeFilters();}}>{t('Clear filters')}</button><button type="submit">{t('Apply filters')}</button></div>
    </form></FilterPopover>}
   </div>
-  {error?<p role="alert">{t(error)} <button onClick={()=>setReload(count=>count+1)}>{t('Retry')}</button></p>:busy?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:rows.length?<div className="tenant-stock-table tenant-finance-responsive-table" tabIndex={0} aria-label={t(labels[view])}><table><thead><tr><th scope="col">{t(view==='accounts'?'Account':'Reference')}</th><th scope="col">{t('Details')}</th><th scope="col">{t(view==='accounts'?'Balance':'Amount')}</th>{view!=='accounts'&&<th scope="col">{t('Date')}</th>}</tr></thead><tbody>{rows.map(row=><tr key={row.id}><td data-label={t(view==='accounts'?'Account':'Reference')} className="tenant-finance-reference">{canEditAccount&&row.account?<button type="button" aria-label={`${t('Edit account')} ${row.label}`} onClick={()=>{onOpenChange(true);setAccountForm(row);}}>{row.label}</button>:row.label}{row.account&&!row.account.isActive&&<small> · {t('Inactive')}</small>}</td><td data-label={t('Details')}>{view==='accounts'?t(row.detail):row.detail||'—'}</td><td data-label={t(view==='accounts'?'Balance':'Amount')}><span className="tenant-finance-amount" data-flow={view==='accounts'?undefined:row.amount<0?'out':'in'}>{currency.format(row.amount)}</span></td>{row.date&&<td data-label={t('Date')}>{new Date(row.date).toLocaleDateString(language==='en'?'en-BD':'bn-BD',{timeZone:'Asia/Dhaka'})}</td>}</tr>)}</tbody></table></div>:<p role="status" className="tenant-finance-empty">{t('No matching records.')}</p>}
+  {error?<p role="alert">{t(error)} <button onClick={()=>setReload(count=>count+1)}>{t('Retry')}</button></p>:busy?<DataSkeleton rows={4}>{t('Loading…')}</DataSkeleton>:rows.length?<div className="tenant-stock-table tenant-finance-responsive-table" tabIndex={0} aria-label={t(labels[view])}><table><thead><tr><th scope="col">{t(view==='accounts'?'Account':'Reference')}</th><th scope="col">{t('Details')}</th>{view!=='accounts'&&<th scope="col">{t('Direction')}</th>}<th scope="col">{t(view==='accounts'?'Balance':'Amount')}</th>{view!=='accounts'&&<th scope="col">{t('Date')}</th>}</tr></thead><tbody>{rows.map(row=><tr key={row.id}><td data-label={t(view==='accounts'?'Account':'Reference')} className="tenant-finance-reference">{canEditAccount&&row.account?<button type="button" aria-label={`${t('Edit account')} ${row.label}`} onClick={()=>{onOpenChange(true);setAccountForm(row);}}>{row.label}</button>:row.label}{row.account&&!row.account.isActive&&<small> · {t('Inactive')}</small>}</td><td data-label={t('Details')}>{view==='accounts'?t(row.detail):<div className="tenant-finance-row-details"><strong>{t(row.kind||'Transaction')}</strong>{row.detail&&<span>{row.detail}</span>}{(row.accountLabel||row.method)&&<small>{[row.accountLabel,row.method&&t(row.method)].filter(Boolean).join(' · ')}</small>}</div>}</td>{row.flow&&<td data-label={t('Direction')}><span className="tenant-finance-flow" data-flow={row.flow}>{t(row.flow==='in'?'IN':'OUT')}</span></td>}<td data-label={t(view==='accounts'?'Balance':'Amount')}><span className="tenant-finance-amount" data-flow={row.flow}>{currency.format(row.amount)}</span></td>{row.date&&<td data-label={t('Date')}>{new Date(row.date).toLocaleDateString(language==='en'?'en-BD':'bn-BD',{timeZone:'Asia/Dhaka'})}</td>}</tr>)}</tbody></table></div>:<p role="status" className="tenant-finance-empty">{t('No matching records.')}</p>}
   {meta&&<nav className="tenant-catalog-pages" aria-label={t('Results pages')}><span>{meta.totalItems} {t('records')}</span>{meta.totalPages>1&&<><button disabled={!meta.hasPreviousPage} onClick={()=>setPage(page-1)}>{t('Previous')}</button><span>{page} / {meta.totalPages}</span><button disabled={!meta.hasNextPage} onClick={()=>setPage(page+1)}>{t('Next')}</button></>}</nav>}
  </section>;
 }

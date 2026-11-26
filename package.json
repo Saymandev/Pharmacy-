@@ -12,6 +12,7 @@
     "test:shops": "node --test tests/shop-contract.test.mjs && node tests/shop-access.browser.cjs",
     "test:saas-runtime": "node --test tests/saas-runtime-entry.test.mjs tests/session-boundary.test.mjs && node tests/saas-runtime.browser.cjs",
     "test:tenant-registers": "node --test tests/tenant-register.test.mjs && node tests/run-tenant-register-browser.cjs",
+    "test:tenant-finance": "node --test tests/tenant-finance-policy.test.mjs && node tests/run-tenant-finance-browser.cjs",
     "test:tenant-pos": "node --test tests/tenant-pos.test.mjs && node tests/run-tenant-pos-browser.cjs && node tests/run-tenant-pos-credit-browser.cjs",
     "test:tenant-customers": "node --test tests/customer-workspace.test.mjs && node tests/run-tenant-customer-browser.cjs",
     "test:tenant-sales": "node --test tests/sales-workspace.test.mjs && node tests/run-tenant-sales-browser.cjs",
