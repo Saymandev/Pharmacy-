@@ -526,6 +526,7 @@ export const workspaceBangla: Record<string, string> = {
   "Use up to 366 days. Times are shown in Asia/Dhaka.": "সর্বোচ্চ ৩৬৬ দিন সিলেক্ট করুন। সময় Asia/Dhaka অনুযায়ী দেখানো হচ্ছে।",
   "Search report reference": "রিপোর্ট রেফারেন্স সার্চ করুন",
   "Filters changed. Apply them before downloading.": "ফিল্টার বদলেছে। ডাউনলোডের আগে অ্যাপ্লাই করুন।",
+  "Your shop role can view reports but cannot export or print them. Ask a shop administrator for report:export access.": "আপনার শপ রোলে রিপোর্ট দেখার অনুমতি আছে, কিন্তু এক্সপোর্ট বা প্রিন্ট করার অনুমতি নেই। শপ অ্যাডমিনকে report:export অ্যাক্সেস দিতে বলুন।",
   "Sales use completion date. Old invoice payments count as collections on payment day. Advance application is not a new receipt.": "সেলস কমপ্লিশন ডেট অনুযায়ী দেখানো হয়। আগের ইনভয়েসের পেমেন্ট কালেকশনের দিনের হিসাবে আসবে। অ্যাডভান্স অ্যাপ্লাই নতুন রিসিট নয়।",
   "Loading reports…": "রিপোর্টস লোড হচ্ছে…",
   "As of": "এই সময় পর্যন্ত",
