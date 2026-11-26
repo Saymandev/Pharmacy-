@@ -24,6 +24,7 @@ import {buildPosDraft,validPosDraftResult,type PosDraftBody} from './pos-draft-p
 import './tenant-pos.css';
 import {receiptSnapshot} from './receipt-snapshot';
 import {ReceiptLogo} from './receipt-logo';
+import {validPosTaxDefaults} from './shop-tax-policy';
 const money=(v:number|string)=>`BDT ${Number(v).toFixed(2)}`;
 const taka=(v:number|string)=>`\u09f3${Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 type Client=ReturnType<typeof createWorkspaceClient>;
@@ -76,6 +77,13 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
  const canAdvance=context.permissions.includes('customer:update');
  const [query,setQuery]=useState({page:1,search:'',filters:{} as Record<string,string>}),[search,setSearch]=useState(''),[sortKey,setSortKey]=useState('createdAt:desc'),[rows,setRows]=useState<CatalogMedicine[]>([]),[meta,setMeta]=useState<CatalogMeta|null>(null),[busy,setBusy]=useState(true),[mode,setMode]=useState<'cards'|'list'>('cards'),[lines,setLines]=useState<PosLine[]>([]),[cart,setCart]=useState(false),[editing,setEditing]=useState(''),[checkout,setCheckout]=useState(false),[discount,setDiscount]=useState('0'),[vat,setVat]=useState('0'),[note,setNote]=useState(''),[method,setMethod]=useState('cash'),[accounts,setAccounts]=useState<PaymentAccount[]>([]),[account,setAccount]=useState(''),[accountSearch,setAccountSearch]=useState(''),[accountQuery,setAccountQuery]=useState({page:1,search:''}),[accountMeta,setAccountMeta]=useState<CatalogMeta|null>(null),[accountBusy,setAccountBusy]=useState(false),[registerReady,setRegisterReady]=useState(false),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[receipt,setReceipt]=useState<PosReceipt|null>(null),[calculator,setCalculator]=useState(false),[confirmExit,setConfirmExit]=useState(false),[shortcutsOpen,setShortcutsOpen]=useState(false);
  const [checkoutError,setCheckoutError]=useState('');
+ const [defaultVat,setDefaultVat]=useState('0'),[taxIssue,setTaxIssue]=useState('');
+ const vatTouched=useRef(false);
+ const previouslyFinished=useRef(false);
+ useEffect(()=>{const finished=!!receipt||!!savedDraft;
+  if(previouslyFinished.current&&!finished){vatTouched.current=false;setVat(defaultVat);}
+  previouslyFinished.current=finished;
+ },[receipt,savedDraft,defaultVat]);
  const [heldCarts,setHeldCarts]=useState<Array<{id:string;lines:PosLine[];customer:PosCustomer|null;discount:string;vat:string;note:string}>>([]);
  const [detail,setDetail]=useState<CatalogMedicine|null>(null);
  const [showHeld,setShowHeld]=useState(false);
@@ -98,7 +106,7 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
    if(linesOk&&heldOk&&customerOk&&stringsOk){
     const seen=new Set<string>();const lines=(stored.lines as unknown[]).filter((v):v is PosLine=>{if(!validStoredLine(v)||seen.has(v.stock.id)){dropped++;return false;}seen.add(v.stock.id);return true;});
     const held=(stored.heldCarts as Array<{id:string;lines:unknown[];customer:unknown;discount:string;vat:string;note:string}>).filter(h=>typeof h.id==='string'&&h.id&&Array.isArray(h.lines)&&(h.customer===null||validPosCustomer(h.customer,context.tenant.id)&&!(h.customer as PosCustomer).isWalkIn)&&typeof h.discount==='string'&&typeof h.vat==='string'&&typeof h.note==='string').map(h=>({...h,lines:(h.lines as unknown[]).filter(validStoredLine)}));
-    if(lines.length||held.length){setLines(lines);setHeldCarts(held.map(h=>({id:h.id,lines:h.lines,customer:h.customer as PosCustomer|null,discount:h.discount,vat:h.vat,note:h.note})));selectCustomer(stored.customer as PosCustomer|null);setDiscount(stored.discount as string);setVat(stored.vat as string);setNote(stored.note as string);setCart(Boolean(stored.cart)&&lines.length>0);setCheckout(Boolean(stored.checkout)&&lines.length>0);if(dropped)notify('Some saved items are no longer saleable and were removed.','warning');}
+    if(lines.length||held.length){vatTouched.current=true;setLines(lines);setHeldCarts(held.map(h=>({id:h.id,lines:h.lines,customer:h.customer as PosCustomer|null,discount:h.discount,vat:h.vat,note:h.note})));selectCustomer(stored.customer as PosCustomer|null);setDiscount(stored.discount as string);setVat(stored.vat as string);setNote(stored.note as string);setCart(Boolean(stored.cart)&&lines.length>0);setCheckout(Boolean(stored.checkout)&&lines.length>0);if(dropped)notify('Some saved items are no longer saleable and were removed.','warning');}
    }else{clearPosStorage();}
   }}catch{clearPosStorage();}
   posRestored.current=true;
@@ -111,13 +119,13 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
  function holdCart(){
   if(locked||!lines.length)return;
   setHeldCarts(carts=>[...carts,{id:crypto.randomUUID(),lines,customer,discount,vat,note}]);
-  setLines([]);selectCustomer(null);setDiscount('0');setVat('0');setNote('');setCart(false);setCheckout(false);setEditing('');
+  setLines([]);selectCustomer(null);setDiscount('0');setVat(defaultVat);vatTouched.current=false;setNote('');setCart(false);setCheckout(false);setEditing('');
   searchInput.current?.focus();
  }
  function resumeCart(id:string){
   const held=heldCarts.find(cart=>cart.id===id);
   if(!held||lines.length||locked)return;
-  setLines(held.lines);selectCustomer(held.customer);setDiscount(held.discount);setVat(held.vat);setNote(held.note);
+  setLines(held.lines);selectCustomer(held.customer);setDiscount(held.discount);setVat(held.vat);vatTouched.current=true;setNote(held.note);
   setHeldCarts(carts=>carts.filter(cart=>cart.id!==id));setShowHeld(false);setCart(true);
  }
  const [scannerOpen,setScannerOpen]=useState(false),[scanValue,setScanValue]=useState(''),[scanPending,setScanPending]=useState(false);
@@ -175,6 +183,14 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
  // Fullscreen is presentation state, not an API-session change. Reusing the
  // transport keeps in-flight catalog reads and the current sale intact.
  useEffect(()=>{const transport=createWorkspaceClient(context.tenant.id,sessionBoundary.capture().signal);client.current=transport;alive.current=true;return()=>{alive.current=false;transport.dispose();};},[context.tenant.id]);
+ useEffect(()=>{let active=true;const transport=client.current;if(!transport)return;
+  void transport.posTaxDefaults(branch.id).then(value=>{if(!active)return;
+   if(!validPosTaxDefaults(value))throw new Error('Tax settings could not be verified.');
+   if(value.tax.isTaxInclusive){setTaxIssue('Tax-inclusive prices are not supported by this POS. Ask your shop administrator to switch to tax-exclusive pricing in Settings.');return;}
+   setTaxIssue('');const rate=String(value.tax.taxPercentage);setDefaultVat(rate);if(!vatTouched.current)setVat(rate);
+  }).catch(()=>{if(active)setTaxIssue('Shop VAT default could not be verified. Confirm the VAT rate manually before checkout.');});
+  return()=>{active=false;};
+ },[branch.id,context.tenant.id]);
  useEffect(()=>{const node=dialog.current;if(!node)return;if(embedded){if(!node.open)node.show();}else{if(node.open)node.close();node.showModal();}searchInput.current?.focus();return()=>{if(!embedded&&node.open)node.close();};},[embedded]);
  useEffect(()=>{onCartActivity?.(lines.length>0||heldCarts.length>0||checkout||!!receipt||!!savedDraft||uncertain);},[lines.length,heldCarts.length,checkout,receipt,savedDraft,uncertain,onCartActivity]);
  useEffect(()=>{onCartCounts?.(lines.length,heldCarts.length);},[lines.length,heldCarts.length,onCartCounts]);
@@ -219,7 +235,7 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
   if(guard.current||locked)return;
   clearPosStorage();pending.current=null;
   setLines([]);setHeldCarts([]);setCart(false);setCheckout(false);setShowHeld(false);
-  selectCustomer(null);setDiscount('0');setVat('0');setNote('');setAccount('');
+  selectCustomer(null);setDiscount('0');setVat(defaultVat);vatTouched.current=false;setNote('');setAccount('');
   setEditing('');setCheckoutError('');setConfirmExit(false);setRegisterForm(false);
   onClose();
  }
@@ -237,6 +253,7 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
  function focusSaleCustomer(){const select=dialog.current?.querySelector<HTMLSelectElement>('.pos-customer-picker select');select?.scrollIntoView({block:'center',behavior:'smooth'});select?.focus({preventScroll:true});}
  async function complete(event?:FormEvent){event?.preventDefault();if(guard.current||customerBusy||!client.current||!permissions)return;guard.current=true;setCheckoutError('');setSaving(true);
   try{
+   if(taxIssue.startsWith('Tax-inclusive'))throw new Error(taxIssue);
    if(!pending.current){try{if(funding?.payment&&(!canReadAccounts||accountBusy||!accountMeta))throw new Error('Payment accounts could not be verified.');if(!registerReady)throw new Error('Open your cash register in this branch before checkout.');let person=customer;
     if(person){if(!context.permissions.includes('customer:read'))throw new Error('Customer read access is required.');const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}
     if(!discount.trim()||!vat.trim()||!advance.trim())throw new Error('Check the discount, VAT and total.');const body=buildPosBody(branch.id,lines,Number(discount),Number(vat),note,account,method,{tenantId:context.tenant.id,customer:person,payment:paymentAmount.trim()===''?null:Number(paymentAmount),advance:Number(advance),canAdvance});
@@ -248,11 +265,12 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
   finally{guard.current=false;if(alive.current)setSaving(false);}
  }
  async function saveDraft(){if(guard.current||customerBusy||!client.current)return;guard.current=true;setCheckoutError('');setSaving(true);try{
+  if(taxIssue.startsWith('Tax-inclusive'))throw new Error(taxIssue);
   if(!pending.current){try{let person=customer;if(person){const fresh=await client.current.posCustomer(person.id);if(!alive.current)return;if(!validPosCustomer(fresh,context.tenant.id)||fresh.id!==person.id||fresh.isWalkIn)throw new Error('Customer could not be verified.');person=fresh;setCustomer(fresh);}if(!discount.trim()||!vat.trim())throw new Error('Check the discount, VAT and total.');pending.current={body:buildPosDraft(context.tenant.id,branch.id,lines,Number(discount),Number(vat),note,person),key:crypto.randomUUID(),customerName:person?.name??t('Walk-in Customer')};}catch(cause){if(alive.current){const message=cause instanceof Error?cause.message:'Draft could not be saved.';setCheckoutError(message);notify(message,'error');}return;}}
   const attempt=pending.current;if(attempt.body.status!=='pending')return;const result=await client.current.createSale(attempt.body,attempt.key);if(!alive.current)return;if(!validPosDraftResult(result,context.tenant.id,context.userId,attempt.body))throw new WorkspaceError('Draft response could not be verified.',502);pending.current=null;setUncertain(false);clearPosStorage();setSavedDraft({invoiceNumber:result.invoiceNumber});setLines([]);setCheckout(false);setCart(false);setConfirmExit(false);
  }catch(cause){if(!alive.current)return;const unknown=!(cause instanceof WorkspaceError)||cause.status>=500;setUncertain(unknown);if(!unknown)pending.current=null;const message=cause instanceof Error?cause.message:'Draft could not be saved.';setCheckoutError(message);notify(message,'error');}finally{guard.current=false;if(alive.current)setSaving(false);}}
  const collecting=!!funding&&funding.payment>0;
- const completeBlocker=!totals?'Check the discount, VAT and total.':fundingError||(!funding?'Check the payment amount.':!canReadRegister?'Cash register read access is required for checkout.':!registerReady?'Open your cash register in this branch before checkout.':collecting&&!canReadAccounts?'Payment account read access is required for checkout.':collecting&&(accountBusy||!accountMeta)?'Wait for payment accounts to load.':collecting&&!account?'Choose a payment account for the collected amount.':'');
+ const completeBlocker=taxIssue.startsWith('Tax-inclusive')?taxIssue:!totals?'Check the discount, VAT and total.':fundingError||(!funding?'Check the payment amount.':!canReadRegister?'Cash register read access is required for checkout.':!registerReady?'Open your cash register in this branch before checkout.':collecting&&!canReadAccounts?'Payment account read access is required for checkout.':collecting&&(accountBusy||!accountMeta)?'Wait for payment accounts to load.':collecting&&!account?'Choose a payment account for the collected amount.':'');
  const canComplete=!completeBlocker&&!customerBusy&&!locked;
  return <dialog ref={dialog} open={embedded||undefined} className={`tenant-pos-screen${embedded?' tenant-pos-inline':' tenant-pos-fullscreen'}`} aria-label={embedded?t('POS cashier workspace'):t('Tenant point of sale')} onCancel={e=>{e.preventDefault();if(showHeld)setShowHeld(false);else if(scannerOpen&&!scanGuard.current)setScannerOpen(false);else if(!embedded)onClose();else exit();}} onKeyDown={e=>{if(locked||confirmExit||addingCustomer||calculator||receipt||savedDraft||detail||filters||shortcutsOpen)return;if(e.key==='F2'){e.preventDefault();setCheckout(false);setCart(false);searchInput.current?.focus();}if(e.key==='F3'&&!checkout){e.preventDefault();openScanner();}if(e.key==='F8'){e.preventDefault();if(checkout){setCheckout(false);setCart(true);}else setCart(v=>!v);}if(e.key==='F4'){e.preventDefault();startCheckout();}
 if(e.key==='F6'){e.preventDefault();if(!filters)setFilters({...query.filters});}
@@ -279,7 +297,7 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchI
   {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setPaymentAmount('');setDiscount('0');setVat('0');setNote('');setAccount('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
   {!savedDraft&&(receipt?<CommittedReceipt key={receipt.invoiceNumber} receipt={receipt} autoPrint={autoPrint} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setPaymentAmount('');setDiscount('0');setVat('0');setNote('');setAccount('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><h2>{t('Review & pay')}</h2><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);setRegisterForm(false);}}>{t('Back to cart')}</button></header>{checkoutError&&<div className="tenant-pos-checkout-error" role="alert"><AlertTriangle size={18}/><span>{checkoutError}</span></div>}{registerIssue&&<div className="tenant-pos-register-banner" role="alert"><AlertTriangle size={18}/><div><strong>{t('Register verification required.')}</strong><p>{t(registerIssue)}</p></div>{permissions&&canOpenRegister&&<button type="button" disabled={locked||registerSaving} onClick={()=>setRegisterForm(true)}>{t('Open register')}</button>}</div>}<fieldset disabled={locked}>
    <div className="pos-checkout-review"><div className="pos-checkout-customer"><div className="pos-customer-heading"><h3>{t('Customer')}</h3>{context.permissions.includes('customer:create')&&context.permissions.includes('customer:read')&&<button type="button" onClick={()=>setAddingCustomer(true)}><Plus size={16}/>{t('Add customer')}</button>}</div>{context.permissions.includes('customer:read')?<PosCustomerPicker tenantId={context.tenant.id} value={customer} disabled={locked} onChange={selectCustomer} onBusyChange={setCustomerBusy}/>:<p>{t('Customer read access is required.')} · {t('Walk-in Customer')}</p>}</div>
-   <section><h3>{t('Order summary')}</h3><ul>{lines.map(l=><li key={l.stock.id}><span>{l.medicine.name} × {l.quantity}</span><strong>{money(Number(l.medicine.salePrice)*l.quantity)}</strong></li>)}</ul><div className="tenant-pos-fields"><label>{t('Discount amount')}<input type="number" min="0" step="0.01" required value={discount} onChange={e=>setDiscount(e.target.value)}/></label><label>{t('VAT (%)')}<input type="number" min="0" max="100" step="0.01" required value={vat} onChange={e=>setVat(e.target.value)}/></label></div><dl><div><dt>{t('Subtotal')}</dt><dd>{money(totals?.subtotal??0)}</dd></div><div><dt>{t('VAT')}</dt><dd>{money(totals?.tax??0)}</dd></div><div><dt>{t('Total payable')}</dt><dd>{money(totals?.total??0)}</dd></div></dl><button type="button" onClick={()=>setCalculator(true)}>{t('Calculator')}</button></section></div>
+   <section><h3>{t('Order summary')}</h3><ul>{lines.map(l=><li key={l.stock.id}><span>{l.medicine.name} × {l.quantity}</span><strong>{money(Number(l.medicine.salePrice)*l.quantity)}</strong></li>)}</ul><div className="tenant-pos-fields"><label>{t('Discount amount')}<input type="number" min="0" step="0.01" required value={discount} onChange={e=>setDiscount(e.target.value)}/></label><label>{t('VAT (%)')}<input type="number" min="0" max="100" step="0.01" required value={vat} onChange={e=>{vatTouched.current=true;setVat(e.target.value);}}/></label></div>{taxIssue&&<p role="alert" className="tenant-pos-complete-hint">{t(taxIssue)}</p>}<dl><div><dt>{t('Subtotal')}</dt><dd>{money(totals?.subtotal??0)}</dd></div><div><dt>{t('VAT')}</dt><dd>{money(totals?.tax??0)}</dd></div><div><dt>{t('Total payable')}</dt><dd>{money(totals?.total??0)}</dd></div></dl><button type="button" onClick={()=>setCalculator(true)}>{t('Calculator')}</button></section></div>
    <section className="pos-checkout-payment-panel"><h3>{t('Payment')}</h3><p>{t(customer?'Enter the amount collected now. Enter zero for a fully due sale.':'Select a registered customer above to record a partial or fully due sale. Walk-in sales require full payment.')}</p>{!permissions&&<p role="alert">{t('Cash register read access is required for checkout.')}</p>}{collecting&&!canReadAccounts&&<p role="alert">{t('Payment account read access is required for checkout.')}</p>}
     {customer&&<><label>{t('Advance to apply')}<input type="number" min="0" step="0.01" value={advance} disabled={!customer||!canAdvance} onChange={e=>setAdvance(e.target.value)}/></label>{customer&&!canAdvance&&<p>{t('Advance use requires customer update permission.')}</p>}</>}
     <label>{t('Collect now')}<input type="number" min="0" step="0.01" value={paymentAmount} placeholder={money(Math.max(0,(totals?.total??0)-Number(advance)))} onChange={e=>setPaymentAmount(e.target.value)}/></label><small>{t('Leave blank to collect the remaining total after advance.')}</small>
@@ -413,13 +431,14 @@ export function CommittedReceipt({receipt,branch,tenantName,customerName,advance
  const raw=receipt as ReceiptView&{id?:string;tenantId?:string;receiptSnapshot?:unknown};
  const snapshot=receiptSnapshot(raw.receiptSnapshot,raw.tenantId??'',branch.id);
  const [logoReady,setLogoReady]=useState(false);
+ const handleLogoReady=useCallback(()=>setLogoReady(true),[]);
  const ready=!snapshot?.logo||logoReady;
  useEffect(()=>{
   if(!autoPrint||!ready||autoPrinted.current)return;
   autoPrinted.current=true;
   print();
  },[autoPrint,ready,print]);
- return <main className="tenant-pos-receipt"><article ref={content} data-due={due} data-template={snapshot?.template??'standard'}>{snapshot?.logo&&raw.id&&raw.tenantId&&<ReceiptLogo key={raw.id} tenantId={raw.tenantId} saleId={raw.id} onReady={()=>setLogoReady(true)}/>}<header className="pos-receipt-brand"><h2>{snapshot?.name??tenantName}</h2><p>{snapshot?.branchName??branch.name}</p>{snapshot?.address&&<p>{snapshot.address}</p>}{snapshot?.phone&&<p>{snapshot.phone}</p>}</header><section className="pos-receipt-meta"><strong>{receipt.invoiceNumber}</strong><p>{new Date(receipt.createdAt).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka'})}</p><p>{customerName} · {t(receipt.paymentStatus==='paid'?'Paid':receipt.paymentStatus==='partial'?'Partial payment':'Unpaid')}</p></section>
+ return <main className="tenant-pos-receipt"><article ref={content} data-due={due} data-template={snapshot?.template??'standard'}><header className="pos-receipt-brand"><h2>{snapshot?.name?.trim()||tenantName}</h2>{snapshot?.logo&&raw.id&&raw.tenantId&&<ReceiptLogo key={raw.id} tenantId={raw.tenantId} saleId={raw.id} onReady={handleLogoReady}/>}<p>{snapshot?.branchName??branch.name}</p>{snapshot?.address&&<p>{snapshot.address}</p>}{snapshot?.phone&&<p>{snapshot.phone}</p>}</header><section className="pos-receipt-meta"><strong>{receipt.invoiceNumber}</strong><p>{new Date(receipt.createdAt).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka'})}</p><p>{customerName} · {t(receipt.paymentStatus==='paid'?'Paid':receipt.paymentStatus==='partial'?'Partial payment':'Unpaid')}</p></section>
   {receipt.status==='returned'&&<p><strong>{t('Returned invoice')}</strong></p>}{due&&<div className="pos-due-stamp">{t('DUE')}</div>}
   <div className="pos-receipt-column-labels"><span>{t('Item')}</span><span>{t('Amount')}</span></div>
   <ul>{receipt.saleItems.map(l=><li key={l.id}><span>{l.itemName}<small>{l.quantity} {l.unit} × {money(l.price)}</small>{Number(l.discountAmount)>0&&<small>{t('Line discount')}: {money(l.discountAmount!)}</small>}</span><strong>{money(l.totalPrice)}</strong></li>)}</ul>
@@ -432,7 +451,7 @@ const receiptPrintStyles=`
  @page { size: portrait; margin: 3mm; }
  * { box-sizing: border-box; }
  body { width: 72mm; max-width: 100%; margin: 0 auto; color: #111; font: 10pt/1.35 system-ui, sans-serif; overflow-wrap: anywhere; }
- article > img { display: block; object-fit: contain; max-block-size: 18mm; margin: 0 auto 2mm; }
+ .pos-receipt-brand > img { display: block; object-fit: contain; max-block-size: 18mm; margin: 1mm auto 2mm; }
  h2 { font-size: 15pt; margin: 0 0 1mm; }
  p { margin: .6mm 0; }
  .pos-receipt-brand { text-align: center; }
