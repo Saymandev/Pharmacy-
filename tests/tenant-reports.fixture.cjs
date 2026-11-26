@@ -31,6 +31,17 @@ module.exports=({branchId:mainBranch,secondBranch,foreignBranch})=>{
  assert.equal(await dashboard.locator('.chart-area').getAttribute('data-signed'),'true','negative net sales use a signed axis');
  assert.equal(await dashboard.locator('.chart-bar[data-negative=true]').count(),7);
  await dashboard.getByText('View chart data',{exact:true}).click();assert.equal(await dashboard.locator('.dashboard-chart-data tbody tr').count(),7);assert((await dashboard.locator('.dashboard-chart-data tbody tr').first().innerText()).includes('10.00'));await dashboard.getByText('View chart data',{exact:true}).click();
+  const dateFilter=dashboard.getByRole('form',{name:'Dashboard date filter'}),day=offset=>new Date(Date.now()+21600000+offset*86400000).toISOString().slice(0,10),summaryCalls=()=>upstream.filter(x=>x.path==='/api/v1/reports/pharmacy/summary');
+  assert.equal(await dateFilter.getByRole('button',{name:'Last 7 days'}).getAttribute('aria-pressed'),'true');
+  const monthRange=page.waitForResponse(response=>{const url=new URL(response.url());return response.ok()&&url.pathname.endsWith('/reports/pharmacy/summary')&&url.searchParams.get('startDate')===day(-29)&&url.searchParams.get('endDate')===day(0);});
+  await dateFilter.getByRole('button',{name:'Last 30 days'}).click();await monthRange;
+  assert.equal(await dateFilter.getByRole('button',{name:'Last 30 days'}).getAttribute('aria-pressed'),'true');
+  assert.ok(summaryCalls().some(row=>row.query.startDate===day(-29)&&row.query.endDate===day(0)&&row.query.branchId===mainBranch));
+  await dateFilter.getByLabel('From date',{exact:true}).fill(day(0));await dateFilter.getByLabel('To date',{exact:true}).fill(day(-1));const beforeInvalid=summaryCalls().length;
+  await dateFilter.getByRole('button',{name:'Apply dates'}).click();await dateFilter.getByRole('alert').getByText('Choose a valid date range of up to 366 days ending today or earlier.').waitFor();assert.equal(summaryCalls().length,beforeInvalid,'reversed dates cannot issue report API requests');
+  await dateFilter.getByLabel('From date',{exact:true}).fill(day(-1));await dateFilter.getByLabel('To date',{exact:true}).fill(day(0));const customRange=page.waitForResponse(response=>{const url=new URL(response.url());return response.ok()&&url.pathname.endsWith('/reports/pharmacy/summary')&&url.searchParams.get('startDate')===day(-1)&&url.searchParams.get('endDate')===day(0);});await dateFilter.getByRole('button',{name:'Apply dates'}).click();await customRange;
+  await page.waitForFunction(()=>document.querySelectorAll('.tenant-dashboard .chart-column').length===2);assert.equal(await dashboard.locator('.dashboard-collection-details>div').count(),3,'collection sub-totals are available for the chosen range');
+  await dateFilter.getByRole('button',{name:'Last 7 days'}).click();await page.waitForFunction(()=>document.querySelectorAll('.tenant-dashboard .chart-column').length===7);
   assert((await dashboard.locator('.metric-value').first().evaluate(node=>parseFloat(getComputedStyle(node).fontSize)))>=23,'KPI amounts must not inherit the legacy 13px paragraph override');
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,'shop-desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(output,'shop-mobile.png'),fullPage:true});
