@@ -580,7 +580,7 @@ html[data-theme="dark"] .tenant-workspace {
 .tenant-workspace .tenant-filter-modal .tenant-filter-body > form > :is(label,.tenant-editor-reference,details,.tenant-reference-filters) {min-width:0}
 .tenant-workspace .tenant-filter-modal .tenant-filter-body > form > label {display:grid;align-content:start;gap:7px;margin:0;color:var(--ink-soft);font-size:12px;font-weight:700}
 .tenant-workspace .tenant-filter-modal .tenant-filter-body > form :is(input,select,.ui-select-display) {width:100%;min-width:0;min-height:44px;border-radius:10px;background:var(--canvas);color:var(--ink);font-size:13px}
-.tenant-workspace .tenant-filter-modal .tenant-filter-body > form :is(input,select):focus-visible {outline:2px solid var(--brand);outline-offset:2px}
+.tenant-workspace .tenant-filter-modal .tenant-filter-body > form :is(input,select):focus-visible {outline:2px solid var(--brand);outline-offset:-2px}
 .tenant-workspace .tenant-filter-modal .tenant-filter-body > form > :is(.tenant-reference-filters,details) {grid-column:1/-1}
 .tenant-workspace .tenant-filter-modal .tenant-filter-body > form > .tenant-reference-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px}
 .tenant-workspace .tenant-filter-modal .tenant-filter-body > form > button[type=submit] {grid-column:1;align-self:end;background:var(--brand);color:var(--on-brand,#fff);font-weight:750}
