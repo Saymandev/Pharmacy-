@@ -51,6 +51,8 @@ export const workspaceBangla: Record<string, string> = {
   'Save shop profile': 'দোকানের প্রোফাইল সেভ করুন',
   'Shop profile saved.': 'দোকানের প্রোফাইল সেভ হয়েছে।',
   'Reload shop profile': 'দোকানের প্রোফাইল রিলোড করুন',
+  'The save result is unknown. Keep the details unchanged and retry the same request.': 'সেভ হয়েছে কি না নিশ্চিত নয়। তথ্য না বদলে একই অনুরোধ আবার পাঠান।',
+  'The shop profile database rollout may be incomplete. Ask the platform administrator to verify it; no save has been confirmed.': 'দোকানের প্রোফাইলের ডাটাবেস সেটআপ অসম্পূর্ণ থাকতে পারে। প্ল্যাটফর্ম অ্যাডমিনকে যাচাই করতে বলুন; সেভ নিশ্চিত হয়নি।',
   'No matching accounts': 'মিলছে এমন অ্যাকাউন্ট নেই',
   'Cash uses cash accounts. For a bank account, choose Bank Transfer.': 'ক্যাশে ক্যাশ অ্যাকাউন্ট দেখাবে। ব্যাংক অ্যাকাউন্টের জন্য Bank Transfer বেছে নিন।',
   'Bank accounts appear for Bank Transfer and other bank payment methods.': 'Bank Transfer ও ব্যাংক পেমেন্টে ব্যাংক অ্যাকাউন্ট দেখাবে।',
