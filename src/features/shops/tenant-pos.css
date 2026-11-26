@@ -416,6 +416,7 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
 }
 .tenant-pos-screen .pos-auto-print input { width: 16px; min-height: 16px; accent-color: var(--brand); }
 .tenant-pos-receipt .pos-receipt-brand { text-align: center; }
+.tenant-pos-receipt .pos-receipt-brand > img { display:block;max-height:72px;max-width:130px;width:auto;height:auto;object-fit:contain;margin:6px auto 10px; }
 .tenant-pos-receipt article > img { display: block; object-fit: contain; margin-inline: auto; }
 .tenant-pos-receipt .pos-receipt-meta {
   border-block: 1px dashed #909090;
