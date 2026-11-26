@@ -1,4 +1,4 @@
-import {validSupplierPayment,type SupplierPayment} from './purchase-payment-policy';
+import {validSupplierPayment,type SupplierPayment} from './purchase-payment-policy.ts';
 
 export type FinancePosting=SupplierPayment&{branchId:string;categoryId:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,6 +33,28 @@ export type FinanceMovementKind='transfer'|'withdraw';
 export type FinanceTransfer={branchId:string;fromAccountId:string;toAccountId:string;amount:number;note:string};
 export type FinanceWithdrawal=SupplierPayment&{branchId:string};
 export type FinanceMovement=FinanceTransfer|FinanceWithdrawal;
+
+type SourceAccount={id:string;type:string;isActive:boolean;currentBalance?:string|number|null};
+/** The server still authoritatively checks the balance at posting time. */
+export function financeMovementPreflight(source:SourceAccount|undefined,amountText:string,destination?:SourceAccount,methodAccountType?:string){
+ if(!/^\d+(?:\.\d{1,2})?$/.test(amountText.trim())||Number(amountText)<=0||Number(amountText)>99999999.99)return 'Enter a positive amount with at most two decimal places.';
+ if(!source?.isActive)return 'Choose an active source account.';
+ if(methodAccountType&&source.type!==methodAccountType)return 'Choose a source account matching the payment method.';
+ if(destination&&(!destination.isActive||destination.id===source.id))return 'Choose a different active destination account.';
+ if(source.currentBalance!=null){
+  const balance=Number(source.currentBalance);
+  if(!Number.isFinite(balance)||!Number.isSafeInteger(Math.round(balance*100)))return 'Source account balance is unavailable. Refresh accounts before continuing.';
+  if(Math.round(Number(amountText)*100)>Math.round(balance*100))return 'Amount exceeds the available source balance.';
+ }
+ return '';
+}
+
+export function financeFilterDateError(start:string,end:string){
+ const valid=(value:string)=>!value||/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+ if(!valid(start)||!valid(end))return 'Enter valid filter dates.';
+ if(start&&end&&start>end)return 'Start date must be on or before end date';
+ return '';
+}
 
 export function validFinanceMovement(value:unknown,kind:FinanceMovementKind):value is FinanceMovement{
  if(!isRecord(value))return false;

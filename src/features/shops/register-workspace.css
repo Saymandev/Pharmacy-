@@ -4,15 +4,26 @@
 .tenant-register-dialog h2{font-size:20px;margin:0}.tenant-register-dialog h3{font-size:16px;margin:0 0 12px}.tenant-register-dialog p{line-height:1.5;margin:8px 0;color:var(--muted)}
 .tenant-register-body{max-height:calc(100dvh - 150px);overflow:auto;padding:20px;display:grid;gap:18px;overscroll-behavior:contain}
 .tenant-register-dialog button,.register-filter button{min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
-.tenant-register-dialog button:disabled{opacity:.5;cursor:default}.tenant-register-dialog button[type=submit]{background:var(--brand);color:white}
+.tenant-register-dialog button:disabled{opacity:.5;cursor:default}.tenant-register-dialog button[type=submit]{background:var(--brand);color:var(--on-brand,#fff)}
 .tenant-register-dialog dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.tenant-register-dialog dt{font-size:12px;color:var(--muted)}.tenant-register-dialog dd{margin:5px 0 0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
 .tenant-register-dialog fieldset{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px;min-width:0}.tenant-register-dialog legend{font-weight:700;padding:0 6px}
 .tenant-register-dialog label,.register-filter label{display:grid;gap:7px;font-size:14px}.tenant-register-dialog input,.tenant-register-dialog textarea,.register-filter input{min-width:0;width:100%;min-height:42px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;box-sizing:border-box}
 .tenant-register-dialog textarea{min-height:75px;resize:vertical}.tenant-register-dialog .register-confirm{display:flex;align-items:start}.tenant-register-dialog input[type=checkbox]{width:20px;min-height:20px;flex-shrink:0}
 .register-history-heading,.tenant-register-dialog nav,.tenant-register-dialog fieldset>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.register-history-heading h3{flex:1;margin:0}
 .register-session-list{list-style:none;display:grid;gap:12px;padding:0;margin:0}.register-session-list li{border:1px solid var(--line);border-radius:12px;padding:14px}.register-session-list li>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.register-session-list time{font-size:12px;color:var(--muted)}
-.register-filter{width:min(340px,calc(100vw - 32px));max-height:80dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 16px 60px #0005}.register-filter form{display:grid;gap:12px}.tenant-register-dialog [role=alert]{padding:12px;border:1px solid #ba605d;border-radius:9px;color:var(--ink)}
+.register-filter{width:min(620px,calc(100vw - 32px));max-height:80dvh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 16px 60px #0005}.register-filter form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tenant-register-dialog [role=alert]{padding:12px;border:1px solid #ba605d;border-radius:9px;color:var(--ink)}
+.register-filter label{min-width:0;color:var(--ink-soft);font-size:12px;font-weight:650}.register-filter :is(input,select){width:100%;min-height:44px;min-width:0;background:var(--canvas);color:var(--ink)}
+.register-filter-error{grid-column:1/-1;margin:0;color:var(--danger);font-size:12px}
+.register-filter-actions{grid-column:1/-1;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}.register-filter-actions button{min-height:42px;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}.register-filter-actions button[type=submit]{background:var(--brand);color:var(--on-brand,#fff);border-color:var(--brand)}
+.register-reconciliation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+.register-reconciliation>div{display:grid;gap:7px;min-width:0}.register-reconciliation span{font-size:12px;color:var(--ink-soft)}.register-reconciliation strong{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.register-reconciliation[data-state=short]>div:last-of-type strong,.register-history-difference[data-direction=short]{color:var(--danger)}
+.register-reconciliation[data-state=over]>div:last-of-type strong,.register-history-difference[data-direction=over]{color:var(--brand-dark)}
+.register-reconciliation>p{grid-column:1/-1;padding-top:10px;border-top:1px solid var(--line);margin:0;font-size:12px}
+.register-filter :is(input,button):focus-visible,.tenant-register-dialog :is(input,textarea,button):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+html[data-theme=dark] .register-filter input[type=date]{color-scheme:dark}
 @media(max-width:480px){.tenant-register-dialog>header,.tenant-register-body{padding:14px}.tenant-register-dialog dd{font-size:16px}.tenant-register-dialog nav{justify-content:space-between}}
+@media(max-width:560px){.register-filter{padding:14px}.register-filter form{grid-template-columns:1fr}.register-filter-actions button{flex:1}.register-reconciliation{grid-template-columns:1fr}}
 
 .register-current {
   padding: clamp(12px, 3vw, 20px);

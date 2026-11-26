@@ -88,7 +88,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data}));return;
   }
   if(financeMode&&url.pathname==='/api/v1/finance/accounts'&&url.searchParams.get('isActive')==='true'){
-   const data=[{id:referenceId,tenantId:tenant,name:'Bank',type:'bank',isActive:true},{id:cashAccountId,tenantId:tenant,name:'Till',type:'cash',isActive:true}];
+   const data=[{id:referenceId,tenantId:tenant,name:'Bank',type:'bank',isActive:true,currentBalance:'100.00'},{id:cashAccountId,tenantId:tenant,name:'Till',type:'cash',isActive:true,currentBalance:'50.00'}];
    res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data,meta:{page:1,pageSize:20,totalItems:2,totalPages:1,hasPreviousPage:false,hasNextPage:false}}));return;
   }
   if(financeMode&&['/api/v1/finance/accounts','/api/v1/finance/transactions'].includes(url.pathname)){
@@ -430,6 +430,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    const transfer=page.getByRole('dialog',{name:'Transfer funds'});
    await transfer.getByLabel('From account').selectOption(referenceId);
    await transfer.getByLabel('To account').selectOption(cashAccountId);
+   await transfer.getByLabel('Amount').fill('150');await transfer.getByText('Amount exceeds the available source balance.').waitFor();assert.ok(await transfer.getByRole('button',{name:'Save',exact:true}).isDisabled());assert.equal(upstream.filter(record=>record.path.endsWith('/transactions/transfer')).length,0);
    await transfer.getByLabel('Amount').fill('25.50');
    await transfer.getByLabel('Note').fill('Fund till');
    await transfer.getByRole('button',{name:'Save',exact:true}).click();
@@ -453,6 +454,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await finance.getByRole('button',{name:'Filters',exact:true}).click();
    const ledgerFilters=finance.getByRole('region',{name:'Filters',exact:true});
    await ledgerFilters.getByLabel('From date').fill('2026-11-01');
+   await ledgerFilters.getByLabel('To date').fill('2026-10-01');await ledgerFilters.getByRole('button',{name:'Apply filters'}).click();await ledgerFilters.getByRole('alert').getByText('Start date must be on or before end date').waitFor();assert.ok(!upstream.some(record=>record.path.endsWith('/transactions')&&record.query.startDate==='2026-11-01'&&record.query.endDate==='2026-10-01'));
+   await ledgerFilters.getByLabel('To date').fill('2026-11-26');
    await ledgerFilters.getByRole('button',{name:'Apply filters'}).click();
    await finance.getByRole('cell',{name:'TX-1'}).waitFor();
    assert.ok(upstream.some(record=>record.path.endsWith('/transactions')&&record.query.startDate==='2026-11-01'));
@@ -780,8 +783,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await workspace.getByRole('button',{name:'My cash register',exact:true}).click();const modal=page.getByRole('dialog',{name:'My cash register'});
    await modal.getByRole('button',{name:'Open register',exact:true}).click();await modal.getByLabel('Counted cash',{exact:true}).fill('100');await modal.getByRole('button',{name:'Confirm open register',exact:true}).click();
    await modal.getByRole('button',{name:'Retry same request'}).click();await modal.getByRole('heading',{name:'Register open',exact:true}).waitFor();assert.equal(registerWrites,1);
-   await modal.getByRole('button',{name:'Filters',exact:true}).click();await page.locator('.register-filter').waitFor({state:'visible'});const box=await modal.boundingBox();await page.mouse.click(box.x+box.width-15,box.y+70);assert.equal(await page.locator('.register-filter').evaluate(n=>n.matches(':popover-open')),false);
-   await modal.getByRole('button',{name:'Close register',exact:true}).click();await modal.getByLabel('Counted cash',{exact:true}).fill('99');await modal.getByLabel('Closing note',{exact:true}).fill('One short');await modal.getByRole('checkbox').check();await modal.getByRole('button',{name:'Confirm close register',exact:true}).click();await modal.getByRole('button',{name:'Retry same request'}).click();await modal.getByRole('heading',{name:'No open register',exact:true}).waitFor();assert.equal(registerWrites,2);assert.equal(register.difference,-1);
+   await modal.getByRole('button',{name:'Filters',exact:true}).click();const registerFilter=page.locator('.register-filter');await registerFilter.waitFor({state:'visible'});await registerFilter.getByLabel('From date').fill('2026-11-26');await registerFilter.getByLabel('To date').fill('2026-11-01');const registerReads=upstream.filter(row=>row.path==='/api/v1/pharmacy/cash-register'&&row.method==='GET').length;await registerFilter.getByRole('button',{name:'Apply filters'}).click();await registerFilter.getByRole('alert').getByText('Start date must be on or before end date').waitFor();assert.equal(upstream.filter(row=>row.path==='/api/v1/pharmacy/cash-register'&&row.method==='GET').length,registerReads,'invalid register dates must not call the backend');const box=await modal.boundingBox();await page.mouse.click(box.x+box.width-15,box.y+70);assert.equal(await page.locator('.register-filter').evaluate(n=>n.matches(':popover-open')),false);
+   await modal.getByRole('button',{name:'Close register',exact:true}).click();await modal.getByLabel('Counted cash',{exact:true}).fill('99');await modal.getByText('Cash short',{exact:true}).waitFor();assert.ok(await modal.getByRole('button',{name:'Confirm close register',exact:true}).isDisabled());await modal.getByLabel('Closing note',{exact:true}).fill('One short');await modal.getByRole('checkbox').check();await modal.getByRole('button',{name:'Confirm close register',exact:true}).click();await modal.getByRole('button',{name:'Retry same request'}).click();await modal.getByRole('heading',{name:'No open register',exact:true}).waitFor();assert.equal(registerWrites,2);assert.equal(register.difference,-1);
    await modal.getByRole('button',{name:/Cash movements/}).click();await modal.getByText('No cash movements found.',{exact:true}).waitFor();
    await page.setViewportSize({width:390,height:844});assert.ok(await modal.evaluate(n=>n.scrollWidth<=n.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-register-mobile.png')});
    await modal.getByRole('button',{name:'Close',exact:true}).click();await page.getByRole('button',{name:'Profile',exact:true}).click();await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.keyboard.press('Escape');await workspace.getByRole('button',{name:'My cash register',exact:true}).click();await modal.getByRole('heading',{name:'No open register',exact:true}).waitFor();await page.screenshot({path:path.resolve('../outputs/tenant-register-dark.png')});

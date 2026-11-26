@@ -9,3 +9,16 @@ export function validRegisterBody(value:unknown,closing=false):boolean{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;const r=value as Record<string,unknown>,note=closing?'closingNote':'openingNote';
  return uuid(r.branchId)&&Object.keys(r).every(k=>(closing?['branchId','expectedBalance','actualBalance','closingNote']:['branchId','openingBalance','openingNote']).includes(k))&&(closing?typeof r.expectedBalance==='number'&&typeof r.actualBalance==='number'&&cash(r.expectedBalance,true)&&cash(r.actualBalance):typeof r.openingBalance==='number'&&cash(r.openingBalance))&&(!(note in r)||typeof r[note]==='string'&&(r[note] as string).trim().length<=2000)&&(!closing||Number(r.actualBalance)===Number(r.expectedBalance)||typeof r.closingNote==='string'&&!!r.closingNote.trim());
 }
+
+export function registerReconciliation(countText:string,expected:number|string){
+ if(!countText.trim()||!cash(countText)||!cash(expected,true))return {state:'unentered' as const,difference:null};
+ const difference=(Math.round(Number(countText)*100)-Math.round(Number(expected)*100))/100;
+ return {state:(difference<0?'short':difference>0?'over':'balanced') as 'short'|'over'|'balanced',difference};
+}
+
+export function registerHistoryDateError(startDate:string,endDate:string){
+ const valid=(value:string)=>!value||/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+ if(!valid(startDate)||!valid(endDate))return 'Enter valid filter dates.';
+ if(startDate&&endDate&&startDate>endDate)return 'Start date must be on or before end date';
+ return '';
+}
