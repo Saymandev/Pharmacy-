@@ -15,3 +15,33 @@
   background: var(--canvas);
   color: var(--ink);
 }
+
+/* Large, readable report filters share the workspace's floating filter pattern. */
+.tenant-report-filters{width:min(680px,calc(100vw - 24px));padding:18px 20px}
+.tenant-report-filters form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:14px}
+.tenant-report-filter-branch,.tenant-report-filter-full{grid-column:1/-1}
+.tenant-report-dates{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tenant-report-filters .tenant-report-find-branch{white-space:nowrap}
+.tenant-report-filters .tenant-report-filter-full[type=submit]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tenant-report-presets{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:14px 0}
+.tenant-reports-dialog .tenant-report-presets button{min-height:34px;border-radius:99px;padding:6px 13px;font-size:12px;font-weight:650}
+.tenant-reports-dialog .tenant-report-presets button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tenant-report-presets>span{font-size:12px;color:var(--ink-soft)}
+.tenant-report-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.tenant-report-overview-section{min-width:0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.tenant-report-overview-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.tenant-report-overview-heading h3{font-size:17px;font-weight:750}
+.tenant-report-overview-heading p{font-size:12px;margin-top:6px}
+.tenant-reports-dialog .tenant-report-overview-heading button{font-size:12px;white-space:nowrap;min-height:34px}
+.tenant-report-primary{display:grid;gap:6px;padding:15px 16px;margin:12px 0;border-radius:10px;background:var(--brand-wash)}
+.tenant-report-primary span{font-size:12px;color:var(--ink-soft)}
+.tenant-report-primary strong{font-size:25px;letter-spacing:-.035em;overflow-wrap:anywhere}
+.tenant-report-overview dl{display:grid;gap:0;margin:0}
+.tenant-report-overview dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tenant-report-overview dl>div:last-child{border:0;padding-bottom:0}
+.tenant-report-overview dt{color:var(--ink-soft);font-size:13px;line-height:1.4}
+.tenant-report-overview dd{margin:0;text-align:end;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tenant-report-equations{padding:14px 17px;border:1px solid var(--line);border-radius:12px;background:var(--brand-wash)}
+.tenant-report-equations p{overflow-wrap:anywhere}
+@media(max-width:850px){.tenant-report-overview{grid-template-columns:1fr}}
+@media(max-width:600px){.tenant-report-filters{padding:12px}.tenant-report-filters form,.tenant-report-dates{grid-template-columns:minmax(0,1fr)}.tenant-report-filters form>*{grid-column:1/-1}.tenant-report-overview-section{padding:13px}.tenant-report-overview-heading{flex-wrap:wrap}.tenant-report-primary strong{font-size:21px}.tenant-report-presets{gap:5px}.tenant-reports-dialog .tenant-report-presets button{padding:6px 10px}}
