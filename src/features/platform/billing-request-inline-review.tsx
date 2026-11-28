@@ -39,7 +39,7 @@ export function BillingRequestInlineReview({target,requestId,kind,canManage,canV
   }).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Could not load request details.');});
   return()=>{live=false;client.dispose();};
  },[target,requestId,kind,refresh]);
- useEffect(()=>{heading.current?.focus({preventScroll:true});},[requestId]);
+ useEffect(()=>{heading.current?.focus();},[requestId]);
  async function send(item:Attempt){
   const client=createCommercialClient(sessionBoundary.capture().signal);
   setBusy(true);setAttempt(item);onLock(true);setError('');
