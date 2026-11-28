@@ -5,6 +5,7 @@ import {
   validBillingView,
 } from "../src/features/platform/billing-policy.ts";
 import { platformTarget } from "../src/lib/server/platform-policy.ts";
+import {validBillingPlanApproval} from "../src/features/shops/billing-portal-policy.ts";
 test("billing BFF has explicit write gates and rejects amount/state/tenant forgery", () => {
   const path = ["shops", "a", "billing", "payments"],
     body = {
@@ -36,6 +37,24 @@ test("billing BFF has explicit write gates and rejects amount/state/tenant forge
     platformTarget(["shops", "a", "billing", "webhook"], "POST", env),
     null,
   );
+});
+test("atomic plan approval has explicit BFF allowlist and strict command shape", () => {
+  const path=["shops","a","billing-requests","request-1","approve-plan"];
+  const env={enabled:"true",writes:"true",base:"http://127.0.0.1:5000/api/v1/platform"};
+  const body={requestRevision:1,subscriptionRevision:2,response:"Approved at next renewal"};
+  assert.ok(platformTarget(path,"POST",env));
+  assert.equal(platformTarget(path,"POST",{...env,writes:"false"}),null);
+  assert.equal(platformTarget([...path,"extra"],"POST",env),null);
+  assert.equal(platformTarget(["shops","a","billing-requests","request-1","settle"],"POST",env),null);
+  assert.equal(validBillingPlanApproval(body),true);
+  for(const invalid of [
+    {...body,planVersionId:"foreign"},
+    {...body,requestRevision:0},
+    {...body,subscriptionRevision:"2"},
+    {...body,response:"no"},
+    {...body,response:"x".repeat(1001)},
+    {...body,paid:true},
+  ])assert.equal(validBillingPlanApproval(invalid),false);
 });
 test("billing view rejects foreign records and impossible balances", () => {
   const v = {

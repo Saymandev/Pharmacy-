@@ -8,6 +8,7 @@ import {PlatformError} from './platform-client';
 import {billingRequestLabel,billingStatusLabel,validBillingRequest,validBillingReview,type PortalRequest} from '../shops/billing-portal-policy';
 import {BillingRequestedQuote} from '../shops/billing-change-request';
 import {BillingRequestProofs} from '../shops/billing-request-proofs';
+import {BillingPlanApproval} from './billing-plan-approval';
 
 type Detail=PortalRequest&{targetTenantId:string;revision:number};
 type Attempt={path:string;body:{revision:number;status:'ACKNOWLEDGED'|'RESOLVED'|'REJECTED';response:string};key:string};
@@ -21,8 +22,8 @@ function validDetail(value:unknown,target:string,requestId:string,kind:string):v
   (v.response===null||typeof v.response==='string')&&typeof v.createdAt==='string'&&Number.isFinite(Date.parse(v.createdAt))&&
   typeof v.updatedAt==='string'&&Number.isFinite(Date.parse(v.updatedAt));
 }
-export function BillingRequestInlineReview({target,requestId,kind,canManage,canViewProofs,blocked,onLock,onSaved,onClose,onOpenShop,onOpenPlan}:{
- target:string;requestId:string;kind:string;canManage:boolean;canViewProofs:boolean;blocked:boolean;
+export function BillingRequestInlineReview({target,requestId,kind,canManage,canApprovePlan=false,canViewProofs,blocked,onLock,onSaved,onClose,onOpenShop,onOpenPlan}:{
+ target:string;requestId:string;kind:string;canManage:boolean;canApprovePlan?:boolean;canViewProofs:boolean;blocked:boolean;
  onLock:(locked:boolean)=>void;onSaved:()=>void;onClose:()=>void;onOpenShop:()=>void;onOpenPlan?:()=>void;
 }){
  const {t}=useLanguage(),heading=useRef<HTMLHeadingElement>(null);
@@ -74,10 +75,10 @@ export function BillingRequestInlineReview({target,requestId,kind,canManage,canV
     <h4>{t('Plan change process')}</h4>
     <ol>
      <li><strong>{t('1. Review the owner request')}</strong><span>{t('Inspect the requested quote and send an explanation. A reply is not a plan approval.')}</span></li>
-     <li><strong>{t('2. Schedule a published plan')}</strong><span>{t('Open the shop subscription, choose the agreed plan version and schedule it for renewal.')}</span></li>
+     <li><strong>{t('2. Approve & schedule the requested plan')}</strong><span>{t('Approve & Schedule validates the requested published plan and updates the subscription together. Negotiated changes still need a separate agreement.')}</span></li>
      <li><strong>{t('3. Complete billing for paid plans')}</strong><span>{t('Issue an invoice, verify the payment, allocate funds and settle the invoice before paid access starts.')}</span></li>
     </ol>
-    <p className="billing-request-review-warning">{t('Resolving this request only closes the conversation. It does not schedule a plan, verify payment, or activate a subscription.')}</p>
+    <p className="billing-request-review-warning">{t('A reply-only resolution does not schedule a plan. Approve & Schedule changes the renewal schedule, but never verifies payment or activates paid access.')}</p>
    </section>:<p className="billing-request-review-warning">{t('Reviewing a billing request does not verify payment or activate a subscription.')}</p>}
    {canRespond&&canManage&&<form onSubmit={save}><fieldset disabled={busy||!!attempt||blocked}>
     <label>{t('Review decision')}<Select value={status} onChange={e=>setStatus(e.target.value as typeof status)}>
@@ -87,6 +88,7 @@ export function BillingRequestInlineReview({target,requestId,kind,canManage,canV
     <button type="submit" disabled={blocked||busy}>{t('Save request decision')}</button>
    </fieldset></form>}
    {!canManage&&canRespond&&<p>{t('Billing manage permission is required to respond.')}</p>}
+   {canRespond&&detail.payload.kind==='PLAN_CHANGE'&&<BillingPlanApproval target={target} requestId={requestId} requestRevision={detail.revision} quoteId={detail.payload.quoteId} canApprove={canApprovePlan} blocked={blocked||busy||!!attempt} onLock={onLock} onApproved={onSaved}/>}
    {onOpenPlan&&['PLAN_CHANGE','NEGOTIATION','RENEWAL'].includes(detail.kind)&&<button type="button" disabled={blocked||busy||!!attempt} onClick={onOpenPlan}>{t('Open shop subscription to apply plan')}</button>}
    <button type="button" disabled={blocked||busy||!!attempt} onClick={onOpenShop}>{t('Open shop billing')}</button>
   </article>}

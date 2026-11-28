@@ -152,3 +152,17 @@
 .billing-request-inline-review .billing-plan-journey li{line-height:1.5;font-size:13px}
 .billing-request-inline-review .billing-plan-journey li strong{display:block;color:var(--ink)}
 .billing-request-inline-review .billing-plan-journey li span{color:var(--ink-soft)}
+
+.billing-plan-approval{display:grid;gap:10px;padding:14px;border:1px solid var(--brand);border-radius:12px;background:var(--brand-wash);min-width:0}
+.billing-plan-approval>button{justify-self:start;font-weight:700}
+.billing-plan-approval-detail{display:grid;gap:12px;min-width:0}
+.billing-plan-approval-detail dl{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:8px 14px;margin:0;padding:12px;border-radius:10px;background:var(--surface)}
+.billing-plan-approval-detail dt{color:var(--ink-soft);font-size:13px}
+.billing-plan-approval-detail dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.billing-plan-approval-detail form{display:grid;gap:12px}
+.billing-plan-approval-detail label{display:grid;gap:6px}
+.billing-plan-approval-detail textarea{width:100%;min-height:94px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.billing-plan-approval-detail .billing-plan-approval-consent{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5}
+.billing-plan-approval-consent input{flex:0 0 auto;width:18px;height:18px;margin-top:2px}
+.billing-plan-approval-detail button[type=submit]{justify-self:start}
+@media(max-width:600px){.billing-plan-approval{padding:11px}.billing-plan-approval-detail dl{grid-template-columns:1fr;gap:4px}.billing-plan-approval-detail dd{margin-bottom:8px}.billing-plan-approval-detail button{width:100%}}

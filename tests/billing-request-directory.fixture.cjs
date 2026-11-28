@@ -4,8 +4,22 @@ const {setPlatformLanguage,togglePlatformTheme}=require('./platform-ui.helpers.c
 module.exports=()=>{
  let foreign=false;
  const states=['OPEN','ACKNOWLEDGED','RESOLVED','REJECTED'],kinds=['PAYMENT_REVIEW','PLAN_CHANGE','RENEWAL','NEGOTIATION'];
+ const approvePlanId='88888888-8888-4888-8888-888888888888',quoteId='99999999-9999-4999-8999-999999999999';
+ const effectiveAt=new Date(Date.now()+30*86400000).toISOString(),nextEnd=new Date(Date.now()+60*86400000).toISOString();
+ const proposed={name:'Approved Pharmacy Plan',currency:'BDT',price:'300.00',term:{kind:'MONTHLY',days:null},trialDays:0,graceDays:0,features:Object.fromEntries(['pos','catalog','inventory','purchases','customers','finance','reports','hr','communications','team','customization'].map(key=>[key,true])),limits:{branches:100,seats:100,storageBytes:null}};
+ const quote={id:quoteId,targetTenantId:'a',kind:'RENEWAL_CHANGE',planVersionId:approvePlanId,subscriptionRevision:1,plan:proposed,effectiveAt,periodEnd:nextEnd,expiresAt:new Date(Date.now()-86400000).toISOString(),seller:{name:'PharmaCloud',address:'Dhaka',currency:'BDT',taxMode:'NONE',taxBps:0},totals:{grossMinor:30000,discountMinor:0,subtotalMinor:30000,taxMinor:0,totalMinor:30000},usageReviewRequired:false,overdueTerm:false};
  const rows=Array.from({length:23},(_,i)=>({id:'request-'+i,kind:kinds[i%4],status:states[i%4],createdAt:'2026-11-22T01:00:00Z',updatedAt:'2026-11-22T01:00:00Z',shop:i===22?{id:'b',name:'Second Pharmacy',slug:'second'}:{id:'a',name:'Main Pharmacy',slug:'main'}}));
  return {handle(req,res,url){
+  if(url.pathname==='/api/v1/platform/shops/a/billing-change-quotes/'+quoteId){
+   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:quote}));return true;
+  }
+  if(url.pathname==='/api/v1/platform/shops/a/subscription'){
+   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{targetTenantId:'a',revision:1,planVersionId:'77777777-7777-4777-8777-777777777777',snapshot:{name:'Current Trial Plan',price:'0.00'},periodEnd:effectiveAt,cancelAtEnd:false,canceledAt:null,scheduledPlanVersionId:null}}));return true;
+  }
+  if(url.pathname==='/api/v1/platform/shops/a/billing-requests/request-1/approve-plan'&&req.method==='POST'){
+   rows[1].status='RESOLVED';
+   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({success:true,data:{request:{id:'request-1',status:'RESOLVED',revision:2},planVersionId:approvePlanId,subscriptionRevision:2,effectiveAt,requiresBilling:true}}));return true;
+  }
   const exact=url.pathname.match(new RegExp('^/api/v1/platform/shops/([^/]+)/billing-requests/([^/]+)$'));
   if(exact){
    const row=rows.find(r=>r.id===exact[2]&&r.shop.id===exact[1]);
@@ -51,8 +65,14 @@ module.exports=()=>{
   await inbox.getByRole('button',{name:'Clear filters',exact:true}).click();await inbox.locator('tbody tr').nth(19).waitFor();
   await inbox.getByRole('button',{name:/Review request · Plan change request/}).first().click();
   await inline.getByRole('heading',{name:'Plan change process'}).waitFor();
-  assert.equal(await inline.getByText('2. Schedule a published plan',{exact:true}).count(),1);
-  await inline.getByRole('button',{name:'Close review'}).click();
+  assert.equal(await inline.getByText('2. Approve & schedule the requested plan',{exact:true}).count(),1);
+  await inline.getByRole('button',{name:'Approve & schedule requested plan'}).click();
+  await inline.getByText('Approved Pharmacy Plan').waitFor();
+  await inline.getByRole('checkbox',{name:'I confirm the requested plan, renewal date and billing condition.'}).check();
+  await inline.getByPlaceholder('Explain the plan decision and any payment steps…').fill('Approved this published plan for renewal; paid access requires settlement.');
+  await inline.getByRole('button',{name:'Confirm approve & schedule'}).click();
+  await page.waitForFunction(()=>!document.querySelector('[aria-label="Review billing request"]'));
+  assert(requests.some(r=>r.path==='/api/v1/platform/shops/a/billing-requests/request-1/approve-plan'&&r.method==='POST'),'plan approval must use dedicated atomic endpoint');
   const output=path.resolve('../outputs/saas-ui-20261122');fs.mkdirSync(output,{recursive:true});await page.setViewportSize({width:1366,height:768});await page.screenshot({path:path.join(output,'billing-inbox-desktop.png'),fullPage:true});
   await setPlatformLanguage(page,'bn');await togglePlatformTheme(page);await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(output,'billing-inbox-mobile-bangla-dark.png'),fullPage:true});
   await setPlatformLanguage(page,'en');await page.setViewportSize({width:1366,height:768});

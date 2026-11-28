@@ -17,6 +17,12 @@ export function validBillingPortal(v:unknown,target:string):v is BillingPortal{
 
 export function validBillingReview(v:unknown):boolean{return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>['revision','status','response'].includes(k))&&'revision'in v&&Number.isSafeInteger(v.revision)&&Number(v.revision)>0&&'status'in v&&['ACKNOWLEDGED','RESOLVED','REJECTED'].includes(String(v.status))&&'response'in v&&typeof v.response==='string'&&v.response.trim().length>=5&&v.response.length<=1000;}
 
+export function validBillingPlanApproval(v:unknown):boolean{
+ return object(v)&&Object.keys(v).length===3&&Number.isSafeInteger(v.requestRevision)&&Number(v.requestRevision)>0&&
+  Number.isSafeInteger(v.subscriptionRevision)&&Number(v.subscriptionRevision)>0&&
+  typeof v.response==='string'&&v.response.trim().length>=5&&v.response.length<=1000;
+}
+
 export const billingStatusLabel=(status:string)=>({OPEN:'Open',ACKNOWLEDGED:'Under review',RESOLVED:'Resolved',REJECTED:'Rejected',ISSUED:'Issued',PAID:'Paid',PARTIALLY_PAID:'Partially paid',OVERDUE:'Overdue',VOID:'Void'}[status]??status);
 
 export const billingRequestLabel=(kind:string)=>({RENEWAL:'Renewal request',PAYMENT_REVIEW:'Payment review',PLAN_CHANGE:'Plan change request',NEGOTIATION:'Negotiated plan request'}[kind]??kind);
