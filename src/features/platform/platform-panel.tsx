@@ -151,7 +151,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  <nav aria-label={t('Shop sections')} className="platform-detail-tabs">
  {shopDetailSections(session.capabilities).map(tab=><button key={tab.id} type="button" disabled={locked} aria-current={activeDetailSection===tab.id?'page':undefined} onClick={()=>{setView('shops');setDetailSection(tab.id);}}>{t(tab.label)}</button>)}
  </nav>
- {selected.status==='PROVISIONING'&&can('platform:shops:create')&&<ShopSetupJourney key={selected.id} target={selected.id} section={activeDetailSection} canAssignPlan={writesEnabled&&can('platform:subscriptions:manage')&&can('platform:subscriptions:read')&&can('platform:plans:read')} onNavigate={section=>{if(!locked)setDetailSection(section);}}/>}
+ {view==='shops'&&selected.status==='PROVISIONING'&&can('platform:shops:create')&&<ShopSetupJourney key={selected.id} target={selected.id} section={activeDetailSection} canAssignPlan={writesEnabled&&can('platform:subscriptions:manage')&&can('platform:subscriptions:read')&&can('platform:plans:read')} onNavigate={section=>{if(!locked)setDetailSection(section);}}/>}
  {activeDetailSection==='support'&&can('platform:support:read')&&<ShopSupportAccess key={selected.id} target={selected.id} canManage={writesEnabled&&can('platform:support:manage')}/>}
  {activeDetailSection==='overview'&&<>
  <dl className="shops-detail-meta"><div><dt>{t('Shop ID')}</dt><dd>{selected.id}</dd></div><div><dt>{t('Isolation readiness')}</dt><dd>{t(selected.isolationReady?'Ready':'Not ready')}</dd></div><div><dt>{t('Created')}</dt><dd>{new Date(selected.createdAt).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka'})}</dd></div></dl>
