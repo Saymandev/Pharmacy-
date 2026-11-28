@@ -2,6 +2,10 @@ import {validPlanConfig,type PlanConfig} from '../platform/commercial-policy.ts'
 import {proofId} from './billing-request-proof-policy.ts';
 export type BillingPlan=Omit<PlanConfig,'audience'>;
 export type BillingChangeQuote={id:string;targetTenantId:string;kind:'RENEWAL_CHANGE';planVersionId:string;subscriptionRevision:number;plan:BillingPlan;effectiveAt:string;periodEnd:string|null;expiresAt:string;seller:{name:string;address:string;currency:'BDT';taxMode:'NONE'|'EXCLUSIVE'|'INCLUSIVE';taxBps:number};totals:{grossMinor:number;discountMinor:number;subtotalMinor:number;taxMinor:number;totalMinor:number};usageReviewRequired:boolean;overdueTerm:boolean};
+export function isBillingQuoteExpired(quote:Pick<BillingChangeQuote,'expiresAt'>,now=Date.now()):boolean{
+ const deadline=Date.parse(quote.expiresAt);
+ return !Number.isFinite(deadline)||!Number.isFinite(now)||now>=deadline;
+}
 const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:Record<string,unknown>,keys:string[])=>Object.keys(v).length===keys.length&&Object.keys(v).every(k=>keys.includes(k));
 const date=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
