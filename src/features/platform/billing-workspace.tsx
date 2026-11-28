@@ -32,6 +32,7 @@ export function BillingWorkspace({
   blocked,
   onLock,
   onSaved,
+  onOpenAddons,
 }: {
   target: string;
   shopName: string;
@@ -41,6 +42,7 @@ export function BillingWorkspace({
   blocked: boolean;
   onLock: (v: boolean) => void;
   onSaved: () => void;
+  onOpenAddons?: () => void;
 }) {
   const { t } = useLanguage(),
     [data, setData] = useState<BillingView | null>(null),
@@ -60,6 +62,7 @@ export function BillingWorkspace({
     manage = can("platform:billing:manage"),
     verify = can("platform:payments:verify"),
     approve = can("platform:refunds:approve");
+  const unpaidPaidAddons = data?.pendingAddons?.filter((g) => Number(g.snapshot.price) > 0) ?? [];
   useEffect(() => {
     const c = createCommercialClient(sessionBoundary.capture().signal);
     let live = true;
@@ -127,6 +130,25 @@ export function BillingWorkspace({
     if (blocked) return;
     setAction({ title, path, fields, fixed });
   };
+  const beginInvoice = (dueAt: string, addonGrantId?: string) => {
+    if (!data?.merchantConfigured || !data.subscriptionRevision || !manage) return;
+    if (addonGrantId && !unpaidPaidAddons.some((g) => g.id === addonGrantId)) return;
+    begin(
+      "Create invoice draft",
+      "invoices",
+      {
+        discount: "0.00",
+        dueAt,
+        billingName: "",
+        billingAddress: "",
+      },
+      {
+        purpose: addonGrantId ? "ADDON" : "CURRENT",
+        subscriptionRevision: data.subscriptionRevision,
+        ...(addonGrantId ? { addonGrantId } : {}),
+      },
+    );
+  };
   return (
     <section className="platform-billing" aria-label={t("Shop billing")}>
       <header>
@@ -155,6 +177,27 @@ export function BillingWorkspace({
               )}
             </p>
           )}
+          <section className="billing-addon-invoices" aria-label={t("Add-on billing queue")}>
+            <h4>{t("Add-on billing queue")}</h4>
+            {unpaidPaidAddons.length ? (
+              <ul className="billing-records">
+                {unpaidPaidAddons.map((grant) => (
+                  <li key={grant.id}>
+                    <strong>{grant.snapshot.name}</strong>
+                    <p>BDT {grant.snapshot.price} · {t("Payment required")}</p>
+                    {manage && <button
+                      type="button"
+                      disabled={blocked || !data.merchantConfigured || !data.subscriptionRevision}
+                      onClick={() => beginInvoice(new Date(Date.now() + 7 * 86400000).toISOString(), grant.id)}
+                    >{t("Create add-on invoice draft")}</button>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t("No unpaid add-ons assigned to this shop.")}</p>
+            )}
+            {onOpenAddons && <button type="button" disabled={blocked} onClick={onOpenAddons}>{t("Review shop add-ons")}</button>}
+          </section>
           <div className="billing-toolbar">
             {manage && (
               <>
@@ -164,24 +207,7 @@ export function BillingWorkspace({
                     !data.merchantConfigured ||
                     !data.subscriptionRevision
                   }
-                  onClick={() =>
-                    begin(
-                      "Create invoice draft",
-                      "invoices",
-                      {
-                        discount: "0.00",
-                        dueAt: new Date(
-                          Date.now() + 7 * 86400000,
-                        ).toISOString(),
-                        billingName: "",
-                        billingAddress: "",
-                      },
-                      {
-                        purpose: "CURRENT",
-                        subscriptionRevision: data.subscriptionRevision,
-                      },
-                    )
-                  }
+                  onClick={() => beginInvoice(new Date(Date.now() + 7 * 86400000).toISOString())}
                 >
                   {t("Create invoice draft")}
                 </button>
@@ -862,7 +888,7 @@ function BillingCommand({
               </Select>
             </label>
           )}
-          {fixed.purpose==="ADDON"&&<label>{t("Unpaid add-on")}<Select required value={String(fixed.addonGrantId??"")} onChange={e=>setFixed(v=>({...v,addonGrantId:e.target.value}))}><option value="">{t("Choose add-on")}</option>{(data.pendingAddons??[]).map(g=><option key={g.id} value={g.id}>{g.snapshot.name} · BDT {g.snapshot.price}</option>)}</Select></label>}
+          {fixed.purpose==="ADDON"&&<><label>{t("Unpaid add-on")}<Select required value={String(fixed.addonGrantId??"")} onChange={e=>setFixed(v=>({...v,addonGrantId:e.target.value}))}><option value="">{t("Choose add-on")}</option>{(data.pendingAddons??[]).filter(g=>Number(g.snapshot.price)>0).map(g=><option key={g.id} value={g.id}>{g.snapshot.name} · BDT {g.snapshot.price}</option>)}</Select></label>{!data.pendingAddons?.some(g=>Number(g.snapshot.price)>0)&&<p role="status">{t("No unpaid add-ons assigned to this shop.")}</p>}</>}
           {action.path === "payments" && (
             <label>
               {t("Payment method")}
