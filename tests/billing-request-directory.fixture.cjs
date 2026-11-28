@@ -68,6 +68,9 @@ module.exports=()=>{
   assert.equal(await inline.getByText('2. Approve & schedule the requested plan',{exact:true}).count(),1);
   await inline.getByRole('button',{name:'Approve & schedule requested plan'}).click();
   await inline.getByText('Approved Pharmacy Plan').waitFor();
+  await page.setViewportSize({width:320,height:700});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'expanded plan approval must not overflow at 320px');
+  await page.setViewportSize({width:1366,height:768});
   await inline.getByRole('checkbox',{name:'I confirm the requested plan, renewal date and billing condition.'}).check();
   await inline.getByPlaceholder('Explain the plan decision and any payment steps…').fill('Approved this published plan for renewal; paid access requires settlement.');
   await inline.getByRole('button',{name:'Confirm approve & schedule'}).click();
