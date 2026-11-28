@@ -711,6 +711,24 @@ export function ShopSubscription({
     const timer = setTimeout(() => void load(), 0);
     return () => clearTimeout(timer);
   }, [load, reload]);
+  // Displayed state is a projection, never a security gate. The database blocks
+  // expired operations at request time; refresh this panel at the next cutoff.
+  useEffect(() => {
+    if (!subscription) return;
+    const now = Date.now();
+    const future = [subscription.periodStart,subscription.trialEnd,subscription.periodEnd,subscription.graceEnd]
+      .filter((date):date is string=>!!date)
+      .map(date=>Date.parse(date))
+      .filter(time=>Number.isFinite(time)&&time>now+100);
+    if (!future.length) return;
+    const timer = setTimeout(()=>setReload(value=>value+1),Math.min(86400000,Math.max(1000,Math.min(...future)-now+250)));
+    return ()=>clearTimeout(timer);
+  },[subscription]);
+  useEffect(()=>{
+    const onVisible=()=>{if(document.visibilityState==='visible')setReload(value=>value+1);};
+    document.addEventListener('visibilitychange',onVisible);
+    return ()=>document.removeEventListener('visibilitychange',onVisible);
+  },[]);
   const save = (action: string) => {
     if(!subscription&&(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startAt)||!Number.isFinite(Date.parse(startAt+':00+06:00')))){reportError('Choose a valid subscription start date.');return;}
     if (reason.trim().length < 5) {
@@ -830,6 +848,8 @@ export function ShopSubscription({
                     )}
                   </p>
                 )}
+                {['EXPIRED','CANCELED'].includes(subscription.state)&&<p role="status">{t('Business operations have stopped automatically. The shop can still access authorized history, billing and renewal; no shop data is deleted.')}</p>}
+                {subscription.state==='GRACE'&&<p role="status">{t('The shop is in its grace period. Business access automatically stops when grace ends unless the subscription is renewed.')}</p>}
               </>
             ) : (
               <p>{t("No base subscription assigned.")}</p>

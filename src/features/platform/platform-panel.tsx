@@ -17,6 +17,7 @@ import './platform.css';
 import './platform-console.css';
 import './platform-usability.css';
 import {ShopOnboardingForm,ShopOnboardingSummary} from './shop-onboarding';
+import {ShopSetupJourney} from './shop-setup-journey';
 import {ProvisionShop} from './provision-shop';
 import {EntitlementsWorkspace} from './entitlements-workspace';
 import {BillingWorkspace} from './billing-workspace';
@@ -150,6 +151,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  <nav aria-label={t('Shop sections')} className="platform-detail-tabs">
  {shopDetailSections(session.capabilities).map(tab=><button key={tab.id} type="button" disabled={locked} aria-current={activeDetailSection===tab.id?'page':undefined} onClick={()=>{setView('shops');setDetailSection(tab.id);}}>{t(tab.label)}</button>)}
  </nav>
+ {view==='shops'&&selected.status==='PROVISIONING'&&can('platform:shops:create')&&<ShopSetupJourney key={selected.id} target={selected.id} section={activeDetailSection} canAssignPlan={writesEnabled&&can('platform:subscriptions:manage')&&can('platform:subscriptions:read')&&can('platform:plans:read')} onNavigate={section=>{if(!locked)setDetailSection(section);}}/>}
  {activeDetailSection==='support'&&can('platform:support:read')&&<ShopSupportAccess key={selected.id} target={selected.id} canManage={writesEnabled&&can('platform:support:manage')}/>}
  {activeDetailSection==='overview'&&<>
  <dl className="shops-detail-meta"><div><dt>{t('Shop ID')}</dt><dd>{selected.id}</dd></div><div><dt>{t('Isolation readiness')}</dt><dd>{t(selected.isolationReady?'Ready':'Not ready')}</dd></div><div><dt>{t('Created')}</dt><dd>{new Date(selected.createdAt).toLocaleString(language==='bn'?'bn-BD':'en-BD',{timeZone:'Asia/Dhaka'})}</dd></div></dl>
@@ -178,7 +180,7 @@ function OperatorWorkspace({userId,writesEnabled}:{userId:string;writesEnabled:b
  {command&&selected&&<ShopStatusForm key={`${selected.id}:${command}`} before={selected} status={command} onClose={()=>{operation.current=false;setCommand(null);void open(selected.id);}} onSaved={()=>{operation.current=false;setCommand(null);setReload(r=>r+1);void open(selected.id);}}/>}
  {editingName&&selected&&<ShopNameEdit key={`rename:${selected.id}`} before={selected} onClose={()=>{operation.current=false;setEditingName(false);void open(selected.id);}} onSaved={()=>{operation.current=false;setEditingName(false);setReload(r=>r+1);void open(selected.id);}}/>}
  </>}</>}
- {onboarding&&<ShopOnboardingForm onClose={()=>{operation.current=false;setOnboarding(false);}} onSaved={shop=>{operation.current=false;setOnboarding(false);setView('shops');setNotice('Shop saved as pending setup.');setSearch(shop.slug);setFilter('PROVISIONING');setQuery({page:1,search:shop.slug,status:'PROVISIONING'});setReload(r=>r+1);void open(shop.id);}}/>}
+ {onboarding&&<ShopOnboardingForm onClose={()=>{operation.current=false;setOnboarding(false);}} onSaved={shop=>{operation.current=false;setOnboarding(false);setView('shops');setNotice('Shop saved as pending setup.');setSearch(shop.slug);setFilter('PROVISIONING');setQuery({page:1,search:shop.slug,status:'PROVISIONING'});setReload(r=>r+1);void open(shop.id).then(()=>{if(can('platform:subscriptions:manage')&&can('platform:subscriptions:read')&&can('platform:plans:read'))setDetailSection('subscription');});}}/>}
  </>}
  </main></div>;
 }
