@@ -30,6 +30,10 @@ jobs:
         run: node tests/run-customization-catalog-browser.cjs
       - name: Verify Shop Owner approved-choice and history UI
         run: node tests/run-customization-browser.cjs
+      - name: Verify Super Admin add-on and billing workflows
+        run: |
+          node tests/run-entitlements-browser.cjs
+          node tests/run-billing-browser.cjs
       - name: Verify Shop Owner dashboard, module navigation and core workflows
         run: |
           failed=0
@@ -56,10 +60,6 @@ jobs:
           node tests/run-platform-notifications-browser.cjs
           node tests/run-billing-request-directory-browser.cjs
           node tests/run-subscription-directory-browser.cjs
-      - name: Verify Super Admin add-on and billing workflows
-        run: |
-          node tests/run-entitlements-browser.cjs
-          node tests/run-billing-browser.cjs
       - name: Start production frontend for appearance and receipt smoke tests
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3000 &
