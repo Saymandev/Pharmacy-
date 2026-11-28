@@ -21,9 +21,9 @@ function validDetail(value:unknown,target:string,requestId:string,kind:string):v
   (v.response===null||typeof v.response==='string')&&typeof v.createdAt==='string'&&Number.isFinite(Date.parse(v.createdAt))&&
   typeof v.updatedAt==='string'&&Number.isFinite(Date.parse(v.updatedAt));
 }
-export function BillingRequestInlineReview({target,requestId,kind,canManage,canViewProofs,blocked,onLock,onSaved,onClose,onOpenShop}:{
+export function BillingRequestInlineReview({target,requestId,kind,canManage,canViewProofs,blocked,onLock,onSaved,onClose,onOpenShop,onOpenPlan}:{
  target:string;requestId:string;kind:string;canManage:boolean;canViewProofs:boolean;blocked:boolean;
- onLock:(locked:boolean)=>void;onSaved:()=>void;onClose:()=>void;onOpenShop:()=>void;
+ onLock:(locked:boolean)=>void;onSaved:()=>void;onClose:()=>void;onOpenShop:()=>void;onOpenPlan?:()=>void;
 }){
  const {t}=useLanguage(),heading=useRef<HTMLHeadingElement>(null);
  const [detail,setDetail]=useState<Detail|null>(null),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
@@ -79,7 +79,8 @@ export function BillingRequestInlineReview({target,requestId,kind,canManage,canV
     <button type="submit" disabled={blocked||busy}>{t('Save request decision')}</button>
    </fieldset></form>}
    {!canManage&&canRespond&&<p>{t('Billing manage permission is required to respond.')}</p>}
-   <button type="button" disabled={blocked||busy||!!attempt} onClick={onOpenShop}>{t('Open shop billing and subscription')}</button>
+   {onOpenPlan&&['PLAN_CHANGE','NEGOTIATION','RENEWAL'].includes(detail.kind)&&<button type="button" disabled={blocked||busy||!!attempt} onClick={onOpenPlan}>{t('Open shop subscription to apply plan')}</button>}
+   <button type="button" disabled={blocked||busy||!!attempt} onClick={onOpenShop}>{t('Open shop billing')}</button>
   </article>}
   {attempt&&<button type="button" disabled={busy} onClick={()=>void send(attempt)}>{t(busy?'Saving…':'Retry same request')}</button>}
  </section>;
