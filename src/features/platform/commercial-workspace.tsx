@@ -911,7 +911,7 @@ export function ShopSubscription({
                 </fieldset>
                 {subscription && <section className="commercial-plan-journey" aria-label={t('Plan change preview')}>
                   <h4>{t('Plan change preview')}</h4>
-                  <p>{t('Reviewing an owner request is only communication. To apply a new plan, choose its published version here and schedule the change separately.')}</p>
+                  <p>{t('Reply-only reviews do not change plans. An approved plan request schedules the quoted version; manual changes can also be scheduled here.')}</p>
                   {selectedPlan?<dl>
                     <dt>{t('Current plan')}</dt><dd>{subscription.snapshot.name} · BDT {subscription.snapshot.price}</dd>
                     <dt>{t('Selected plan (not active yet)')}</dt><dd>{selectedPlan.config.name} · v{selectedPlan.version} · BDT {selectedPlan.config.price}</dd>
