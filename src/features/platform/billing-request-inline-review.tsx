@@ -70,7 +70,15 @@ export function BillingRequestInlineReview({target,requestId,kind,canManage,canV
    {detail.payload.kind==='PAYMENT_REVIEW'&&<p>{detail.payload.method} · BDT {detail.payload.amount} · {detail.payload.reference} · {t('Subscription invoice')}: {detail.invoiceId}</p>}
    {detail.response&&<p><strong>{t('Support response')}:</strong> {detail.response}</p>}
    {canViewProofs&&detail.kind==='PAYMENT_REVIEW'&&<BillingRequestProofs target={target} requestId={requestId} platform blocked={blocked||busy||!!attempt} onLock={onLock}/>}
-   <p className="billing-request-review-warning">{t('Reviewing or resolving a request does not change the plan, verify payment, or activate a subscription. Apply the subscription separately after approval.')}</p>
+   {['PLAN_CHANGE','NEGOTIATION','RENEWAL'].includes(detail.kind)?<section className="billing-plan-journey" aria-label={t('Plan change process')}>
+    <h4>{t('Plan change process')}</h4>
+    <ol>
+     <li><strong>{t('1. Review the owner request')}</strong><span>{t('Inspect the requested quote and send an explanation. A reply is not a plan approval.')}</span></li>
+     <li><strong>{t('2. Schedule a published plan')}</strong><span>{t('Open the shop subscription, choose the agreed plan version and schedule it for renewal.')}</span></li>
+     <li><strong>{t('3. Complete billing for paid plans')}</strong><span>{t('Issue an invoice, verify the payment, allocate funds and settle the invoice before paid access starts.')}</span></li>
+    </ol>
+    <p className="billing-request-review-warning">{t('Resolving this request only closes the conversation. It does not schedule a plan, verify payment, or activate a subscription.')}</p>
+   </section>:<p className="billing-request-review-warning">{t('Reviewing a billing request does not verify payment or activate a subscription.')}</p>}
    {canRespond&&canManage&&<form onSubmit={save}><fieldset disabled={busy||!!attempt||blocked}>
     <label>{t('Review decision')}<Select value={status} onChange={e=>setStatus(e.target.value as typeof status)}>
      <option value="ACKNOWLEDGED">{t('Acknowledge / under review')}</option><option value="RESOLVED">{t('Resolve request (reply only)')}</option><option value="REJECTED">{t('Reject request')}</option>
