@@ -6,7 +6,7 @@ module.exports=()=>{
  const states=['OPEN','ACKNOWLEDGED','RESOLVED','REJECTED'],kinds=['PAYMENT_REVIEW','PLAN_CHANGE','RENEWAL','NEGOTIATION'];
  const rows=Array.from({length:23},(_,i)=>({id:'request-'+i,kind:kinds[i%4],status:states[i%4],createdAt:'2026-11-22T01:00:00Z',updatedAt:'2026-11-22T01:00:00Z',shop:i===22?{id:'b',name:'Second Pharmacy',slug:'second'}:{id:'a',name:'Main Pharmacy',slug:'main'}}));
  return {handle(req,res,url){
-  const exact=url.pathname.match(/^\\/api\\/v1\\/platform\\/shops\\/([^/]+)\\/billing-requests\\/([^/]+)$/);
+  const exact=url.pathname.match(new RegExp('^/api/v1/platform/shops/([^/]+)/billing-requests/([^/]+)$'));
   if(exact){
    const row=rows.find(r=>r.id===exact[2]&&r.shop.id===exact[1]);
    if(!row){res.writeHead(404);res.end();return true;}
