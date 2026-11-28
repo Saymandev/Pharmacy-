@@ -56,6 +56,10 @@ jobs:
           node tests/run-platform-notifications-browser.cjs
           node tests/run-billing-request-directory-browser.cjs
           node tests/run-subscription-directory-browser.cjs
+      - name: Verify Super Admin add-on and billing workflows
+        run: |
+          node tests/run-entitlements-browser.cjs
+          node tests/run-billing-browser.cjs
       - name: Start production frontend for appearance and receipt smoke tests
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3000 &
