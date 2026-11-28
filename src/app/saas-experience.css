@@ -237,6 +237,12 @@
  .billing-directory-table td:first-child{padding-bottom:12px;border-bottom:1px solid var(--line)}
  .billing-directory-table td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font-size:11px;color:var(--ink-soft);margin-bottom:5px}
  .billing-directory-table td:last-child button{width:100%;min-height:44px}
+ /* Expanded plan requests must shrink within the single-column phone card. */
+ .billing-directory-table tr.billing-directory-review-row{grid-template-columns:minmax(0,1fr)}
+ .billing-directory-review-row>td{min-width:0}
+ .billing-directory-review-row .billing-request-inline-review{width:100%;box-sizing:border-box}
+ .billing-directory-review-row .billing-request-inline-review :is(header,article,form,fieldset){min-width:0;max-width:100%;box-sizing:border-box}
+ .billing-directory-review-row .billing-request-inline-review button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 }
 
 /* Long tables scroll in their own container; the page itself never clips. */
