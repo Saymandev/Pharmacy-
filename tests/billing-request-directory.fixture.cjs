@@ -49,6 +49,10 @@ module.exports=()=>{
   // Opening a queue row must target that specific shop.
   assert(requests.some(r=>r.path==='/api/v1/platform/shops/b'));await page.getByRole('button',{name:'Close details',exact:true}).click();
   await inbox.getByRole('button',{name:'Clear filters',exact:true}).click();await inbox.locator('tbody tr').nth(19).waitFor();
+  await inbox.getByRole('button',{name:/Review request · Plan change request/}).first().click();
+  await inline.getByRole('heading',{name:'Plan change process'}).waitFor();
+  assert.equal(await inline.getByText('2. Schedule a published plan',{exact:true}).count(),1);
+  await inline.getByRole('button',{name:'Close review'}).click();
   const output=path.resolve('../outputs/saas-ui-20261122');fs.mkdirSync(output,{recursive:true});await page.setViewportSize({width:1366,height:768});await page.screenshot({path:path.join(output,'billing-inbox-desktop.png'),fullPage:true});
   await setPlatformLanguage(page,'bn');await togglePlatformTheme(page);await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(output,'billing-inbox-mobile-bangla-dark.png'),fullPage:true});
   await setPlatformLanguage(page,'en');await page.setViewportSize({width:1366,height:768});
