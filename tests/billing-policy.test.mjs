@@ -72,3 +72,21 @@ test("billing view rejects foreign records and impossible balances", () => {
     false,
   );
 });
+test("billing view accepts only unique, valid pending add-ons for invoice selection", () => {
+  const base = {
+    targetTenantId: "a", currency: "BDT", merchantConfigured: true,
+    subscriptionRevision: 1, historyWindow: 50, invoices: [], payments: [],
+    entries: [], credits: [], eligiblePlans: [],
+  };
+  const grant = { id: "grant-1", snapshot: { name: "Extra branch", price: "150.00" } };
+  assert.equal(validBillingView({ ...base, pendingAddons: [grant] }, "a"), true);
+  for (const pendingAddons of [
+    [grant, grant],
+    [{ ...grant, id: "../foreign" }],
+    [{ ...grant, snapshot: { ...grant.snapshot, price: "1e4" } }],
+    [{ ...grant, snapshot: { ...grant.snapshot, name: "  " } }],
+    [{ ...grant, snapshot: null }],
+    { id: "grant-1" },
+  ])
+    assert.equal(validBillingView({ ...base, pendingAddons }, "a"), false);
+});
