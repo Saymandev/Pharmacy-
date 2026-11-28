@@ -6,6 +6,15 @@ module.exports=()=>{
  const states=['OPEN','ACKNOWLEDGED','RESOLVED','REJECTED'],kinds=['PAYMENT_REVIEW','PLAN_CHANGE','RENEWAL','NEGOTIATION'];
  const rows=Array.from({length:23},(_,i)=>({id:'request-'+i,kind:kinds[i%4],status:states[i%4],createdAt:'2026-11-22T01:00:00Z',updatedAt:'2026-11-22T01:00:00Z',shop:i===22?{id:'b',name:'Second Pharmacy',slug:'second'}:{id:'a',name:'Main Pharmacy',slug:'main'}}));
  return {handle(req,res,url){
+  const exact=url.pathname.match(/^\\/api\\/v1\\/platform\\/shops\\/([^/]+)\\/billing-requests\\/([^/]+)$/);
+  if(exact){
+   const row=rows.find(r=>r.id===exact[2]&&r.shop.id===exact[1]);
+   if(!row){res.writeHead(404);res.end();return true;}
+   const payload=row.kind==='PAYMENT_REVIEW'?{kind:row.kind,note:'Please inspect this payment confirmation.',invoiceId:'99999999-9999-4999-8999-999999999999',method:'BANK',reference:'payment-uat-123',amount:'150.00'}:row.kind==='PLAN_CHANGE'?{kind:row.kind,note:'Please review our new plan.',quoteId:'99999999-9999-4999-8999-999999999999'}:{kind:row.kind,note:'Please discuss my subscription plan.'};
+   res.writeHead(200,{'content-type':'application/json'});
+   res.end(JSON.stringify({success:true,data:{...row,targetTenantId:row.shop.id,payload,invoiceId:row.kind==='PAYMENT_REVIEW'?payload.invoiceId:null,response:null,revision:1}}));
+   return true;
+  }
   const ledgerKind=url.pathname.match(/\/billing-ledger\/(invoices|payments|credits|refunds|allocations|reconciliation)$/)?.[1];
   if(ledgerKind){
    const invoices=ledgerKind==='invoices',q=url.searchParams,page=Number(q.get('page')||1);
@@ -25,6 +34,11 @@ module.exports=()=>{
  },async verify(page,requests,errors,revoke){
   const nav=page.getByRole('navigation',{name:'Platform navigation'});await nav.getByRole('button',{name:'Billing',exact:true}).click();
   const inbox=page.getByRole('region',{name:'All shop billing requests'});await inbox.locator('tbody tr').first().waitFor();assert.equal(await inbox.locator('tbody tr').count(),6);assert(requests.some(r=>r.path.endsWith('/platform/billing-requests')&&r.query.status==='OPEN'));
+  await inbox.locator('tbody tr').first().getByRole('button',{name:/Review request/}).click();
+  const inline=inbox.getByRole('region',{name:'Review billing request'});
+  await inline.getByText('Please inspect this payment confirmation.').waitFor();
+  assert(requests.some(r=>r.path==='/api/v1/platform/shops/a/billing-requests/request-0'));
+  await inline.getByRole('button',{name:'Close review'}).click();
   await inbox.getByRole('button',{name:'Needs review',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.billing-directory-table tbody tr').length===12);assert(requests.some(r=>r.query.status==='PENDING'));assert.equal(await inbox.getByText('Under review',{exact:true}).count()>0,true);
   await inbox.getByRole('button',{name:'All requests',exact:true}).click();await inbox.locator('tbody tr').nth(19).waitFor();assert.equal(await inbox.locator('tbody tr').count(),20);
   await inbox.getByRole('navigation').first().getByRole('button',{name:'Next',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.billing-directory-results nav span')?.textContent==='2 / 2');assert.equal(await inbox.locator('tbody tr').count(),3);
