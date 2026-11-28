@@ -310,6 +310,7 @@ const messages: Record<Language, Record<string, string>> = {
     "Status": "অবস্থা",
     "Date": "তারিখ",
     "Cashier": "ক্যাশিয়ার",
+    "Issued by": "ইনভয়েস করেছেন",
     "Item": "পণ্য",
     "Qty": "পরিমাণ",
     "Total": "মোট",
