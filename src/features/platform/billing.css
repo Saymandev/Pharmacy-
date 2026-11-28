@@ -145,3 +145,10 @@
 .billing-request-inline-review form{display:grid;gap:12px}
 .billing-request-inline-review fieldset button{justify-self:start}
 @media(max-width:600px){.billing-request-inline-review{padding:12px}.billing-request-directory-actions{flex-direction:column;align-items:stretch}}
+
+.billing-request-inline-review .billing-plan-journey{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.billing-request-inline-review .billing-plan-journey h4{margin:0;font-size:15px}
+.billing-request-inline-review .billing-plan-journey ol{display:grid;gap:9px;margin:0;padding-left:22px}
+.billing-request-inline-review .billing-plan-journey li{line-height:1.5;font-size:13px}
+.billing-request-inline-review .billing-plan-journey li strong{display:block;color:var(--ink)}
+.billing-request-inline-review .billing-plan-journey li span{color:var(--ink-soft)}

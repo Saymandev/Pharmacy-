@@ -37,3 +37,11 @@
 @media (max-width: 600px) {
   .platform-shell .plan-catalog .action-menu-trigger { min-height: 44px; }
 }
+
+.commercial-plan-journey{display:grid;gap:10px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);min-width:0}
+.commercial-plan-journey h4{margin:0;font-size:15px}
+.commercial-plan-journey p{margin:0}
+.commercial-panel .commercial-plan-journey dl{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:8px 12px;margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.commercial-plan-journey dt{color:var(--ink-soft)}
+.commercial-plan-journey dd{font-weight:700;color:var(--ink)}
+@media(max-width:600px){.commercial-panel .commercial-plan-journey dl{grid-template-columns:1fr;gap:4px}.commercial-plan-journey{padding:11px}}

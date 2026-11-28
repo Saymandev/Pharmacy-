@@ -769,6 +769,7 @@ export function ShopSubscription({
       },
     );
   };
+  const selectedPlan=plans.find(plan=>plan.id===planId);
   return (
     <section className="commercial-panel" aria-label={t("Shop subscription")}>
       <fieldset disabled={blocked && !c.disabled}>
@@ -908,6 +909,16 @@ export function ShopSubscription({
                     />
                   </label>
                 </fieldset>
+                {subscription && <section className="commercial-plan-journey" aria-label={t('Plan change preview')}>
+                  <h4>{t('Plan change preview')}</h4>
+                  <p>{t('Reviewing an owner request is only communication. To apply a new plan, choose its published version here and schedule the change separately.')}</p>
+                  {selectedPlan?<dl>
+                    <dt>{t('Current plan')}</dt><dd>{subscription.snapshot.name} · BDT {subscription.snapshot.price}</dd>
+                    <dt>{t('Selected plan (not active yet)')}</dt><dd>{selectedPlan.config.name} · v{selectedPlan.version} · BDT {selectedPlan.config.price}</dd>
+                    <dt>{t('Change timing')}</dt><dd>{t('At the next renewal, subject to billing')}</dd>
+                  </dl>:<p>{t('Select a published plan above to compare it with the current agreement.')}</p>}
+                  <p>{t('Scheduling is not payment approval. Paid access starts only after the required invoice is verified, allocated and settled.')}</p>
+                </section>}
                 {subscription && (
                   <label>
                     {t("Extension days")}

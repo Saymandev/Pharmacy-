@@ -30,3 +30,7 @@
 .billing-plan-request-form fieldset{grid-template-columns:1fr}
 .shop-billing-dialog .billing-plan-request-form button[type=submit]{background:var(--brand-dark);border-color:var(--brand-dark);color:var(--surface);font-weight:750}
 @media(max-width:600px){.billing-change-request{padding:14px;gap:15px}.billing-plan-card{padding:15px}.billing-plan-request-form{padding:14px}.billing-plan-price strong{font-size:24px}.billing-plans-heading h3{font-size:18px}.billing-plan-grid{grid-template-columns:minmax(0,1fr)}}
+
+.billing-change-journey{display:grid;gap:9px;margin:0;padding:14px 14px 14px 32px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.billing-change-journey li{font-size:13px;line-height:1.5}
+.billing-change-journey li strong{display:block}
