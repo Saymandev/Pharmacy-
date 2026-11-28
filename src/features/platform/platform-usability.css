@@ -64,6 +64,18 @@
 .platform-shell :is(.commercial-editor-dialog,.platform-subscription-dialog,.platform-confirm,.billing-preview){max-height:calc(100dvh - 24px);overflow-y:auto}
 .platform-shell :is(input,textarea,select){max-width:100%}
 
+/* The setup guide links pending-shop intake, plan assignment and activation. */
+.platform-shell .shop-setup-journey{display:grid;gap:11px;margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--canvas)}
+.platform-shell .shop-setup-journey>header{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.platform-shell .shop-setup-journey h3{margin:0 0 4px;font-size:16px}
+.platform-shell .shop-setup-journey p{margin:0;font-size:12px;line-height:1.5;color:var(--ink-soft)}
+.platform-shell .shop-setup-journey ol{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.platform-shell .shop-setup-journey li{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}
+.platform-shell .shop-setup-journey li strong{font-size:12px;margin-right:auto}
+.platform-shell .shop-setup-journey li span{font-size:11px;color:var(--ink-soft)}
+.platform-shell .shop-setup-journey button{min-height:35px;min-width:0;padding:7px 10px;font-size:11px}
+@media(max-width:400px){.platform-shell .shop-setup-journey{padding:10px}.platform-shell .shop-setup-journey li{align-items:stretch;flex-direction:column}.platform-shell .shop-setup-journey li button{width:100%}}
+
 @media(max-width:1100px){
  .platform-shell{grid-template-columns:210px minmax(0,1fr)}
  .platform-shell.platform-sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
