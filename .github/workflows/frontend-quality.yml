@@ -30,6 +30,10 @@ jobs:
         run: node tests/run-customization-catalog-browser.cjs
       - name: Verify Shop Owner approved-choice and history UI
         run: node tests/run-customization-browser.cjs
+      - name: Verify Super Admin add-on and billing workflows
+        run: |
+          node tests/run-entitlements-browser.cjs
+          node tests/run-billing-browser.cjs
       - name: Verify Shop Owner dashboard, module navigation and core workflows
         run: |
           failed=0

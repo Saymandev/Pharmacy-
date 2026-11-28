@@ -22,6 +22,18 @@
   flex-wrap: wrap;
   margin: 10px 0;
 }
+.billing-addon-invoices {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  min-width: 0;
+}
+.billing-addon-invoices h4 { margin: 0 0 8px; }
+.billing-addon-invoices .billing-records { margin: 8px 0; max-height: 300px; }
+.billing-addon-invoices .billing-records li { display: grid; gap: 8px; justify-items: start; }
+.billing-addon-invoices .billing-records li p { margin: 0; }
 .billing-records {
   list-style: none;
   padding: 0;

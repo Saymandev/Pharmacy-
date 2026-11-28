@@ -77,12 +77,14 @@ export function EntitlementsWorkspace({
   canManage,
   blocked,
   onLock,
+  onOpenBilling,
 }: {
   target?: string;
   canReadShops?: boolean;
   canManage: boolean;
   blocked: boolean;
   onLock: (v: boolean) => void;
+  onOpenBilling?: () => void;
 }) {
   const { t } = useLanguage(),
     client = useRef<ReturnType<typeof createCommercialClient> | null>(null),
@@ -643,12 +645,14 @@ export function EntitlementsWorkspace({
               "Paid add-ons require a verified billing invoice before access increases.",
             )}
           </p>
+          {loaded && !eligible.length && <p>{t("No eligible published add-ons. Publish an add-on version in the catalog first.")}</p>}
         </fieldset>
       )}
       <ul className="billing-records">
         {grants.map((g) => (
           <li key={g.id}>
             <strong>{g.snapshot.name}</strong>
+            <p>{t("Price (BDT)")}: {g.snapshot.price} · {t("Term")}: {t(g.snapshot.term.kind)}</p>
             <p>
               {t(
                 g.canceledAt
@@ -662,6 +666,11 @@ export function EntitlementsWorkspace({
                         : "Active",
               )}
             </p>
+            {!g.canceledAt && !g.paidAt && Number(g.snapshot.price) > 0 && onOpenBilling && (
+              <button type="button" disabled={blocked || locked} onClick={onOpenBilling}>
+                {t("Review add-on billing")}
+              </button>
+            )}
             {canManage && !g.canceledAt && (
               <button
                 disabled={!ready}

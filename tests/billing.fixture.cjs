@@ -73,6 +73,7 @@ module.exports = () => {
           proofEnabled: true,
           proofs,
           credits: [],
+          pendingAddons: [{ id: 'grant-billing-1', snapshot: { name: 'Extra branch', price: '150.00' } }],
           eligiblePlans: [
             { id: "plan-lower", name: "Lower pharmacy", price: "50.00" },
           ],
@@ -208,6 +209,14 @@ module.exports = () => {
           .click();
         return d;
       }
+      const addonQueue=panel.getByRole('region',{name:'Add-on billing queue',exact:true});
+      await addonQueue.getByText('Extra branch',{exact:true}).waitFor();
+      await addonQueue.getByRole('button',{name:'Create add-on invoice draft',exact:true}).click();
+      const addonDraft=page.getByRole('dialog',{name:'Create invoice draft',exact:true});
+      assert.equal(await addonDraft.locator('select').first().inputValue(),'ADDON');
+      assert.equal(await addonDraft.locator('select').last().inputValue(),'grant-billing-1');
+      await addonDraft.getByRole('button',{name:'Cancel',exact:true}).click();
+      await addonDraft.waitFor({state:'detached'});
       await panel
         .getByRole("button", { name: "Create invoice draft", exact: true })
         .click();

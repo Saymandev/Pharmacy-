@@ -504,7 +504,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await page.setViewportSize({width:390,height:844});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const financeCards=finance.locator('.tenant-finance-responsive-table tbody tr');
-   assert.ok(await financeCards.count()>0);
+   await financeCards.first().waitFor({state:'visible'});
    assert.equal(await financeCards.first().locator('td[data-label="Reference"]').count(),1);
    assert.equal(await financeCards.first().locator('td[data-label="Amount"]').count(),1);
    assert.equal(await finance.locator('.tenant-finance-responsive-table').evaluate(node=>getComputedStyle(node).overflowX),'visible');

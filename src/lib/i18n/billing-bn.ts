@@ -1,4 +1,10 @@
 export const billingBangla:Record<string,string>={
+ 'Add-on billing queue':'অ্যাড-অন বিলিং কিউ',
+ 'Review add-on billing':'অ্যাড-অন বিলিং দেখুন',
+ 'Review shop add-ons':'শপের অ্যাড-অন দেখুন',
+ 'Create add-on invoice draft':'অ্যাড-অন ইনভয়েস ড্রাফট তৈরি করুন',
+ 'No unpaid add-ons assigned to this shop.':'এই শপে কোনো অপরিশোধিত অ্যাড-অন নেই।',
+ 'No eligible published add-ons. Publish an add-on version in the catalog first.':'ব্যবহারযোগ্য পাবলিশড অ্যাড-অন নেই। আগে ক্যাটালগে অ্যাড-অন ভার্সন পাবলিশ করুন।',
  'Selected shop':'নির্বাচিত শপ','Confirm this shop before changing billing records.':'বিলিং রেকর্ড পরিবর্তনের আগে সঠিক শপটি নিশ্চিত করুন।',
  'Change or negotiate plan':'প্ল্যান চেঞ্জ বা নেগোশিয়েট করুন','Change at renewal':'রিনিউয়ালের সময় চেঞ্জ','Request a negotiated plan':'নেগোশিয়েটেড প্ল্যান রিকোয়েস্ট',
  'Review a renewal quote or request a dedicated agreement. Approval and billing settlement are separate.':'রিনিউয়াল কোট দেখুন অথবা ডেডিকেটেড অ্যাগ্রিমেন্ট রিকোয়েস্ট করুন। অ্যাপ্রুভাল ও বিলিং সেটেলমেন্ট আলাদা।',

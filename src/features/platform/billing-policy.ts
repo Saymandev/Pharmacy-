@@ -189,6 +189,26 @@ export function validBillingView(v: unknown, target: string): v is BillingView {
     )
   )
     return false;
+  // A pending grant is an invoice target, so never render or submit an
+  // unverified ID, duplicated grant or forged amount from a billing view.
+  if (
+    v.pendingAddons !== undefined &&
+    (!Array.isArray(v.pendingAddons) ||
+      v.pendingAddons.length > 100 ||
+      !v.pendingAddons.every(
+        (g) =>
+          object(g) &&
+          id(g.id) &&
+          object(g.snapshot) &&
+          typeof g.snapshot.name === "string" &&
+          g.snapshot.name.trim().length > 0 &&
+          g.snapshot.name.length <= 150 &&
+          money(g.snapshot.price),
+      ) ||
+      new Set(v.pendingAddons.map((g: { id: string }) => g.id)).size !==
+        v.pendingAddons.length)
+  )
+    return false;
   return (
     v.invoices.every(
       (r) =>
