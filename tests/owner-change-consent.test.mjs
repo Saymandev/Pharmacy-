@@ -5,7 +5,7 @@ import {createOwnerChangeConsentClient} from '../src/features/platform/owner-cha
 import {PlatformError} from '../src/features/platform/platform-client.ts';
 
 const id='request-123',userId='current-owner',candidate='new-owner',timestamp='2026-11-21T12:00:00.000Z';
-const request={id,targetTenantId:'shop-1',proposedUserId:candidate,mode:'NORMAL',status:'AWAITING_CONSENT',reason:'Voluntary handoff after agreement',expiresAt:'2026-11-28T12:00:00.000Z',createdAt:timestamp,updatedAt:timestamp,shopName:'Example Pharmacy',currentOwnerId:userId,actor:'CURRENT_OWNER',shopStatus:'ACTIVE',isolationReady:true,consents:[]};
+const request={id,targetTenantId:'shop-1',proposedUserId:candidate,mode:'NORMAL',status:'AWAITING_CONSENT',reason:'Voluntary handoff after agreement',expiresAt:new Date(Date.now()+7*24*60*60*1000).toISOString(),createdAt:timestamp,updatedAt:timestamp,shopName:'Example Pharmacy',currentOwnerId:userId,actor:'CURRENT_OWNER',shopStatus:'ACTIVE',isolationReady:true,consents:[]};
 const preview={request,canDecide:false};
 test('consent projection binds signed-in identity and never accepts an executed transfer',()=>{
  assert.equal(validOwnerConsentView(preview,id,userId),true);

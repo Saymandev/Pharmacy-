@@ -135,3 +135,13 @@
   border-radius: 12px;
   background: var(--brand-wash);
 }
+
+.billing-request-directory-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.billing-request-inline-review{margin:20px 0 8px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface);min-width:0}
+.billing-request-inline-review>header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.billing-request-inline-review>header h3{margin:0;font-size:1.125rem}
+.billing-request-inline-review>header p{margin:4px 0 0;color:var(--ink-soft)}
+.billing-request-inline-review .billing-request-review-warning{padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--brand-wash);line-height:1.5}
+.billing-request-inline-review form{display:grid;gap:12px}
+.billing-request-inline-review fieldset button{justify-self:start}
+@media(max-width:600px){.billing-request-inline-review{padding:12px}.billing-request-directory-actions{flex-direction:column;align-items:stretch}}
