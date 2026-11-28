@@ -13,6 +13,8 @@ export const billingBangla:Record<string,string>={
  'Newest plans':'নতুন প্ল্যান','More plans':'আরও প্ল্যান','Preview renewal quote':'রিনিউয়াল কোট দেখুন','Change request note':'চেঞ্জ রিকোয়েস্ট নোট',
  'Send plan change request':'প্ল্যান চেঞ্জ রিকোয়েস্ট পাঠান','Send negotiated plan request':'নেগোশিয়েটেড প্ল্যান রিকোয়েস্ট পাঠান','Retry same change request':'একই চেঞ্জ রিকোয়েস্ট রিট্রাই করুন',
  'Effective at renewal':'রিনিউয়ালে কার্যকর','Term ends':'টার্ম শেষ','Plan amount':'প্ল্যান অ্যামাউন্ট','Quoted total':'কোটেড টোটাল','Quote expires':'কোটের মেয়াদ শেষ',
+ 'This requested quote has expired. The request remains reviewable, but a fresh quote is required before applying a plan.':'রিকোয়েস্ট করা কোটের মেয়াদ শেষ। রিকোয়েস্টটি রিভিউ করা যাবে, তবে প্ল্যান কার্যকর করার আগে নতুন কোট লাগবে।',
+ 'This quote has expired. Preview the plan again before sending a new plan change request.':'এই কোটের মেয়াদ শেষ। নতুন প্ল্যান চেঞ্জ রিকোয়েস্ট পাঠানোর আগে আবার কোট তৈরি করুন।',
  'This quote is a review estimate. It does not change your subscription or confirm a payment.':'এই কোট রিভিউয়ের এস্টিমেট। এতে সাবস্ক্রিপশন চেঞ্জ বা পেমেন্ট কনফার্ম হয় না।',
  'Current usage exceeds the base plan limits. Add-ons and capacity require review before approval.':'বর্তমান ইউসেজ বেস প্ল্যানের লিমিটের বেশি। অ্যাপ্রুভালের আগে অ্যাড-অন ও ক্যাপাসিটি রিভিউ করতে হবে।',
  'This renewal is overdue. Service dates require review before approval.':'এই রিনিউয়াল ওভারডিউ। অ্যাপ্রুভালের আগে সার্ভিস ডেট রিভিউ করতে হবে।',
