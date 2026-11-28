@@ -14,3 +14,15 @@ test('global inbox is an explicit read-only BFF route with writes disabled',()=>
  for(const method of ['POST','PATCH','DELETE'])assert.equal(platformTarget(['billing-requests'],method,config),null);
  assert.equal(platformTarget(['billing-requests','private'],'GET',config),null);assert.equal(platformTarget(['billing-requests'],'GET',{...config,enabled:'false'}),null);
 });
+
+test('exact shop request review keeps read and write permissions distinct',()=>{
+ const config={enabled:'true',writes:'false',base:'https://backend.example/api/v1/platform'};
+ const read=['shops','shop-a','billing-requests','request-a'];
+ assert.equal(platformTarget(read,'GET',config),config.base+'/shops/shop-a/billing-requests/request-a');
+ assert.equal(platformTarget([...read,'review'],'POST',config),null);
+ assert.equal(platformTarget([...read,'review'],'POST',{...config,writes:'true'}),config.base+'/shops/shop-a/billing-requests/request-a/review');
+ for(const path of [['shops','shop-a','billing-requests','request-a','extra'],['shops','../admin','billing-requests','request-a'],['shops','shop-a','billing-requests','request-a','review']]){
+  assert.equal(platformTarget(path,'GET',config),null);
+ }
+ assert.equal(platformTarget(read,'GET',{...config,enabled:'false'}),null);
+});
