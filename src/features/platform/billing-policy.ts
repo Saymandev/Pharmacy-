@@ -245,7 +245,12 @@ export function validBillingView(v: unknown, target: string): v is BillingView {
         object(r.snapshot.buyer) &&
         typeof r.snapshot.buyer.name === "string" &&
         typeof r.snapshot.buyer.address === "string" &&
-        typeof r.snapshot.description === "string",
+        typeof r.snapshot.description === "string" &&
+        typeof r.snapshot.periodStart === "string" &&
+        Number.isFinite(Date.parse(r.snapshot.periodStart)) &&
+        (r.snapshot.periodEnd === null ||
+          (typeof r.snapshot.periodEnd === "string" &&
+            Number.isFinite(Date.parse(r.snapshot.periodEnd)))),
     ) &&
     v.payments.every(
       (r) =>
