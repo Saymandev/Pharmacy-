@@ -10,6 +10,7 @@ import {
   validBillingBody,
   validBillingView,
   validChangePreview,
+  renewalSettlementAvailableAt,
   type BillingView,
   type BillingInvoice,
   type ChangePreview,
@@ -23,6 +24,9 @@ type Action = {
   fixed?: Record<string, unknown>;
 };
 const money = (n: number) => "BDT " + (n / 100).toFixed(2);
+const renewalDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka",
+});
 export function BillingWorkspace({
   target,
   shopName,
@@ -48,6 +52,7 @@ export function BillingWorkspace({
     [data, setData] = useState<BillingView | null>(null),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0),
+    [clock, setClock] = useState(() => Date.now()),
     [action, setAction] = useState<Action | null>(null),
     [preview, setPreview] = useState<BillingInvoice | null>(null),
     [quote, setQuote] = useState<ChangePreview | null>(null),
@@ -94,6 +99,23 @@ export function BillingWorkspace({
       c.dispose();
     };
   }, [target, revision, pages]);
+  // Re-enable prepaid renewal settlement at the actual boundary, including
+  // when an administrator leaves this panel open overnight.
+  useEffect(() => {
+    const refresh = () => setClock(Date.now());
+    const next = (data?.invoices ?? [])
+      .map((invoice) => renewalSettlementAvailableAt(invoice, clock)?.getTime())
+      .filter((time): time is number => time !== undefined);
+    const delay = next.length
+      ? Math.min(86400000, Math.max(1000, Math.min(...next) - Date.now() + 500))
+      : null;
+    const timer = delay === null ? null : window.setTimeout(refresh, delay);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [data, clock]);
   const pager = (key: keyof typeof pages) =>
     data?.pagination?.[key] && (
       <nav
@@ -345,8 +367,10 @@ export function BillingWorkspace({
                     <span className="platform-state">{t(i.state)}</span>
                   </header>
                   <p>
-                    <strong>{money(i.totalMinor)}</strong> · {t("Outstanding")}:{" "}
-                    {money(i.dueMinor)}
+                    <strong>{money(i.totalMinor)}</strong> ·{" "}
+                    {i.state === "VOID" ? t("Voided — no payment due") : (
+                      <>{t("Outstanding")}: {money(i.dueMinor)}</>
+                    )}
                   </p>
                   <small>
                     {t(i.purpose)} · {new Date(i.dueAt).toLocaleDateString()}
@@ -433,17 +457,24 @@ export function BillingWorkspace({
                       capabilities.includes(
                         i.purpose==="ADDON"?"platform:entitlements:manage":"platform:subscriptions:manage",
                       ) && (
-                        <button
-                          disabled={blocked}
-                          onClick={() =>
-                            begin(
-                              "Settle subscription",
-                              "invoices/" + i.id + "/settle",
-                            )
-                          }
-                        >
-                          {t("Settle subscription")}
-                        </button>
+                        <>
+                          <button
+                            disabled={blocked || !!renewalSettlementAvailableAt(i, clock)}
+                            onClick={() =>
+                              begin(
+                                "Settle subscription",
+                                "invoices/" + i.id + "/settle",
+                              )
+                            }
+                          >
+                            {renewalSettlementAvailableAt(i, clock)
+                              ? `${t("Available on")} ${renewalDate.format(renewalSettlementAvailableAt(i, clock)!)}`
+                              : t("Settle subscription")}
+                          </button>
+                          {renewalSettlementAvailableAt(i, clock) && (
+                            <small role="status">{t("Payment is verified; renewal begins after the current service period.")}</small>
+                          )}
+                        </>
                       )}
                     {manage &&
                       i.settled &&
