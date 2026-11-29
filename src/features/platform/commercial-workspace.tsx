@@ -958,6 +958,14 @@ export function ShopSubscription({
                       >
                         {t("Schedule plan at renewal")}
                       </button>
+                      {subscription.scheduledPlanVersionId && (
+                        <button
+                          disabled={c.busy || subscription.cancelAtEnd || !!subscription.canceledAt}
+                          onClick={() => save("unschedule")}
+                        >
+                          {t("Cancel scheduled plan change")}
+                        </button>
+                      )}
                       <button
                         disabled={
                           c.busy ||

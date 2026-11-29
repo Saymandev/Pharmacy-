@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   validBillingBody,
   validBillingView,
+  renewalSettlementAvailableAt,
 } from "../src/features/platform/billing-policy.ts";
 import { platformTarget } from "../src/lib/server/platform-policy.ts";
 import {validBillingPlanApproval} from "../src/features/shops/billing-portal-policy.ts";
@@ -108,4 +109,18 @@ test("billing view accepts only unique, valid pending add-ons for invoice select
     { id: "grant-1" },
   ])
     assert.equal(validBillingView({ ...base, pendingAddons }, "a"), false);
+});
+
+test("paid renewal settlement availability follows invoiced service boundary", () => {
+  const periodStart = "2026-12-22T06:17:32.000Z";
+  const row = { purpose: "RENEWAL", state: "PAID", settled: false, snapshot: { periodStart } };
+  const before = Date.parse("2026-11-29T00:00:00.000Z");
+  const date = renewalSettlementAvailableAt(row, before);
+  assert.equal(date?.toISOString(), periodStart);
+  assert.equal(new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(date), "22 Dec 2026");
+  assert.equal(renewalSettlementAvailableAt(row, Date.parse(periodStart)), null);
+  assert.equal(renewalSettlementAvailableAt({ ...row, purpose: "CURRENT" }, before), null);
+  assert.equal(renewalSettlementAvailableAt({ ...row, settled: true }, before), null);
+  assert.equal(renewalSettlementAvailableAt({ ...row, state: "ISSUED" }, before), null);
+  assert.equal(renewalSettlementAvailableAt({ ...row, snapshot: { periodStart: "not-a-date" } }, before), null);
 });

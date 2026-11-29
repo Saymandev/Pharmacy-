@@ -350,6 +350,25 @@ module.exports = () => {
       await d.waitFor({ state: "detached" });
       assert.equal(invoices.at(-1).purpose, "CHANGE");
       const queue=page.getByRole('region',{name:'Shop billing requests',exact:true});await queue.getByRole('button',{name:'Shop billing requests',exact:true}).click();await queue.getByRole('button',{name:'Payment proof attachments',exact:true}).click();await queue.getByText('shop-transfer.pdf',{exact:true}).waitFor();assert.equal(await queue.getByRole('button',{name:'Attach proof',exact:true}).count(),0);const proofDownload=page.waitForEvent('download');await queue.getByRole('button',{name:'Download proof',exact:true}).click();const downloadedProof=await proofDownload;assert.equal(downloadedProof.suggestedFilename(),'billing-proof.pdf');assert.deepEqual(require('node:fs').readFileSync(await downloadedProof.path()),Buffer.from('%PDF-1.4 shop transfer proof'));await queue.getByRole('button',{name:'Review request',exact:true}).click();await queue.getByRole('textbox',{name:'Response visible to shop owner',exact:true}).fill('Renewal invoice is ready; payment verification is separate.');await queue.locator('select').selectOption('RESOLVED');await queue.getByRole('button',{name:'Save request review',exact:true}).click();await queue.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(await queue.getByRole('textbox',{name:'Response visible to shop owner',exact:true}).isDisabled(),true);const [reviewResponse]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/17171717-1717-4717-8717-171717171717/review')),queue.getByRole('button',{name:'Retry same request',exact:true}).click()]);assert.equal(reviewResponse.status(),200,await reviewResponse.text());await queue.getByRole('button',{name:'Retry same request',exact:true}).waitFor({state:'detached'});await queue.locator('article').filter({hasText:'Renewal invoice is ready; payment verification is separate.'}).waitFor();const reviewCalls=requests.filter(r=>r.path.endsWith('/17171717-1717-4717-8717-171717171717/review'));assert.equal(reviewCalls.length,2);assert.equal(reviewCalls[0].key,reviewCalls[1].key);assert.deepEqual(reviewCalls[0].body,reviewCalls[1].body);
+      // A paid renewal retains its payment until the next period starts.
+      // A voided invoice may retain historical ledger amounts, but is not due.
+      const nextBoundary = new Date(Date.now() + 23 * 86400000).toISOString();
+      invoices.push({ ...invoice, id: "renewal-future", number: "SUB-FUTURE", purpose: "RENEWAL", settled: false,
+        snapshot: { ...invoice.snapshot, periodStart: nextBoundary, periodEnd: null } });
+      invoices.push({ ...invoice, id: "invoice-void", number: "SUB-VOID", state: "VOID", purpose: "CURRENT",
+        dueMinor: 10000, allocatedMinor: 0, settled: false });
+      await panel.getByRole("button", { name: "Reload billing", exact: true }).click();
+      const renewalRow = panel.locator(".billing-records li").filter({ hasText: "SUB-FUTURE" });
+      const dateLabel = "Available on " + new Intl.DateTimeFormat("en-GB", {
+        day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka",
+      }).format(new Date(nextBoundary));
+      const renewalAction = renewalRow.getByRole("button", { name: dateLabel, exact: true });
+      await renewalAction.waitFor();
+      assert.equal(await renewalAction.isDisabled(), true);
+      assert.equal(await renewalRow.getByRole("button", { name: "Settle subscription", exact: true }).count(), 0);
+      const voidRow = panel.locator(".billing-records li").filter({ hasText: "SUB-VOID" });
+      await voidRow.locator("p").filter({ hasText: "Voided — no payment due" }).waitFor();
+      assert.equal(await voidRow.locator("p").filter({ hasText: "Outstanding" }).count(), 0);
       await page.setViewportSize({ width: 390, height: 844 });
       await togglePlatformTheme(page);
       assert.ok(
