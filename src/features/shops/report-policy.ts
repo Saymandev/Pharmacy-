@@ -1,7 +1,7 @@
 import {validCatalogPage,type CatalogMeta} from './catalog-contract.ts';
 export const reportDatasets=['sales','purchases','collections','income','expense','movements'] as const;
 export type ReportDataset=typeof reportDatasets[number];
-export type ReportSelection={branchId:string;startDate:string;endDate:string;search:string};
+export type ReportSelection={branchId:string;startDate:string;endDate:string;search:string;sort?:'newest'|'oldest'};
 export const reportPeriods=['today','yesterday','seven','thirty','month'] as const;
 export type ReportPeriod=typeof reportPeriods[number];
 /** Date-only arithmetic in Dhaka calendar days; never use the browser's local timezone. */
@@ -41,7 +41,7 @@ export function reportCents(v:unknown):bigint{if(typeof v!=='string'||!/^[-]?\d{
 const money=(v:unknown,signed=false)=>{try{const value=reportCents(v);return signed||value>=BigInt(0);}catch{return false;}};
 export function reportWindow(selection:ReportSelection,today=new Date(Date.now()+21600000).toISOString().slice(0,10)){
  const {startDate:start,endDate:end}=selection;
- return /^[0-9a-f-]{36}$/i.test(selection.branchId)&&[start,end].every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d)&&start<=end&&end<=today&&Date.parse(end)-Date.parse(start)<=365*86400000&&selection.search.length<=200;
+ return /^[0-9a-f-]{36}$/i.test(selection.branchId)&&[start,end].every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d)&&start<=end&&end<=today&&Date.parse(end)-Date.parse(start)<=365*86400000&&selection.search.length<=200&&(!selection.sort||['newest','oldest'].includes(selection.sort));
 }
 export type ReportMeta={tenantId:string;branchIds:string[];start:string;end:string;asOf:string;timezone:'Asia/Dhaka';dataset?:ReportDataset;recognition?:'completion-date'};
 export type InvoiceSummary={count:number;net:string;outstandingAtEnd:string;returns:string;netAfterReturns:string};
