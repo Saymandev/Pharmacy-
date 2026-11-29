@@ -3,6 +3,8 @@ import {supplierPaymentMethods} from './purchase-payment-policy.ts';
 import {type CatalogMedicine,type CatalogStock} from './catalog-contract.ts';
 const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/** The cashier prints automatically unless this user explicitly switched it off. */
+export function posAutoPrintPreference(stored:string|null):boolean{return stored!=='0';}
 export type PosLine={medicine:CatalogMedicine;stock:CatalogStock;quantity:number};
 export type PosBody={branchId:string;customerId?:string;type:'pos';status:'completed';discountAmount:number;taxPercentage:number;note:string;advanceAmount:number;saleItems:{stockId:string;quantity:number;price:number}[];payments:{accountId:string;amount:number;paymentMethod:string;note:string}[]};
 export type PosCustomer={id:string;tenantId:string;name:string;phone:string;customerNumber:string|null;balance:number|string;isWalkIn:boolean};
