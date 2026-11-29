@@ -10,6 +10,12 @@ export type Returnable={purchaseId:string;branchId:string;supplierId:string;item
 export type ReturnRecord={id:string;tenantId:string;branchId:string;supplierId:string;purchaseId:string;poNumber:string;status:'pending'|'completed'|'rejected';reason:string;note?:string|null;createdAt:string;totalPrice:number|string;dueReduction:number|string;supplierCredit:number|string;refundedAmount:number|string};
 export type ReturnItem={id:string;tenantId:string;purchaseReturnId:string;sourcePurchaseId:string;purchaseItemId:string;medicineId:string;itemName:string;unit:string;batchNumber:string;quantity:number|string;totalPrice:number|string};
 export type ReturnDetail=ReturnRecord&{refundableCredit:number|string;purchaseReturnItems:ReturnItem[];transactions:RefundTransaction[]};
+/** Compute remaining supplier cash credit from validated ledger counters in integer cents. */
+export function returnRefundableAmount(value:ReturnRecord):string{
+ const remaining=cents(value.supplierCredit)-cents(value.refundedAmount);
+ if(remaining<BigInt(0))throw new Error('Supplier refund exceeds return credit.');
+ return `${remaining/BigInt(100)}.${String(remaining%BigInt(100)).padStart(2,'0')}`;
+}
 export type ReturnBody={purchaseId:string;branchId:string;supplierId:string;reason:string;note:string;items:{purchaseItemId:string;quantity:number}[]};
 export type RefundTransaction={id:string;txnId:string;accountId:string;amount:number|string;flowType:'in';paymentMethod:string;createdAt:string};
 export function validReturnable(value:unknown,purchase:PurchaseDetail):value is Returnable{
