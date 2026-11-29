@@ -27,6 +27,16 @@ export type BillingInvoice = {
     totalMinor: number;
   };
 };
+/** A paid renewal can only be applied when its invoiced service period begins. */
+export function renewalSettlementAvailableAt(
+  invoice: BillingInvoice,
+  now = Date.now(),
+): Date | null {
+  if (invoice.purpose !== "RENEWAL" || invoice.state !== "PAID" || invoice.settled)
+    return null;
+  const boundary = Date.parse(invoice.snapshot.periodStart);
+  return Number.isFinite(boundary) && boundary > now ? new Date(boundary) : null;
+}
 export type BillingPayment = {
   id: string;
   targetTenantId: string;
