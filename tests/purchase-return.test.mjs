@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {validReturnable,returnPayload,validReturnBody,validReturnRecord,validReturnDetail,validRefundResult} from '../src/features/shops/purchase-return-policy.ts';
+import {validReturnable,returnPayload,validReturnBody,validReturnRecord,validReturnDetail,validRefundResult,returnRefundableAmount} from '../src/features/shops/purchase-return-policy.ts';
 import {validPurchaseDetail} from '../src/features/shops/purchase-read-policy.ts';
 import {validPurchaseResult,validPurchaseBody} from '../src/features/shops/purchase-policy.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
@@ -14,6 +14,12 @@ test('return allowance and payload bind exact source tuples, integer amounts and
 });
 test('return financial split and nested source linkage must reconcile exactly',()=>{
  assert.equal(validReturnDetail(returned,purchase),true);assert.equal(validReturnRecord({...returned,tenantId:'b'},purchase),false);for(const patch of [{dueReduction:'5'},{refundedAmount:'7'},{refundableCredit:'7'},{purchaseReturnItems:[{...returned.purchaseReturnItems[0],sourcePurchaseId:retId}]}])assert.equal(validReturnDetail({...returned,...patch},purchase),false);
+});
+test('remaining supplier refund is exact in cents after partial/full refunds',()=>{
+ assert.equal(returnRefundableAmount(returned),'6.00');
+ assert.equal(returnRefundableAmount({...returned,supplierCredit:'6.11',refundedAmount:'1.05'}),'5.06');
+ assert.equal(returnRefundableAmount({...returned,refundedAmount:'6'}),'0.00');
+ assert.throws(()=>returnRefundableAmount({...returned,refundedAmount:'6.01'}));
 });
 test('refund proof caps credit and requires a new incoming matching transaction',()=>{
  const payment={accountId,amount:2,paymentMethod:'card',note:''},result={...returned,refundedAmount:'2',refundableCredit:'4',transactions:[{id:branch,txnId:'REF-1',accountId,amount:'2',flowType:'in',paymentMethod:'card',createdAt:'2026-11-11T05:00:00Z'}]};assert.equal(validRefundResult(result,returned,purchase,payment),true);assert.equal(validRefundResult({...result,transactions:[]},returned,purchase,payment),false);assert.equal(validRefundResult({...result,dueReduction:3},returned,purchase,payment),false);assert.equal(validRefundResult({...result,transactions:[{...result.transactions[0],flowType:'out'}]},returned,purchase,payment),false);
