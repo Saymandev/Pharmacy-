@@ -119,7 +119,7 @@ export function BillingLedgerDirectory({ kind, blocked, onOpenShop }: {
                 <td data-label={t("Shop")}><strong>{row.shop.name}</strong><small>{row.number ?? row.shop.slug}</small></td>
                 <td data-label={t("Status")}><span className="billing-directory-status" data-state={row.state}>{language === "en" ? statusLabels[row.state] ?? row.state : t(row.state)}</span>{row.settled && <small>{t("Settled")}</small>}</td>
                 <td data-label={t("Amount")}>{row.currency} {money(row.amountMinor)}</td>
-                {balance && <td data-label={balance}>{row.currency} {money(row.balanceMinor)}</td>}
+                {balance && <td data-label={balance}>{kind === "invoices" && row.state === "VOID" ? t("Voided — no payment due") : `${row.currency} ${money(row.balanceMinor)}`}</td>}
                 <td data-label={t("Created")}><time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleDateString(locale, { timeZone: "Asia/Dhaka" })}</time></td>
                 <td><button type="button" disabled={blocked} aria-label={`${t("Open billing for")} ${row.shop.name}`} onClick={() => onOpenShop(row.shop.id)}>{t("Review shop")}<ArrowUpRight size={15} /></button></td>
               </tr>
