@@ -42,6 +42,8 @@
 .tenant-report-overview dt{color:var(--ink-soft);font-size:13px;line-height:1.4}
 .tenant-report-overview dd{margin:0;text-align:end;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .tenant-report-equations{padding:14px 17px;border:1px solid var(--line);border-radius:12px;background:var(--brand-wash)}
+.tenant-report-table-hint{font-size:12px;color:var(--ink-soft);margin:8px 0}
+.tenant-report-table:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .tenant-report-equations p{overflow-wrap:anywhere}
 @media(max-width:850px){.tenant-report-overview{grid-template-columns:1fr}}
 @media(max-width:600px){.tenant-report-filters{padding:12px}.tenant-report-filters form,.tenant-report-dates{grid-template-columns:minmax(0,1fr)}.tenant-report-filters form>*{grid-column:1/-1}.tenant-report-overview-section{padding:13px}.tenant-report-overview-heading{flex-wrap:wrap}.tenant-report-primary strong{font-size:21px}.tenant-report-presets{gap:5px}.tenant-reports-dialog .tenant-report-presets button{padding:6px 10px}}
