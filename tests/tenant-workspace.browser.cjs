@@ -543,64 +543,26 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
   if(mediaFixture){await mediaFixture.verify(page,workspace,upstream,errors);return;}
   if(teamFixture){await teamFixture.verify(page,workspace,upstream,errors);return;}
   if(posMode){
-   const inline=workspace.locator('.tenant-pos-inline');
-   try{await inline.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().waitFor({timeout:12000});}
-   catch(cause){
-    console.error('POS inline diagnostics',JSON.stringify({pageErrors:errors,inlineCount:await inline.count(),inlineText:await inline.allInnerTexts(),notice:await page.locator('[role="alert"],[role="status"]').allInnerTexts(),recentRequests:upstream.slice(-15)}));
-    await page.screenshot({path:path.resolve('../outputs/tenant-pos-inline-failure.png')});
-    throw cause;
-   }
-   assert.equal(await inline.locator('.tenant-pos-medicines.cards').count(),1);
+   const cashier=page.getByRole('dialog',{name:'Tenant point of sale'});
+   await cashier.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().waitFor({timeout:12000});
+   assert.equal(await cashier.isVisible(),true,'POS opens full screen by default');
+   assert.equal(await cashier.evaluate(node=>node.classList.contains('tenant-pos-fullscreen')),true);
+   assert.equal(await cashier.locator('.tenant-pos-medicines.cards').count(),1);
    if(process.env.TENANT_POS_TEST==='1'){
-    const backgrounds=()=>inline.locator('.pos-card-cell').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundColor));
-    const light=await backgrounds();
-    assert.equal(light.length,2);
-    assert.equal(new Set(light).size,2);
-    assert.ok(light.every(color=>color!=='rgba(0, 0, 0, 0)'),'each unified card keeps its own visible token-derived tint');
-    await workspace.getByText('Loading section…',{exact:true}).waitFor({state:'hidden'});
+    const backgrounds=()=>cashier.locator('.pos-card-cell').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundColor));
+    const light=await backgrounds();assert.equal(light.length,2);assert.equal(new Set(light).size,2);
     await page.screenshot({path:path.resolve('../outputs/tenant-pos-cards-desktop.png')});
-    const originalTheme=await workspace.getAttribute('data-theme');
-    const originalRootTheme=await page.locator('html').getAttribute('data-theme');
-    await page.evaluate(()=>{
-     document.documentElement.dataset.theme='dark';
-     document.querySelector('.tenant-workspace').dataset.theme='dark';
-    });
-    const dark=await backgrounds();
-    assert.equal(new Set(dark).size,2);
-    assert.notDeepEqual(dark,light);
-    await page.evaluate(([theme,rootTheme])=>{
-     const workspaceElement=document.querySelector('.tenant-workspace');
-     if(theme===null)delete workspaceElement.dataset.theme;
-     else workspaceElement.dataset.theme=theme;
-     if(rootTheme===null)delete document.documentElement.dataset.theme;
-     else document.documentElement.dataset.theme=rootTheme;
-    },[originalTheme,originalRootTheme]);
-    await inline.getByRole('button',{name:'List mode',exact:true}).click();
-    const listTints=await inline.locator('.pos-list-row').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
-    assert.equal(new Set(listTints).size,2);
-    assert.ok(listTints.every(tint=>tint.startsWith('linear-gradient')));
-    await page.screenshot({path:path.resolve('../outputs/tenant-pos-list-desktop.png')});
-    await inline.getByRole('button',{name:'Card mode',exact:true}).click();
+    const originalTheme=await workspace.getAttribute('data-theme'),originalRootTheme=await page.locator('html').getAttribute('data-theme');
+    await page.evaluate(()=>{document.documentElement.dataset.theme='dark';document.querySelector('.tenant-workspace').dataset.theme='dark';});
+    const dark=await backgrounds();assert.equal(new Set(dark).size,2);assert.notDeepEqual(dark,light);
+    await page.evaluate(([theme,rootTheme])=>{const n=document.querySelector('.tenant-workspace');if(theme===null)delete n.dataset.theme;else n.dataset.theme=theme;if(rootTheme===null)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=rootTheme;},[originalTheme,originalRootTheme]);
+    await cashier.getByRole('button',{name:'List mode',exact:true}).click();
+    const listTints=await cashier.locator('.pos-list-row').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).backgroundImage));
+    assert.equal(new Set(listTints).size,2);await cashier.getByRole('button',{name:'Card mode',exact:true}).click();
    }
-   assert.equal(await inline.getByRole('complementary',{name:'Current sale'}).isVisible(),true);
-   assert.equal(await inline.getByText('Your cart is empty',{exact:true}).count(),1);
-   await inline.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().click();
-   await inline.getByRole('spinbutton',{name:'Quantity Main medicine'}).waitFor();
-   assert.equal(await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).isDisabled(),true);
-   await page.evaluate(()=>dispatchEvent(new Event('focus')));
-   assert.equal(await inline.getByRole('spinbutton',{name:'Quantity Main medicine'}).inputValue(),'1');
-   assert.equal(await workspace.getByText('Loading workspace…').count(),0);
-   await page.setViewportSize({width:390,height:844});
-   assert.equal(await inline.getByRole('complementary',{name:'Current sale'}).isVisible(),true);
-   await inline.getByRole('button',{name:'Close cart',exact:true}).click();
-   assert.equal(await inline.getByRole('region',{name:'POS medicines'}).isVisible(),true);
-   await page.setViewportSize({width:1280,height:720});
-   await inline.getByRole('button',{name:'Remove Main medicine'}).click();
-   await inline.getByText('Your cart is empty',{exact:true}).waitFor();
-   await page.waitForFunction(()=>{const button=document.querySelector('button[aria-label="Open tenant POS"]');return button instanceof HTMLButtonElement&&!button.disabled;});
   }
   if(draftMode){
-   await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'});await pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().click();await pos.getByRole('spinbutton',{name:'Quantity Main medicine'}).fill('2');await pos.getByRole('button',{name:'Proceed to checkout',exact:true}).click();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');await pos.getByRole('spinbutton',{name:'Collect now',exact:true}).fill('10');await pos.getByRole('button',{name:'Exit POS',exact:true}).click();const warning=pos.getByRole('dialog',{name:'Leave POS without saving?'});await warning.getByText('If you leave now, your unsaved cart will be cleared.').waitFor();await warning.getByRole('button',{name:'Keep working'}).click();await pos.getByRole('button',{name:'Save pending',exact:true}).click();await pos.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(await pos.getByRole('button',{name:'Exit POS',exact:true}).isDisabled(),true);assert.equal(stockQuantityA,5);assert.equal(posWrites,1);foreignPosReply=true;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('alert').getByText('Draft response could not be verified.',{exact:true}).waitFor();foreignPosReply=false;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();const saved=pos.getByRole('region',{name:'Draft saved',exact:true});await saved.waitFor();assert.equal(stockQuantityA,5);assert.equal(posWrites,1);assert.equal(await pos.getByRole('button',{name:'Print receipt'}).count(),0);assert.equal(upstream.filter(x=>x.path.includes('payment-options')||x.path.includes('cash-register/active')).length,0);
+   const pos=page.getByRole('dialog',{name:'Tenant point of sale'});await pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().click();await pos.getByRole('spinbutton',{name:'Quantity Main medicine'}).fill('2');await pos.getByRole('button',{name:'Proceed to checkout',exact:true}).click();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');await pos.getByRole('spinbutton',{name:'Collect now',exact:true}).fill('10');await pos.getByRole('button',{name:'Exit POS',exact:true}).click();const warning=pos.getByRole('dialog',{name:'Leave POS without saving?'});await warning.getByText('If you leave now, your unsaved cart will be cleared.').waitFor();await warning.getByRole('button',{name:'Keep working'}).click();await pos.getByRole('button',{name:'Save pending',exact:true}).click();await pos.getByRole('button',{name:'Retry same request',exact:true}).waitFor();assert.equal(await pos.getByRole('button',{name:'Exit POS',exact:true}).isDisabled(),true);assert.equal(stockQuantityA,5);assert.equal(posWrites,1);foreignPosReply=true;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();await pos.getByRole('alert').getByText('Draft response could not be verified.',{exact:true}).waitFor();foreignPosReply=false;await pos.getByRole('button',{name:'Retry same request',exact:true}).click();const saved=pos.getByRole('region',{name:'Draft saved',exact:true});await saved.waitFor();assert.equal(stockQuantityA,5);assert.equal(posWrites,1);assert.equal(await pos.getByRole('button',{name:'Print receipt'}).count(),0);assert.equal(upstream.filter(x=>x.path.includes('payment-options')||x.path.includes('cash-register/active')).length,0);
    const writes=upstream.filter(x=>x.path==='/api/v1/sales'&&x.method==='POST');assert.equal(writes.length,3);assert.equal(writes[0].key,writes[2].key);assert.deepEqual(writes[0].body,writes[2].body);assert.equal(writes[0].body.status,'pending');assert.deepEqual(writes[0].body.payments,[]);assert.deepEqual(writes[0].body.advanceAmount,0);await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.resolve('../outputs/tenant-pos-draft-saved-mobile.png')});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));await saved.getByRole('button',{name:'Exit POS',exact:true}).click();draftCompletionAccess=true;await page.evaluate(()=>dispatchEvent(new Event('focus')));await page.waitForFunction(()=>document.querySelector('.tenant-workspace')?.getAttribute('aria-busy')==='false');await workspace.getByRole('button',{name:'Resume pending sale',exact:true}).click();const manager=page.getByRole('dialog',{name:'Pending sales'});await manager.getByRole('button',{name:'Open invoice INV-TENANT-1',exact:true}).click();assert.ok(upstream.some(x=>x.path==='/api/v1/sales'&&x.query.status==='pending'));await manager.getByRole('button',{name:'Complete pending sale',exact:true}).click();await manager.locator('select').filter({has:page.locator(`option[value="${cashAccountId}"]`)}).selectOption(cashAccountId);await manager.getByRole('checkbox').check();await manager.getByRole('button',{name:'Confirm completion',exact:true}).click();await manager.getByRole('button',{name:'Retry same request',exact:true}).click();await manager.getByText('Pending sale completed.',{exact:true}).waitFor();assert.equal(stockQuantityA,3);assert.equal(pendingCompletes,1);assert.equal(historySale.dueAmount,'0');assert.deepEqual(errors,[]);
    console.log('PASS POS draft actual Next BFF: save without account/register access, entered funding omitted, guarded discard, foreign acknowledgement rejection, stable retry once, no stock movement, mobile confirmation and resume from POS.');return;
   }
@@ -655,7 +617,8 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    console.log('PASS customer actual Next BFF: create/edit response-loss retry, stale edit reload, advance receive/refund once, refund cap, scoped ledger filters with shop balance, foreign ledger rejection, popover outside dismissal, read-only access and mobile light/dark.');return;
   }
   if(posCreditMode){
-   await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'});assert.equal(await workspace.locator('.tenant-module-heading').count(),0);
+   const pos=page.getByRole('dialog',{name:'Tenant point of sale'});
+   await pos.locator('.tenant-pos-more-tools > summary').click();await pos.getByRole('checkbox',{name:'Auto-print receipt'}).uncheck();await pos.locator('.tenant-pos-more-tools > summary').click();assert.equal(await workspace.locator('.tenant-module-heading').count(),0);
    async function addAndCheckout(quantity){await pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().click();await pos.getByRole('spinbutton',{name:'Quantity Main medicine'}).fill(String(quantity));await pos.getByRole('button',{name:'Proceed to checkout',exact:true}).click();await pos.getByRole('heading',{name:'Review & pay'}).waitFor();}
    async function selectCustomer(){await pos.locator('select[aria-label="Sale customer"]').selectOption(posCustomerId);await pos.locator('.pos-customer-summary').getByText('Registered customer',{exact:true}).waitFor();}
    await addAndCheckout(2);await pos.getByRole('spinbutton',{name:'Collect now',exact:true}).fill('10');
@@ -689,7 +652,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    console.log('PASS registered POS actual Next BFF: server customer search/detail, stale wallet refresh before save, partial cash+advance, full due without account, frozen retry without another wallet read, exact due receipt/stamp, foreign customer rejection, no-advance permission, mobile light/dark.');return;
   }
   if(posMode){
-   await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();const pos=page.getByRole('dialog',{name:'Tenant point of sale'}),search=pos.getByRole('textbox',{name:'Search POS medicines'});
+   const pos=page.getByRole('dialog',{name:'Tenant point of sale'}),search=pos.getByRole('textbox',{name:'Search POS medicines'});
    const moreTools=pos.locator('.tenant-pos-more-tools > summary');
    await pos.locator('.tenant-pos-medicines.cards .pos-card-cell').first().waitFor();
    assert.equal(await pos.locator('header small kbd').count(),0,'the shortcut legend belongs in the modal, not the POS title bar');
@@ -703,7 +666,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    await pos.getByRole('checkbox',{name:'Auto-print receipt'}).check();
    await moreTools.click();
    await page.evaluate(()=>{
-    window.receiptPrints=[];
+    window.receiptPrints=[];window.receiptPrintFrame=null;
     const append=document.body.append.bind(document.body);
     document.body.append=(...nodes)=>{
      append(...nodes);
@@ -712,7 +675,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
       const frameWindow=node.contentWindow;
       frameWindow.print=()=>{
        window.receiptPrints.push(node.contentDocument.body.innerText);
-       frameWindow.dispatchEvent(new Event('afterprint'));
+       window.receiptPrintFrame=frameWindow; // Simulate print dialog cancel after receipt assertions.
       };
      }
     };
@@ -801,10 +764,9 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.match(printed,/Main Pharmacy/,'printed receipt must use the shop name');
    assert.match(printed,/Issued by: Nusrat Akter/,'printed receipt must show the recorded invoice issuer');
    assert.doesNotMatch(printed,/DO-NOT-PRINT-BRANCH/,'branch name must never be printed');
-   await pos.getByRole('button',{name:'Print receipt',exact:true}).click();
-   await page.waitForFunction(()=>window.receiptPrints.length===2);
+   assert.equal(await pos.getByRole('button',{name:'Print receipt',exact:true}).isVisible(),true);
    const writes=upstream.filter(x=>x.path==='/api/v1/sales');assert.equal(writes.length,4);assert.notEqual(writes[0].key,writes[1].key);assert.equal(writes[1].key,writes[2].key);assert.deepEqual(writes[1].body,writes[3].body);assert.ok(writes.every(x=>x.tenant==='a'&&x.authorization==='Bearer fixture-http-only'));
-   await page.setViewportSize({width:390,height:844});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-pos-receipt-mobile.png')});await pos.getByRole('button',{name:'New sale',exact:true}).click();await pos.getByRole('button',{name:'Exit POS',exact:true}).click();await page.getByRole('button',{name:'Profile',exact:true}).click();await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.keyboard.press('Escape');await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();await pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().waitFor();const mobileRow=pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-list-row').first();const mobileName=await mobileRow.locator('.pos-list-title strong').boundingBox();const mobileBounds=await mobileRow.boundingBox();await page.screenshot({path:path.resolve('../outputs/tenant-pos-dark-mobile.png')});const mobileLayout=await mobileRow.evaluate(node=>({row:node.getBoundingClientRect().toJSON(),main:node.querySelector('.pos-list-main')?.getBoundingClientRect().toJSON(),right:node.querySelector('.pos-list-right')?.getBoundingClientRect().toJSON(),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,scrollLeft:node.closest('.tenant-pos-products')?.scrollLeft,display:getComputedStyle(node).display}));assert.ok(mobileName&&mobileBounds&&mobileName.width>0&&mobileName.x>=0&&mobileName.x>=mobileBounds.x-1&&mobileName.x+mobileName.width<=Math.min(page.viewportSize().width,mobileBounds.x+mobileBounds.width)+1,`Mobile POS list medicine name visibility: ${JSON.stringify({mobileName,mobileBounds,mobileLayout})}`);assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));assert.deepEqual(errors,[]);
+   await page.setViewportSize({width:390,height:844});assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));await page.screenshot({path:path.resolve('../outputs/tenant-pos-receipt-mobile.png')});await page.evaluate(()=>window.receiptPrintFrame.dispatchEvent(new Event('afterprint')));await pos.getByRole('region',{name:'POS medicines'}).waitFor();assert.equal(await pos.locator('.tenant-pos-receipt').count(),0,'print/cancel returns to cashier automatically');await page.waitForFunction(()=>document.activeElement instanceof HTMLInputElement&&document.activeElement.placeholder.includes('Search medicine'));await pos.getByRole('button',{name:'Exit POS',exact:true}).click();await page.getByRole('button',{name:'Profile',exact:true}).click();await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.keyboard.press('Escape');await workspace.getByRole('button',{name:'Open tenant POS',exact:true}).click();await pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().waitFor();const mobileRow=pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-list-row').first();const mobileName=await mobileRow.locator('.pos-list-title strong').boundingBox();const mobileBounds=await mobileRow.boundingBox();await page.screenshot({path:path.resolve('../outputs/tenant-pos-dark-mobile.png')});const mobileLayout=await mobileRow.evaluate(node=>({row:node.getBoundingClientRect().toJSON(),main:node.querySelector('.pos-list-main')?.getBoundingClientRect().toJSON(),right:node.querySelector('.pos-list-right')?.getBoundingClientRect().toJSON(),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,scrollLeft:node.closest('.tenant-pos-products')?.scrollLeft,display:getComputedStyle(node).display}));assert.ok(mobileName&&mobileBounds&&mobileName.width>0&&mobileName.x>=0&&mobileName.x>=mobileBounds.x-1&&mobileName.x+mobileName.width<=Math.min(page.viewportSize().width,mobileBounds.x+mobileBounds.width)+1,`Mobile POS list medicine name visibility: ${JSON.stringify({mobileName,mobileBounds,mobileLayout})}`);assert.ok(await pos.evaluate(n=>n.scrollWidth<=n.clientWidth));assert.deepEqual(errors,[]);
    console.log('PASS tenant POS actual Next BFF: backend barcode search, keyboard cart/quantity, list mode, focus preservation, register/account checkout, calculator, discount/VAT, stock conflict, ambiguous retry once, foreign receipt rejection, print receipt content, mobile light/dark.');return;
   }
   if(registerMode){

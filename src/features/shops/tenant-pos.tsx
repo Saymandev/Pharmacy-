@@ -17,7 +17,7 @@ import {createWorkspaceClient,WorkspaceError} from './workspace-client';
 import {validCatalogPage,validCatalogMedicine,validCatalogStock,type CatalogMedicine,type CatalogMeta} from './catalog-contract';
 import {validPaymentAccount,paymentAccountType,supplierPaymentMethods,type PaymentAccount} from './purchase-payment-policy';
 import {validRegister,validRegisterBody} from './register-policy';
-import {buildPosBody,posTotals,posFunding,posFundingPreview,validPosCustomer,saleableStock,validPosResult,type PosCustomer,type PosLine,type PosBody,type PosReceipt} from './tenant-pos-policy';
+import {buildPosBody,posTotals,posFunding,posFundingPreview,validPosCustomer,saleableStock,validPosResult,posAutoPrintPreference,type PosCustomer,type PosLine,type PosBody,type PosReceipt} from './tenant-pos-policy';
 import {CustomerProfileForm} from './customer-workspace';
 import {PosCustomerPicker} from './pos-customer-picker';
 import {buildPosDraft,validPosDraftResult,type PosDraftBody} from './pos-draft-policy';
@@ -29,7 +29,7 @@ const money=(v:number|string)=>`BDT ${Number(v).toFixed(2)}`;
 const taka=(v:number|string)=>`\u09f3${Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 type Client=ReturnType<typeof createWorkspaceClient>;
 export function TenantPos({context,branch,writesEnabled,onOpenChange,onLeave,onResume,onCartCounts}:{context:ShopContext;branch:WorkspaceBranch;writesEnabled:boolean;onOpenChange:(open:boolean)=>void;onLeave?:()=>void;onResume?:()=>void;onCartCounts?:(items:number,held:number)=>void}){
- const {t}=useLanguage(),[open,setOpen]=useState(false),[working,setWorking]=useState(false);
+ const {t}=useLanguage(),[open,setOpen]=useState(true),[working,setWorking]=useState(false);
  useEffect(()=>{onOpenChange(open||working);return()=>onOpenChange(false);},[open,working,onOpenChange]);
  if(!writesEnabled||!context.permissions.includes('sale:create')||!context.permissions.includes('medicine:read'))return null;
  return <><div className="tenant-inline-toolbar tenant-pos-tools"><p>{t('Search medicines, add items and manage the current sale from the familiar cashier layout.')}</p><button type="button" aria-label={t('Open tenant POS')} disabled={working} title={t(working?'Finish the current cart before opening full screen.':'Open full-screen cashier')} onClick={()=>{onOpenChange(true);setOpen(true);}}>{t('Full screen POS')}</button>{onResume&&<button type="button" disabled={working||open} onClick={onResume}>{t('Resume pending sale')}</button>}</div>{/* Full-screen toggle keeps the same PosScreen instance: the cart is never cleared or reloaded from storage on toggle. */}<PosScreen context={context} branch={branch} embedded={!open} onEnterFullscreen={()=>{onOpenChange(true);setOpen(true);}} onCartActivity={setWorking} onCartCounts={onCartCounts} onClose={()=>{if(open){setOpen(false);onOpenChange(false);}else onLeave?.();}}/></>;
@@ -53,16 +53,16 @@ function PosShortcutsDialog({onClose}:{onClose:()=>void}){
  return <dialog ref={dialog} className="pos-shortcuts-dialog" aria-label={t('Keyboard shortcuts')} onCancel={event=>{event.preventDefault();event.stopPropagation();onClose();}} onClick={event=>{if(event.target===event.currentTarget)onClose();}}><div className="pos-shortcuts-body"><header><div><h2>{t('Keyboard shortcuts')}</h2><p>{t('POS cashier shortcuts')}</p></div><button type="button" className="pos-detail-close" aria-label={t('Close')} onClick={onClose}>×</button></header><div className="pos-shortcuts-groups">{groups.map(([heading,rows])=><section key={heading}><h3>{heading}</h3><ul>{rows.map(([label,key])=><li key={label+key}><span>{label}</span><kbd>{key}</kbd></li>)}</ul></section>)}</div><footer><button type="button" onClick={onClose}>{t('Close')}</button></footer></div></dialog>;
 }
 function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCartActivity,onCartCounts}:{context:ShopContext;branch:WorkspaceBranch;onClose:()=>void;embedded?:boolean;onEnterFullscreen?:()=>void;onCartActivity?:(active:boolean)=>void;onCartCounts?:(items:number,held:number)=>void}){
- const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null),searchInput=useRef<HTMLInputElement>(null),quantityInput=useRef<HTMLInputElement>(null),client=useRef<Client|null>(null),alive=useRef(false),guard=useRef(false),pending=useRef<{body:PosBody|PosDraftBody;key:string;customerName:string}|null>(null);
+ const {t}=useLanguage(),dialog=useRef<HTMLDialogElement>(null),searchInput=useRef<HTMLInputElement>(null),quantityInput=useRef<HTMLInputElement>(null),client=useRef<Client|null>(null),alive=useRef(false),guard=useRef(false),focusAfterReceipt=useRef(false),pending=useRef<{body:PosBody|PosDraftBody;key:string;customerName:string}|null>(null);
  const { notify } = useToast();
  const [addingCustomer,setAddingCustomer]=useState(false);
  const customerDialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(addingCustomer)customerDialog.current?.showModal();},[addingCustomer]);
  const autoPrintKey=`pharmacy.pos.autoPrint.${context.tenant.id}.${context.userId}`;
- const [autoPrint,setAutoPrint]=useState(false);
+ const [autoPrint,setAutoPrint]=useState(true);
  useEffect(()=>{
   let active=true;
-  queueMicrotask(()=>{if(active){try{setAutoPrint(localStorage.getItem(autoPrintKey)==='1');}catch{setAutoPrint(false);}}});
+  queueMicrotask(()=>{if(active){try{setAutoPrint(posAutoPrintPreference(localStorage.getItem(autoPrintKey)));}catch{setAutoPrint(true);}}});
   return()=>{active=false;};
  },[autoPrintKey]);
  function changeAutoPrint(enabled:boolean){
@@ -192,6 +192,7 @@ function PosScreen({context,branch,onClose,embedded=false,onEnterFullscreen,onCa
   return()=>{active=false;};
  },[branch.id,context.tenant.id]);
  useEffect(()=>{const node=dialog.current;if(!node)return;if(embedded){if(!node.open)node.show();}else{if(node.open)node.close();node.showModal();}searchInput.current?.focus();return()=>{if(!embedded&&node.open)node.close();};},[embedded]);
+ useEffect(()=>{if(!receipt&&focusAfterReceipt.current){focusAfterReceipt.current=false;searchInput.current?.focus({preventScroll:true});}},[receipt]);
  useEffect(()=>{onCartActivity?.(lines.length>0||heldCarts.length>0||checkout||!!receipt||!!savedDraft||uncertain);},[lines.length,heldCarts.length,checkout,receipt,savedDraft,uncertain,onCartActivity]);
  useEffect(()=>{onCartCounts?.(lines.length,heldCarts.length);},[lines.length,heldCarts.length,onCartCounts]);
  useEffect(()=>{if(!saving&&!uncertain)return;function handler(event:BeforeUnloadEvent){event.preventDefault();event.returnValue='';}window.addEventListener('beforeunload',handler);return()=>window.removeEventListener('beforeunload',handler);},[saving,uncertain]);
@@ -295,7 +296,7 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchI
    {uncertain&&<button type="button" disabled={saving} onClick={()=>void(pending.current?.body.status==='pending'?saveDraft():complete())}>{t('Retry same request')}</button>}
   </div>}
   {savedDraft&&<section className="tenant-pos-draft-saved" aria-label={t('Draft saved')}><h2>{t('Draft saved')}</h2><strong>{savedDraft.invoiceNumber}</strong><p>{t('Saving a draft does not apply stock or payment. Completion checks stock again.')}</p><p>{t(context.permissions.includes('sale:read')?'Open Sales history to review the current draft status.':'A user with Sales history access can complete or reject this draft.')}</p><div><button onClick={()=>{setSavedDraft(null);selectCustomer(null);setPaymentAmount('');setDiscount('0');setVat('0');setNote('');setAccount('');setQuery(q=>({...q}));}}>{t('New sale')}</button><button onClick={onClose}>{t('Exit POS')}</button></div></section>}
-  {!savedDraft&&(receipt?<CommittedReceipt key={receipt.invoiceNumber} receipt={receipt} autoPrint={autoPrint} customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{setReceipt(null);selectCustomer(null);setPaymentAmount('');setDiscount('0');setVat('0');setNote('');setAccount('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><h2>{t('Review & pay')}</h2><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);setRegisterForm(false);}}>{t('Back to cart')}</button></header>{checkoutError&&<div className="tenant-pos-checkout-error" role="alert"><AlertTriangle size={18}/><span>{checkoutError}</span></div>}{registerIssue&&<div className="tenant-pos-register-banner" role="alert"><AlertTriangle size={18}/><div><strong>{t('Register verification required.')}</strong><p>{t(registerIssue)}</p></div>{permissions&&canOpenRegister&&<button type="button" disabled={locked||registerSaving} onClick={()=>setRegisterForm(true)}>{t('Open register')}</button>}</div>}<fieldset disabled={locked}>
+  {!savedDraft&&(receipt?<CommittedReceipt key={receipt.invoiceNumber} receipt={receipt} autoPrint={autoPrint} returnAfterPrint customerName={receiptCustomerName} advance={receiptAdvance} branch={branch} tenantName={context.tenant.name} onNew={()=>{focusAfterReceipt.current=true;setReceipt(null);selectCustomer(null);setPaymentAmount('');setDiscount('0');setVat('0');setNote('');setAccount('');setQuery(q=>({...q}));}}/>:checkout?<main className="tenant-pos-checkout" data-due={!!funding&&funding.due>0}><form onSubmit={complete}><header><h2>{t('Review & pay')}</h2><button type="button" disabled={locked||customerBusy} onClick={()=>{setCheckout(false);setCart(true);setRegisterForm(false);}}>{t('Back to cart')}</button></header>{checkoutError&&<div className="tenant-pos-checkout-error" role="alert"><AlertTriangle size={18}/><span>{checkoutError}</span></div>}{registerIssue&&<div className="tenant-pos-register-banner" role="alert"><AlertTriangle size={18}/><div><strong>{t('Register verification required.')}</strong><p>{t(registerIssue)}</p></div>{permissions&&canOpenRegister&&<button type="button" disabled={locked||registerSaving} onClick={()=>setRegisterForm(true)}>{t('Open register')}</button>}</div>}<fieldset disabled={locked}>
    <div className="pos-checkout-review"><div className="pos-checkout-customer"><div className="pos-customer-heading"><h3>{t('Customer')}</h3>{context.permissions.includes('customer:create')&&context.permissions.includes('customer:read')&&<button type="button" onClick={()=>setAddingCustomer(true)}><Plus size={16}/>{t('Add customer')}</button>}</div>{context.permissions.includes('customer:read')?<PosCustomerPicker tenantId={context.tenant.id} value={customer} disabled={locked} onChange={selectCustomer} onBusyChange={setCustomerBusy}/>:<p>{t('Customer read access is required.')} · {t('Walk-in Customer')}</p>}</div>
    <section><h3>{t('Order summary')}</h3><ul>{lines.map(l=><li key={l.stock.id}><span>{l.medicine.name} × {l.quantity}</span><strong>{money(Number(l.medicine.salePrice)*l.quantity)}</strong></li>)}</ul><div className="tenant-pos-fields"><label>{t('Discount amount')}<input type="number" min="0" step="0.01" required value={discount} onChange={e=>setDiscount(e.target.value)}/></label><label>{t('VAT (%)')}<input type="number" min="0" max="100" step="0.01" required value={vat} onChange={e=>{vatTouched.current=true;setVat(e.target.value);}}/></label></div>{taxIssue&&<p role="alert" className="tenant-pos-complete-hint">{t(taxIssue)}</p>}<dl><div><dt>{t('Subtotal')}</dt><dd>{money(totals?.subtotal??0)}</dd></div><div><dt>{t('VAT')}</dt><dd>{money(totals?.tax??0)}</dd></div><div><dt>{t('Total payable')}</dt><dd>{money(totals?.total??0)}</dd></div></dl><button type="button" onClick={()=>setCalculator(true)}>{t('Calculator')}</button></section></div>
    <section className="pos-checkout-payment-panel"><h3>{t('Payment')}</h3><p>{t(customer?'Enter the amount collected now. Enter zero for a fully due sale.':'Select a registered customer above to record a partial or fully due sale. Walk-in sales require full payment.')}</p>{!permissions&&<p role="alert">{t('Cash register read access is required for checkout.')}</p>}{collecting&&!canReadAccounts&&<p role="alert">{t('Payment account read access is required for checkout.')}</p>}
@@ -400,7 +401,7 @@ export function DiscardCartDialog({items,held,onKeep,onDiscard}:{items:number;he
  </dialog>;
 }
 type ReceiptView=Pick<PosReceipt,'invoiceNumber'|'createdAt'|'paymentStatus'|'totalPrice'|'discountAmount'|'taxAmount'|'netPrice'|'paidAmount'|'dueAmount'>&{status?:string;saleItems:(PosReceipt['saleItems'][number]&{discountAmount?:number|string})[];returnTotal?:number|string;returnDueReduction?:number|string};
-export function CommittedReceipt({receipt,branch,tenantName,customerName,advance,onNew,actionLabel='New sale',autoPrint=false}:{receipt:ReceiptView;branch:WorkspaceBranch;tenantName:string;customerName:string;advance:number;onNew:()=>void;actionLabel?:string;autoPrint?:boolean}){
+export function CommittedReceipt({receipt,branch,tenantName,customerName,advance,onNew,actionLabel='New sale',autoPrint=false,returnAfterPrint=false}:{receipt:ReceiptView;branch:WorkspaceBranch;tenantName:string;customerName:string;advance:number;onNew:()=>void;actionLabel?:string;autoPrint?:boolean;returnAfterPrint?:boolean}){
  const {t,language}=useLanguage(),content=useRef<HTMLElement>(null);
  const printFrame=useRef<HTMLIFrameElement|null>(null),autoPrinted=useRef(false);
  const print=useCallback(()=>{
@@ -419,14 +420,14 @@ export function CommittedReceipt({receipt,branch,tenantName,customerName,advance
   style.textContent=receiptPrintStyles;
   doc.head.append(style);
   doc.body.append(content.current.cloneNode(true));
-  win.addEventListener('afterprint',remove,{once:true});
+  win.addEventListener('afterprint',()=>{remove();if(returnAfterPrint)onNew();},{once:true});
   const images=Array.from(doc.images);
   void Promise.allSettled(images.map(image=>image.decode())).then(()=>{
    if(!frame.isConnected)return;
    win.focus();win.print();
    setTimeout(remove,30000);
   }).catch(remove);
- },[receipt.invoiceNumber,language]);
+ },[receipt.invoiceNumber,language,returnAfterPrint,onNew]);
  const due=Number(receipt.dueAmount)>0;
  const raw=receipt as ReceiptView&{id?:string;tenantId?:string;receiptSnapshot?:unknown};
  const snapshot=receiptSnapshot(raw.receiptSnapshot,raw.tenantId??'',branch.id);
