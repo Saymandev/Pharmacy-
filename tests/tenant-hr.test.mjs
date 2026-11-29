@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {hrFormValues,hrFormBody,validHrBody,validHrRow,validHrPage,validHrReceipt,realHrDay,hrDateFilterError,hrDatePreset} from '../src/features/shops/hr-contract.ts';
+import {hrFormValues,hrFormBody,validHrBody,validHrRow,validHrPage,validHrReceipt,realHrDay,hrDateFilterError,salaryTotal,hrDatePreset} from '../src/features/shops/hr-contract.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 const branch='11111111-1111-4111-8111-111111111111',id='22222222-2222-4222-8222-222222222222',stamp='2026-11-17T00:00:00Z';
@@ -13,6 +13,20 @@ test('HR projections reject foreign scopes, credential fields and forged nested 
  const row={...staff,id,tenantId:'a',createdAt:stamp,updatedAt:stamp,employeeType:'staff',grossSalary:'25000.55',joiningDate:'2026-01-01T00:00:00Z',department:null,designation:null};assert.ok(validHrRow(row,'a',branch,'employees'));assert.equal(validHrRow({...row,userId:'shared-user'},'a',branch,'employees'),false);assert.equal(validHrRow({...row,branchId:id},'a',branch,'employees'),false);assert.equal(validHrRow({...row,department:{id,tenantId:'b',branchId:branch,name:'Foreign'}},'a',branch,'employees'),false);
  assert.equal(hrFormBody('employees',branch,hrFormValues('employees',row),row).grossSalary,25000.55);assert.equal(hrFormBody('employees',branch,hrFormValues('employees',row),row).joiningDate,'2026-01-01');assert.ok(validHrPage({tenantId:'a',branchId:branch,kind:'employees',items:[row],page:1,pageSize:20,totalItems:1},'a',branch,'employees',1));
  assert.equal(validHrReceipt({id,tenantId:'a',branchId:branch,deleted:true,password:'secret'},'a',branch,'employees','delete',id),false);
+});
+test('HR salary breakdown validates the complete sum and remains optional for legacy staff',()=>{
+ const components={basicSalary:18000,dearnessAllowance:0,interimAllowance:0,houseRentAllowance:5000,medicalAllowance:2000,otherAllowance:0.55};
+ const prepared={...staff,...components};assert.equal(validHrBody(prepared,'employees','create'),true);
+ for(const invalid of [{basicSalary:17999},{houseRentAllowance:5000.01},{basicSalary:-1},{interimAllowance:undefined}])assert.equal(validHrBody({...prepared,...invalid},'employees','create'),false);
+ assert.equal(validHrBody({...staff,basicSalary:18000},'employees','create'),false);
+ const row={...prepared,id,tenantId:'a',createdAt:stamp,updatedAt:stamp,employeeType:'staff',grossSalary:'25000.55',department:null,designation:null};
+ assert.equal(validHrRow(row,'a',branch,'employees'),true);assert.equal(validHrRow({...row,medicalAllowance:null},'a',branch,'employees'),false);
+ assert.equal(validHrPage({tenantId:'a',branchId:branch,kind:'employees',salaryBreakdownEnabled:true,items:[row],page:1,pageSize:20,totalItems:1},'a',branch,'employees',1),true);
+ assert.equal(validHrPage({tenantId:'a',branchId:branch,kind:'employees',salaryBreakdownEnabled:'true',items:[row],page:1,pageSize:20,totalItems:1},'a',branch,'employees',1),false);
+ const vals=hrFormValues('employees',row);assert.equal(salaryTotal(vals),25000.55);assert.equal(hrFormBody('employees',branch,vals,row,true).basicSalary,18000);
+ assert.equal('basicSalary' in hrFormBody('employees',branch,vals,row,false),false);
+ assert.equal(salaryTotal({...vals,medicalAllowance:''}),null);
+ const oldRow={...row,basicSalary:null,dearnessAllowance:null,interimAllowance:null,houseRentAllowance:null,medicalAllowance:null,otherAllowance:null};assert.equal(validHrRow(oldRow,'a',branch,'employees'),true);
 });
 test('HR tenant BFF is allowlisted; biometrics and legacy user links cannot be called',()=>{
  const cfg={session:'true',workspace:'true',writes:'true',base:'https://backend.test/api/v1'};assert.ok(tenantWorkspaceTarget('a',['hr','employees'],'GET',cfg));assert.ok(tenantWorkspaceTarget('a',['hr','employees',id,'membership'],'PATCH',cfg));assert.ok(tenantWorkspaceTarget('a',['hr','leaves',id,'decision'],'PATCH',cfg));assert.equal(tenantWorkspaceTarget('a',['hr','employees'],'POST',{...cfg,writes:'false'}),null);for(const path of [['hr','time-cards','webhook'],['hr','attendance-transactions','webhook'],['hr','users',id],['hr','employees',id,'password']])assert.equal(tenantWorkspaceTarget('a',path,'POST',cfg),null);
