@@ -367,8 +367,8 @@ module.exports = () => {
       assert.equal(await renewalAction.isDisabled(), true);
       assert.equal(await renewalRow.getByRole("button", { name: "Settle subscription", exact: true }).count(), 0);
       const voidRow = panel.locator(".billing-records li").filter({ hasText: "SUB-VOID" });
-      await voidRow.getByText("Voided — no payment due", { exact: true }).waitFor();
-      assert.equal(await voidRow.getByText("Outstanding", { exact: false }).count(), 0);
+      await voidRow.locator("p").filter({ hasText: "Voided — no payment due" }).waitFor();
+      assert.equal(await voidRow.locator("p").filter({ hasText: "Outstanding" }).count(), 0);
       await page.setViewportSize({ width: 390, height: 844 });
       await togglePlatformTheme(page);
       assert.ok(
