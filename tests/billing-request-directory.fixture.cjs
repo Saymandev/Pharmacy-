@@ -35,8 +35,8 @@ module.exports=()=>{
    const matching=rows.filter(row=>row.shop.name.toLowerCase().includes((q.get('search')||'').toLowerCase()));
    const data=matching.slice((page-1)*20,page*20).map(row=>({
     id:row.id,shop:row.shop,createdAt:row.createdAt,currency:'BDT',
-    number:invoices?'INV-'+row.id:null,state:({invoices:'PAID',payments:'VERIFIED',credits:'SHOP_CREDIT',refunds:'APPROVED',allocations:'ALLOCATED',reconciliation:'AWAITING_SETTLEMENT'})[ledgerKind],
-    amountMinor:15000,balanceMinor:invoices?0:5000,settled:invoices?true:null
+    number:invoices?'INV-'+row.id:null,state:invoices&&row.id==='request-0'?'VOID':({invoices:'PAID',payments:'VERIFIED',credits:'SHOP_CREDIT',refunds:'APPROVED',allocations:'ALLOCATED',reconciliation:'AWAITING_SETTLEMENT'})[ledgerKind],
+    amountMinor:invoices&&row.id==='request-0'?30000:15000,balanceMinor:invoices?(row.id==='request-0'?30000:0):5000,settled:invoices?row.id!=='request-0':null
    }));
    res.writeHead(200,{'content-type':'application/json'});
    res.end(JSON.stringify({success:true,data:{data,pagination:{page,pageSize:20,totalItems:matching.length,totalPages:Math.ceil(matching.length/20),hasNextPage:page*20<matching.length,hasPreviousPage:page>1}}}));
@@ -82,6 +82,10 @@ module.exports=()=>{
   const billingTabs=page.getByRole('navigation',{name:'Billing directories'});
   await billingTabs.getByRole('button',{name:'All invoices',exact:true}).click();
   const invoices=page.getByRole('region',{name:'All invoices',exact:true});
+  const voidInvoice=invoices.locator('tbody tr').first();
+  await voidInvoice.getByText('VOID',{exact:true}).waitFor();
+  assert.equal(await voidInvoice.locator('td[data-label="Amount due"]').innerText(),'Voided — no payment due');
+  assert.equal(await voidInvoice.locator('td[data-label="Amount"]').innerText(),'BDT 300.00');
   await invoices.locator('tbody tr').nth(19).waitFor();
   await invoices.getByRole('button',{name:'Next',exact:true}).click();
   await invoices.getByText('INV-request-22',{exact:true}).waitFor();
