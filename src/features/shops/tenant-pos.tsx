@@ -288,7 +288,7 @@ if(e.key==='F7'){e.preventDefault();chooseMode(mode==='cards'?'list':'cards');}
 if(e.key==='?'&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable="true"]'))){e.preventDefault();setShortcutsOpen(true);}
 if(e.key==='/'&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable="true"]'))){e.preventDefault();searchInput.current?.focus();}
 if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchInput.current?.focus();}}}>
-  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong>{!embedded&&<span>{branch.name}</span>}<span className="pos-terminal-pill">● {t('Cashier ready')}</span></div>{!embedded&&<><button disabled={locked} onClick={onClose}><Minimize2 size={16}/>{t('Exit full screen')}</button><button className="tenant-pos-exit-button" disabled={locked} onClick={exit}>{t('Exit POS')}</button></>}</header>
+  <header><div><strong>{t(embedded?'Medicine catalog':'Point of sale')}</strong>{!embedded&&<span>{branch.name}</span>}<span className="pos-terminal-pill">● {t('Cashier mode')}</span></div>{!embedded&&<><button disabled={locked} onClick={onClose}><Minimize2 size={16}/>{t('Exit full screen')}</button><button className="tenant-pos-exit-button" disabled={locked} onClick={exit}>{t('Exit POS')}</button></>}</header>
   {showHeld&&<section className="pos-held-carts" aria-label={t('Held carts')}>
    <p>{t('Held carts stay in this tab until you discard them. They do not reserve stock.')}</p>
    {heldCarts.map(({id,lines:heldLines,customer:heldCustomer})=><div key={id}>
