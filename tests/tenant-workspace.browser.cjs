@@ -759,7 +759,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.equal(await pos.getByRole('button',{name:'Card mode',exact:true}).getAttribute('aria-pressed'),'false');
    assert.equal(await page.evaluate(()=>localStorage.getItem('pharmacy.pos.view:a:u:11111111-1111-4111-8111-111111111111')),'list');
    await page.screenshot({path:path.resolve('../outputs/tenant-pos-redesign-list-desktop.png')});
-   await page.evaluate(()=>dispatchEvent(new Event('focus')));assert.equal(await pos.count(),1);await page.keyboard.press('F4');await pos.getByRole('heading',{name:'Review & pay'}).waitFor();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');
+   await page.evaluate(()=>dispatchEvent(new Event('focus')));assert.equal(await pos.count(),1);await pos.getByRole('button',{name:'Proceed to checkout',exact:true}).click();await pos.getByRole('heading',{name:'Review & pay'}).waitFor();await pos.getByLabel('Discount amount',{exact:true}).fill('1');await pos.getByLabel('VAT (%)',{exact:true}).fill('5');
    const paymentMethod=pos.getByLabel('Payment method',{exact:true});
    await paymentMethod.selectOption('Bank Transfer');
    await pos.locator(`option[value="${bankAccountId}"]`).waitFor({state:'attached'});
