@@ -543,3 +543,34 @@ body { line-height: 1.55; }
 .app-frame .customer-editor-modal .customer-editor-cancel{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .app-frame .customer-editor-modal .customer-editor-actions .purchase-primary-action{position:static;width:auto;margin:0;box-shadow:none}
 @media(max-width:520px){.app-frame .customer-editor-modal{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:14px}.app-frame .customer-editor-modal .customer-editor-drawer{padding:18px}.app-frame .customer-editor-modal .customer-editor-actions{bottom:-18px;margin:18px -18px -18px;padding:13px 18px}.app-frame .customer-editor-modal .customer-editor-actions button{flex:1}.app-frame .customer-editor-modal .customer-form-grid{grid-template-columns:1fr;gap:4px}}
+
+
+/* Pharmacy cashier and purchase selection feedback (approved UX workbench). */
+.app-frame .purchase-medicine-results .purchase-added-marker,
+.app-frame .pos-page .pos-catalog-in-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: var(--brand-wash);
+  color: var(--brand-dark);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.app-frame .purchase-medicine-feedback,
+.app-frame .purchase-credit-note {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--brand);
+  border-radius: 9px;
+  background: var(--brand-wash);
+  color: var(--brand-dark);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.app-frame .pos-page .pos-product-copy .pos-catalog-in-cart {
+  margin-top: 6px;
+  width: fit-content;
+}
