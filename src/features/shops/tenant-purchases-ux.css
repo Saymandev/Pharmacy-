@@ -110,3 +110,54 @@
 }
 @media(max-width:400px){.tenant-purchase-list-dialog .tenant-bulk-toolbar>button{flex:1 1 100px}}
 @media(prefers-reduced-motion:reduce){.tenant-workspace .tenant-purchase-hub .tenant-purchase-hub-card{transition:none}.tenant-workspace .tenant-purchase-hub .tenant-purchase-hub-card:hover{transform:none}}
+
+/* Approved Purchase workbench: compact list context, selected-lines feedback and distinct review screen. */
+.tenant-purchase-list-dialog .tenant-purchase-list-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.tenant-purchase-list-dialog .tenant-purchase-list-insights>div{display:grid;gap:7px;min-width:0;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--brand-wash)}
+.tenant-purchase-list-dialog .tenant-purchase-list-insights span{font-size:12px;color:var(--ink-soft);font-weight:650}
+.tenant-purchase-list-dialog .tenant-purchase-list-insights strong{font-size:19px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tenant-purchase-list-dialog .tenant-purchase-payment-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:var(--brand-wash);color:var(--brand-dark);font-size:12px;font-weight:750}
+.tenant-purchase-list-dialog .tenant-purchase-payment-status.is-paid{background:color-mix(in srgb,var(--success,var(--brand)) 12%,var(--surface));color:var(--success,var(--brand-dark))}
+.tenant-purchase-list-dialog .tenant-purchase-payment-status.is-due{background:color-mix(in srgb,var(--warning,var(--brand)) 12%,var(--surface));color:var(--warning,var(--brand-dark))}
+.tenant-purchase-editor .tenant-purchase-step-intro{margin:5px 0 17px;color:var(--ink-soft);font-size:13px;line-height:1.55}
+.tenant-purchase-editor .tenant-purchase-supplier-step{min-height:230px}
+.tenant-purchase-editor .tenant-purchase-workspace-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;margin:4px 0 12px;border:1px solid var(--line);border-radius:13px;background:var(--brand-wash)}
+.tenant-purchase-editor .tenant-purchase-workspace-overview>div{display:grid;gap:5px}
+.tenant-purchase-editor .tenant-purchase-workspace-overview strong{font-size:15px;color:var(--ink)}
+.tenant-purchase-editor .tenant-purchase-workspace-overview span{font-size:12px;line-height:1.45;color:var(--ink-soft)}
+.tenant-purchase-editor .tenant-purchase-workspace-count{flex:0 0 auto;padding:6px 10px;border-radius:99px;background:var(--surface);color:var(--brand-dark);font-weight:750}
+.tenant-purchase-editor .tenant-purchase-selected-lines{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}
+.tenant-purchase-editor .tenant-purchase-selected-lines>span{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink-soft);font-size:12px;overflow-wrap:anywhere}
+.tenant-purchase-editor .tenant-purchase-selected-lines>span[data-selected="true"]{border-color:color-mix(in srgb,var(--brand) 35%,var(--line));background:var(--brand-wash);color:var(--ink);font-weight:700}
+.tenant-purchase-editor .tenant-purchase-selected-lines strong{color:var(--success,var(--brand-dark))}
+.tenant-purchase-editor .tenant-purchase-line-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tenant-purchase-editor .tenant-purchase-line-heading h3{max-width:100%;overflow-wrap:anywhere}
+.tenant-purchase-editor .tenant-purchase-line-heading button{margin-left:auto}
+.tenant-purchase-editor .tenant-purchase-selected-badge{display:inline-flex;gap:4px;padding:4px 8px;border-radius:99px;background:color-mix(in srgb,var(--success,var(--brand)) 10%,var(--surface));color:var(--success,var(--brand-dark));font-size:11px;font-weight:750}
+.tenant-purchase-editor .tenant-purchase-review-screen{display:grid;gap:15px;min-width:0;padding:3px 0 8px}
+.tenant-purchase-editor .tenant-purchase-review-message{display:grid;gap:5px;padding:16px;border:1px solid color-mix(in srgb,var(--warning,var(--brand)) 40%,var(--line));border-radius:13px;background:color-mix(in srgb,var(--warning,var(--brand)) 8%,var(--surface))}
+.tenant-purchase-editor .tenant-purchase-review-message[data-receives-stock="true"]{background:color-mix(in srgb,var(--success,var(--brand)) 9%,var(--surface));border-color:color-mix(in srgb,var(--success,var(--brand)) 35%,var(--line))}
+.tenant-purchase-editor .tenant-purchase-review-message strong{font-size:15px;color:var(--ink)}
+.tenant-purchase-editor .tenant-purchase-review-message span{font-size:12px;line-height:1.5;color:var(--ink-soft)}
+.tenant-purchase-editor .tenant-purchase-review-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.tenant-purchase-editor .tenant-purchase-review-facts>div{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid var(--line);border-radius:11px}
+.tenant-purchase-editor .tenant-purchase-review-facts small{font-size:12px;color:var(--ink-soft)}
+.tenant-purchase-editor .tenant-purchase-review-facts strong{font-size:14px;overflow-wrap:anywhere}
+.tenant-purchase-editor .tenant-purchase-review-screen>h3{font-size:14px;margin:6px 0 0}
+.tenant-purchase-editor .tenant-purchase-review-items{display:grid;gap:8px}
+.tenant-purchase-editor .tenant-purchase-review-items article{display:flex;justify-content:space-between;gap:12px;align-items:center;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--canvas)}
+.tenant-purchase-editor .tenant-purchase-review-items article>div{display:grid;gap:5px;min-width:0}
+.tenant-purchase-editor .tenant-purchase-review-items article strong{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.tenant-purchase-editor .tenant-purchase-review-items article span{font-size:12px;line-height:1.4;color:var(--ink-soft);overflow-wrap:anywhere}
+.tenant-purchase-editor .tenant-purchase-review-items article>div:last-child{text-align:right;flex:0 0 auto}
+.tenant-purchase-editor .tenant-purchase-review-note{font-size:12px;color:var(--ink-soft);overflow-wrap:anywhere}
+@media(max-width:650px){
+ .tenant-purchase-list-dialog .tenant-purchase-list-insights{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tenant-purchase-list-dialog .tenant-purchase-list-insights>div:first-child{grid-column:1/-1}
+ .tenant-purchase-editor .tenant-purchase-review-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tenant-purchase-editor .tenant-purchase-review-facts>div:first-child{grid-column:1/-1}
+ .tenant-purchase-editor .tenant-purchase-review-items article{align-items:stretch;flex-direction:column}
+ .tenant-purchase-editor .tenant-purchase-review-items article>div:last-child{text-align:left;flex:auto}
+ .tenant-purchase-editor .tenant-purchase-workspace-overview{align-items:start;flex-wrap:wrap}
+}
+@media(max-width:390px){.tenant-purchase-list-dialog .tenant-purchase-list-insights strong{font-size:16px}}
