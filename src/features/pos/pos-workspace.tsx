@@ -101,6 +101,15 @@ export function PosWorkspace() {
   const [units, setUnits] = useState<FilterOption[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [preferredAccountsRaw, setPreferredAccountsRaw] = useBrowserPreference<string>(
+    `pharmacy.pos-payment-accounts:${user?.id ?? "anonymous"}:${branchId || "none"}`, "{}");
+  const preferredAccounts = useMemo<Record<string, string>>(() => {
+    try {
+      const parsed: unknown = JSON.parse(preferredAccountsRaw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+    } catch { return {}; }
+  }, [preferredAccountsRaw]);
   const [query, setQuery] = useState("");
   const [scannerOpen,setScannerOpen]=useState(false);
   const [scanPending,setScanPending]=useState(0);
@@ -134,6 +143,10 @@ export function PosWorkspace() {
   const sessionRequestId = useRef(0);
   const paymentIdCounter = useRef(2);
   const [cart, setCart] = useState<CartLine[]>([]);
+  const cartQuantities = useMemo<Record<string, number>>(() => cart.reduce((counts, line) => {
+    counts[line.medicine.id] = (counts[line.medicine.id] ?? 0) + line.quantity;
+    return counts;
+  }, {} as Record<string, number>), [cart]);
   const [savedView, setViewMode] = useBrowserPreference<"cards" | "list" | "table">("pharmacy.pos-view", "cards", catalogViews);
   const viewMode = savedView === "table" ? "list" : savedView;
   useEffect(() => { const root = document.documentElement; function sync() { const value = root.dataset.posTemplate; if (value === "cards" || value === "list") setViewMode(value); } sync(); const observer = new MutationObserver(sync); observer.observe(root, { attributes: true, attributeFilter: ["data-pos-template"] }); return () => observer.disconnect(); }, []);
@@ -441,12 +454,39 @@ export function PosWorkspace() {
     window.requestAnimationFrame(() => { searchInput.current?.focus(); searchInput.current?.select(); });
   }, []);
   const openCheckout=useCallback(()=>{if(scanPending||searchCommitting){notify(t("Wait for pending scans or search before checkout."),"warning");return;}setError("");setCalculatorOpen(false);setCheckoutOpen(true);setCartOpen(false);},[scanPending,searchCommitting,t,notify]);
+  function openQuickCashCheckout() {
+    if (!cart.length || saving) return;
+    const cashAccount = accountForMethod("cash");
+    if (!cashAccount) { notify(t("Set up a cash account before collecting a cash payment."), "warning"); openCheckout(); return; }
+    setPaymentLines([{ id: nextPaymentId(), amount: total.toFixed(2), accountId: cashAccount, paymentMethod: "cash" }]);
+    openCheckout();
+  }
+  function accountForMethod(method: PaymentLine["paymentMethod"]): string {
+    const type = method === "cash" ? "cash" : ["bKash", "Nagad", "Rocket", "online"].includes(method) ? "mfs" : "bank";
+    const available = accounts.filter((account) => account.type === type);
+    return available.find((account) => account.id === preferredAccounts[method])?.id ?? available[0]?.id ?? "";
+  }
+  useEffect(() => {
+    const preferred = preferredAccounts.cash;
+    if (!preferred || !accounts.some((account) => account.id === preferred && account.type === "cash")) return;
+    setPaymentLines((current) => {
+      if (current.length !== 1 || current[0].paymentMethod !== "cash" || current[0].amount !== "" || current[0].accountId === preferred) return current;
+      return [{ ...current[0], accountId: preferred }];
+    });
+  }, [accounts, preferredAccounts]);
   function updatePaymentLine(id: string, patch: Partial<PaymentLine>) {
-    setPaymentLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line));
+    const previous = paymentLines.find((line) => line.id === id);
+    const method = patch.paymentMethod ?? previous?.paymentMethod;
+    const update = patch.paymentMethod && patch.accountId === undefined
+      ? { ...patch, accountId: accountForMethod(patch.paymentMethod) } : patch;
+    if (patch.accountId && method) {
+      setPreferredAccountsRaw(JSON.stringify({ ...preferredAccounts, [method]: patch.accountId }));
+    }
+    setPaymentLines((current) => current.map((line) => line.id === id ? { ...line, ...update } : line));
   }
   function addPaymentLine() {
     const id = nextPaymentId();
-    const accountId = accounts.find((item) => item.type === "cash")?.id ?? accounts[0]?.id ?? "";
+    const accountId = accountForMethod("cash");
     setPaymentLines((current) => {
       const next = current.map((line, index) => index === 0 && line.amount === "" ? { ...line, amount: total.toFixed(2) } : line);
       return [...next, { id, amount: "", accountId, paymentMethod: "cash" }];
@@ -633,7 +673,7 @@ export function PosWorkspace() {
         change,
         payments: paymentPayload.map((payment) => ({ method: payment.paymentMethod, account: accounts.find((account) => account.id === payment.accountId)?.name ?? "Account", amount: payment.amount })),
       });
-      setCart([]); setCustomer(null); setCustomerQuery(""); setSaleDiscount(0); setPaymentLines([{ id: nextPaymentId(), amount: "", accountId: accounts.find((item) => item.type === "cash")?.id ?? accounts[0]?.id ?? "", paymentMethod: "cash" }]); setCartOpen(false); setCheckoutOpen(false); clearLegacyStorage();
+      setCart([]); setCustomer(null); setCustomerQuery(""); setSaleDiscount(0); setPaymentLines([{ id: nextPaymentId(), amount: "", accountId: accountForMethod("cash"), paymentMethod: "cash" }]); setCartOpen(false); setCheckoutOpen(false); clearLegacyStorage();
       await loadProducts(); await loadSession(branchId);
       notify(invoice ? `${t(status === "completed" ? "Sale completed" : "Sale saved as pending")} · ${t("Invoice")} ${invoice}.` : t("Sale was accepted. Verify its invoice in sales history before taking another payment."),"success");
     } catch (cause) { notify(getError(cause),'error'); }
@@ -645,7 +685,7 @@ export function PosWorkspace() {
     setHeldCarts((current) => [...current, { id: crypto.randomUUID(), branchId: cart[0].stock.branchId, cart, customer,
       discount: saleDiscount, discountMode, payments: paymentLines, createdAt: new Date().toISOString() }]);
     setCart([]); setCustomer(null); setCustomerQuery(""); setSaleDiscount(0);
-    setPaymentLines([{ id: nextPaymentId(), amount: "", accountId: accounts.find((item) => item.type === "cash")?.id ?? accounts[0]?.id ?? "", paymentMethod: "cash" }]);
+    setPaymentLines([{ id: nextPaymentId(), amount: "", accountId: accountForMethod("cash"), paymentMethod: "cash" }]);
     setCheckoutOpen(false); setCartOpen(false);
     notify(t("Cart held in this tab. Resume it before discarding it."),"success");
     searchInput.current?.focus();
@@ -700,7 +740,10 @@ export function PosWorkspace() {
       </div>)}
     </div>
     <div className="pos-cart-summary"><span>{t("Cart subtotal")}<small>{totalUnits} {t(totalUnits === 1 ? "unit" : "units")} · {t("discounts at checkout")}</small></span><strong>{money(subtotal)}</strong></div>
-    <div className="pos-cart-footer">{canCreateSales ? <><button className="pos-proceed-button" type="button" disabled={cart.length === 0} onClick={openCheckout}><span>{t("Proceed to checkout")}</span><span>{money(subtotal)} <ChevronRight size={16}/></span></button></> : <small>{t("Your role can view this cart but cannot create sales.")}</small>}</div>
+    <div className="pos-cart-footer">{canCreateSales ? <>
+      <button className="pos-proceed-button" type="button" disabled={cart.length === 0 || saving} onClick={openQuickCashCheckout}><span>{t("Quick Cash Checkout")}</span><span>{money(total)} <Check size={16}/></span></button>
+      <button className="pos-pending-button" type="button" disabled={cart.length === 0 || saving} onClick={openCheckout}>{t("Checkout / Split / Due")} <ChevronRight size={16}/></button>
+    </> : <small>{t("Your role can view this cart but cannot create sales.")}</small>}</div>
   </>;
 
   const checkoutContent = <>
@@ -776,12 +819,12 @@ export function PosWorkspace() {
         </div>}
         {scannerOpen&&canCreateSales&&branchId&&!checkoutOpen&&!heldOpen&&!receipt&&!opening&&!closing&&!historyOpen&&<BarcodeScanner key={branchId} branchId={branchId} onMedicine={addMedicine} onPendingChange={setScanPending} onClose={()=>{setScannerOpen(false);setScanPending(0);searchInput.current?.focus();}}/>}
         <div className="pos-results-meta"><span>{loading ? t("Loading catalog…") : searchCommitting ? t("Finding your selection…") : catalogRefreshing ? t("Updating results…") : `${visibleMedicines.length} ${t(unitId ? "matching" : "shown")}${!unitId && totalProducts > medicines.length ? ` ${t("of")} ${totalProducts}` : ""} ${t("medicines")}`}</span><span><span className="pos-dot-green"/> {t("Batch stock · selected branch")}</span></div>
-        {loading && !visibleMedicines.length ? <DataSkeleton variant={viewMode === "list" ? "table" : "cards"} rows={6}>{t("Loading catalog…")}</DataSkeleton> : viewMode === "list" ? <><CatalogList medicines={visibleMedicines} branchId={branchId} selected={query.trim() ? keyboardProduct : -1} canAdd={canCreateSales} onAdd={addMedicine} onDetails={setDetailMedicine} money={money}/>{!loading && !visibleMedicines.length && <p className="pos-list-empty">{t("No matching medicines")}</p>}</> : <div className="pos-product-grid">{visibleMedicines.map((medicine, index) => {
+        {loading && !visibleMedicines.length ? <DataSkeleton variant={viewMode === "list" ? "table" : "cards"} rows={6}>{t("Loading catalog…")}</DataSkeleton> : viewMode === "list" ? <><CatalogList medicines={visibleMedicines} branchId={branchId} selected={query.trim() ? keyboardProduct : -1} canAdd={canCreateSales} cartQuantities={cartQuantities} onAdd={addMedicine} onDetails={setDetailMedicine} money={money}/>{!loading && !visibleMedicines.length && <p className="pos-list-empty">{t("No matching medicines")}</p>}</> : <div className="pos-product-grid">{visibleMedicines.map((medicine, index) => {
           const available = sellableStocks(medicine.stocks ?? [], branchId).reduce((sum, stock) => sum + stock.quantity, 0);
           const earliest = sellableStocks(medicine.stocks ?? [], branchId).sort((a,b) => a.expiryDate.localeCompare(b.expiryDate))[0];
           const tintIndex = [...(medicine.category?.id ?? medicine.id)].reduce((total, char) => total + char.charCodeAt(0), 0) % 6;
           return <div className="pos-product-cell" key={medicine.id} data-keyboard-active={query.trim() && index === keyboardProduct ? "true" : undefined} data-pos-result={index}><button type="button" data-pos-tint={String(tintIndex)} className={`pos-product-card ${available === 0 ? "out-of-stock" : ""}`} onClick={event => addMedicine(medicine, event.detail === 0)} disabled={available === 0 || !canCreateSales}>
-            <span className="pos-product-icon"><Package size={19}/></span><span className="pos-product-copy"><strong>{medicineName(medicine)}</strong><small>{[medicine.strength, medicine.dosageForm || medicine.genericName].filter(Boolean).join(" · ") || t("Pharmacy medicine")}</small><small className="pos-product-brand">{medicine.medicineManufacturer?.name || medicine.category?.name || t("Catalog item")}</small></span><span className={`pos-stock-badge ${available > 0 ? "" : "empty"}`}>{available > 0 ? `${available} ${medicine.unit || t("pcs")}` : t("Out of stock")}</span><span className="pos-product-bottom"><span><strong>{money(numeric(medicine.salePrice) || numeric(earliest?.mrp) || numeric(medicine.mrp))}</strong><small>{earliest ? `${t("Batch")} ${earliest.batchNumber}` : medicine.barcode || t("No batch")}</small></span><span className="pos-add-icon"><Plus size={17}/></span></span>
+            <span className="pos-product-icon"><Package size={19}/></span><span className="pos-product-copy"><strong>{medicineName(medicine)}</strong><small>{[medicine.strength, medicine.dosageForm || medicine.genericName].filter(Boolean).join(" · ") || t("Pharmacy medicine")}</small><small className="pos-product-brand">{medicine.medicineManufacturer?.name || medicine.category?.name || t("Catalog item")}</small>{cartQuantities[medicine.id] > 0 && <span className="pos-catalog-in-cart">✓ {t("In cart")} ×{cartQuantities[medicine.id]}</span>}</span><span className={`pos-stock-badge ${available > 0 ? "" : "empty"}`}>{available > 0 ? `${available} ${medicine.unit || t("pcs")}` : t("Out of stock")}</span><span className="pos-product-bottom"><span><strong>{money(numeric(medicine.salePrice) || numeric(earliest?.mrp) || numeric(medicine.mrp))}</strong><small>{earliest ? `${t("Batch")} ${earliest.batchNumber}` : medicine.barcode || t("No batch")}</small></span><span className="pos-add-icon"><Plus size={17}/></span></span>
           </button><button type="button" className="pos-product-detail-trigger" aria-label={`${t("View details")} ${medicineName(medicine)}`} onClick={() => setDetailMedicine(medicine)}>{t("View details")}</button></div>;
         })}{!loading && visibleMedicines.length === 0 && <div className="pos-no-products"><Package size={22}/><strong>{t("No matching medicines")}</strong><span>{unitId && hasMoreProducts ? t("Load more results to find medicines in this unit.") : t("Try another name or clear some filters.")}</span></div>}</div>}
         {hasMoreProducts && <button type="button" className="pos-load-more" disabled={loading} onClick={() => void loadProducts(productPage + 1, true)}>{loading ? t("Loading more…") : `${t("Load more medicines")}${!unitId && totalProducts > medicines.length ? ` · ${totalProducts - medicines.length} ${t("remaining")}` : ""}`}</button>}
