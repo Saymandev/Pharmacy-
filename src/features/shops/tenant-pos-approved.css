@@ -20,7 +20,7 @@
 .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden;transition:border-color .15s,background .15s}
 .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell:hover,.tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell:hover{border-color:var(--brand)}
 .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell[data-in-cart=true],.tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell[data-in-cart=true] .pos-product-card{border-color:var(--brand);background:color-mix(in srgb,var(--brand-wash) 42%,var(--surface))}
-.tenant-pos-screen .tenant-pos-medicines.list .pos-list-row{flex:1;min-width:0;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-row{flex:1;min-width:0;border:0!important;background-color:transparent!important;border-radius:0!important;box-shadow:none!important}
 .tenant-pos-screen .tenant-pos-medicines.list .pos-list-actions{flex:none;padding-right:8px}
 .tenant-pos-screen .tenant-pos-medicines.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell{min-width:0;border-radius:13px}
