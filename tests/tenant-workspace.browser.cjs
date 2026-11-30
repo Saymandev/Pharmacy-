@@ -729,7 +729,7 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
    assert.ok(upstream.some(call=>call.path==='/api/v1/pos/medicines'&&call.query.sortBy==='name'&&call.query.sortOrder==='asc'));
    await pos.getByLabel('Sort POS medicines').selectOption('createdAt:desc');
    await pos.getByRole('region',{name:'POS medicines'}).locator('button.pos-product-card').filter({hasText:'Main medicine'}).first().waitFor();await search.fill('00123');await Promise.all([page.waitForResponse(r=>r.url().includes('/pos/medicines?')&&r.url().includes('00123')),search.press('Enter')]);
-   await search.press('ArrowDown');await page.keyboard.press('Enter');const qty=pos.getByRole('spinbutton',{name:'Quantity Main medicine'});await qty.waitFor();await qty.fill('2');await qty.press('Enter');assert.equal(await pos.getByRole('complementary',{name:'Current sale'}).count(),0);
+   await search.press('ArrowDown');await page.keyboard.press('Enter');const qty=pos.getByRole('spinbutton',{name:'Quantity Main medicine'});await qty.waitFor();await qty.fill('2');await qty.press('Enter');assert.equal(await pos.getByRole('complementary',{name:'Current sale'}).count(),1,'desktop cart remains visible after editing quantity');
    await pos.getByRole('button',{name:'Barcode search'}).click();
    const scan=pos.getByRole('textbox',{name:'Scan barcode'});
    await scan.fill('00123');
