@@ -4,8 +4,8 @@ import { useLanguage } from "@/lib/i18n/language-provider";
 import { sellableStocks } from "./stock-selection";
 import type { Medicine } from "./pos-types";
 
-export function CatalogList({ medicines, branchId, selected, canAdd, onAdd, onDetails, money }: {
-  medicines: Medicine[]; branchId: string; selected: number; canAdd: boolean;
+export function CatalogList({ medicines, branchId, selected, canAdd, cartQuantities, onAdd, onDetails, money }: {
+  medicines: Medicine[]; branchId: string; selected: number; canAdd: boolean; cartQuantities: Record<string, number>;
   onAdd: (medicine: Medicine, keyboard: boolean) => void; onDetails?: (medicine: Medicine) => void; money: (amount: number) => string;
 }) {
   const { t, language } = useLanguage();
@@ -16,12 +16,13 @@ export function CatalogList({ medicines, branchId, selected, canAdd, onAdd, onDe
     const available = stocks.reduce((sum, row) => sum + row.quantity, 0);
     const name = language === "bn" ? medicine.nameBangla || medicine.name : medicine.name;
     const packSize = [medicine.strength, medicine.medicineUnit?.name || medicine.unit].filter(Boolean).join(" · ");
+    const inCart = cartQuantities[medicine.id] ?? 0;
     return <li key={medicine.id}><button type="button" className="pos-catalog-list-row" data-pos-result={index}
       data-keyboard-active={selected === index ? "true" : undefined} aria-label={`${t("Add")} ${name}`}
       title={`${name}${medicine.genericName ? ` · ${medicine.genericName}` : ""}`} disabled={!canAdd || available <= 0} onClick={event => onAdd(medicine, event.detail === 0)}>
       <span className="pos-list-icon"><Package size={20} /></span>
       <span className="pos-list-main">
-        <span className="pos-list-title"><strong>{name}</strong>{medicine.category?.name && <span className="pos-list-badge">{medicine.category.name}</span>}{packSize && <span className="pos-list-pack">{packSize}</span>}</span>
+        <span className="pos-list-title"><strong>{name}</strong>{medicine.category?.name && <span className="pos-list-badge">{medicine.category.name}</span>}{packSize && <span className="pos-list-pack">{packSize}</span>}{inCart > 0 && <span className="pos-catalog-in-cart">✓ {t("In cart")} ×{inCart}</span>}</span>
         <small>{medicine.genericName || medicine.dosageForm || t("Pharmacy medicine")}</small>
       </span>
       <span className="pos-list-right">
