@@ -161,3 +161,7 @@
  .tenant-purchase-editor .tenant-purchase-workspace-overview{align-items:start;flex-wrap:wrap}
 }
 @media(max-width:390px){.tenant-purchase-list-dialog .tenant-purchase-list-insights strong{font-size:16px}}
+
+/* Keep Review's confirm/back actions in view while long delivery summaries scroll. */
+.tenant-purchase-editor .tenant-purchase-review-screen{min-height:0;max-height:min(600px,calc(100dvh - 285px));overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:700px){.tenant-purchase-editor .tenant-purchase-review-screen{max-height:max(145px,calc(100dvh - 415px))}}
