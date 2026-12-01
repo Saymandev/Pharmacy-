@@ -13,10 +13,11 @@ import {
 import {MasterFilterBar} from '../medicine-master/master-filter-bar';
 import {MedicineMasterImportWorkspace} from '../medicine-master/import-workspace';
 import {MedicineClinicalWorkspace} from '../medicine-master/clinical-workspace';
+import {MedicineVerificationWorkspace} from '../medicine-master/verification-workspace';
 import {MasterRecordDialog} from '../medicine-master/master-record-dialog';
 import '../medicine-master/master-workspace.css';
 
-type Tab='catalog'|'requests'|'import'|'clinical';
+type Tab='catalog'|'requests'|'import'|'clinical'|'verification';
 type Client=ReturnType<typeof createCommercialClient>;
 const fallback=(error:unknown)=>error instanceof Error?error.message:'Medicine Master could not be loaded.';
 const statusOf=(value:string)=>value.toLowerCase();
@@ -36,7 +37,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
   const [reason,setReason]=useState(''),[saving,setSaving]=useState(false);
 
   const reload=useCallback(async(transport:Client,activeTab:Tab,activePage:number,query:MasterFilters)=>{
-    if(activeTab==='import'||activeTab==='clinical')return;
+    if(activeTab==='import'||activeTab==='clinical'||activeTab==='verification')return;
     if(activeTab==='catalog'){
       const data=await transport.request<unknown>('medicine-master/catalog?'+masterCatalogQuery(activePage,query,true));
       if(!validMasterPage(data,validMasterRecord))throw new Error('Catalog response did not pass validation.');
@@ -84,11 +85,12 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
       <button type="button" role="tab" aria-selected={tab==='requests'} onClick={()=>changeTab('requests')}>{t('Shop access requests')}</button>
       {canManage&&<button type="button" role="tab" aria-selected={tab==='import'} onClick={()=>changeTab('import')}>{t('Import data')}</button>}
       <button type="button" role="tab" aria-selected={tab==='clinical'} onClick={()=>changeTab('clinical')}>{t('Clinical drafts')}</button>
+      <button type="button" role="tab" aria-selected={tab==='verification'} onClick={()=>changeTab('verification')}>{t('Registry & prices')}</button>
     </nav>
     {notice&&<p className="master-notice" role="status">{t(notice)}</p>}
     {error&&<p className="master-notice" role="alert">{t(error)} <button type="button" onClick={()=>setRevision(r=>r+1)}>{t('Retry')}</button></p>}
     {tab==='import'?<MedicineMasterImportWorkspace disabled={blocked||!canManage}
-      onImported={()=>{setTab('catalog');setRevision(r=>r+1);}}/>:tab==='clinical'?<MedicineClinicalWorkspace canManage={canManage} blocked={blocked}/>:<div className="master-card">
+      onImported={()=>{setTab('catalog');setRevision(r=>r+1);}}/>:tab==='clinical'?<MedicineClinicalWorkspace canManage={canManage} blocked={blocked}/>:tab==='verification'?<MedicineVerificationWorkspace canManage={canManage} blocked={blocked}/>:<div className="master-card">
       {tab==='catalog'?<>
         <h3>{t('Reference medicine records')}</h3>
         <p className="master-muted">{t('After Super Admin approves a shop request, that shop can browse basic medicine identity fields. INTERNAL/PENDING records do not expose unreviewed clinical details.')}</p>

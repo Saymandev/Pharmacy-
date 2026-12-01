@@ -15,13 +15,16 @@ export function platformTarget(path:string[],method:string,config={enabled:proce
  const entitlementsRead=method==='GET'&&(path.length===1&&path[0]==='addons'||path.length===3&&path[0]==='shops'&&id(path[1])&&path[2]==='entitlements');
  const entitlementsWrite=config.writes==='true'&&(path[0]==='addons'&&(path.length===1&&method==='POST'||path.length===2&&id(path[1])&&method==='PATCH'||path.length===3&&id(path[1])&&path[2]==='status'&&method==='POST')||path[0]==='shops'&&id(path[1])&&path[2]==='addons'&&method==='POST'&&(path.length===3||path.length===5&&id(path[3])&&path[4]==='cancel'));
  const medicineMasterRead=method==='GET'&&path[0]==='medicine-master'&&(
-  path.length===2&&['catalog','access-requests','clinical-drafts'].includes(path[1])||
-  path.length===3&&path[1]==='clinical-drafts'&&(path[2]==='export'||id(path[2])));
+  path.length===2&&['catalog','access-requests','clinical-drafts','verification'].includes(path[1])||
+  path.length===3&&path[1]==='clinical-drafts'&&(path[2]==='export'||id(path[2]))||
+   path.length===4&&path[1]==='verification'&&id(path[2])&&path[3]==='prices');
  const medicineMasterWrite=config.writes==='true'&&method==='POST'&&path[0]==='medicine-master'&&(
   path.length===2&&path[1]==='import'||
   path.length===3&&path[1]==='clinical-drafts'&&path[2]==='import'||
   path.length===4&&path[1]==='clinical-drafts'&&id(path[2])&&path[3]==='decision'||
-  path.length===4&&path[1]==='access-requests'&&id(path[2])&&path[3]==='decision');
+  path.length===4&&path[1]==='access-requests'&&id(path[2])&&path[3]==='decision'||
+   path.length===4&&path[1]==='verification'&&id(path[2])&&['registry-check','prices'].includes(path[3])||
+   path.length===5&&path[1]==='verification'&&path[2]==='prices'&&id(path[3])&&path[4]==='decision');
  const customizationRead=method==='GET'&&path.length===1&&path[0]==='customization-catalog';
  const customizationWrite=config.writes==='true'&&method==='POST'&&(path.length===1&&path[0]==='customization-catalog'||path.length===3&&path[0]==='customization-catalog'&&id(path[1])&&path[2]==='status');
  const operationsRead=method==='GET'&&path.length===2&&path[0]==='operations'&&path[1]==='notifications';
