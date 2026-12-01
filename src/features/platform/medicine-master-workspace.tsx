@@ -89,7 +89,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
       onImported={()=>{setTab('catalog');setRevision(r=>r+1);}}/>:<div className="master-card">
       {tab==='catalog'?<>
         <h3>{t('Reference medicine records')}</h3>
-        <p className="master-muted">{t('Research-only rows are visible to platform reviewers. Shops only receive fully approved published rows after access approval.')}</p>
+        <p className="master-muted">{t('After Super Admin approves a shop request, that shop can browse basic medicine identity fields. INTERNAL/PENDING records do not expose unreviewed clinical details.')}</p>
         <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} admin loading={loading} totalItems={catalog?.pagination.totalItems}/>
         <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic / strength')}</th><th>{t('Manufacturer')}</th><th>{t('Review')}</th><th>{t('Details')}</th></tr></thead>
           <tbody>{catalog?.data.map(row=><tr key={row.id}><td><strong>{row.brandName}</strong><small>{row.medicineSystem} · {row.usageScope} · {row.sourceDar}</small></td>

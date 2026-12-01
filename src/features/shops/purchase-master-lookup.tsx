@@ -46,8 +46,7 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
 
   function applyFilters(next:MasterFilters){if(busyId)return;setFilters(next);setPage(1);setActiveFilters(next);}
   async function attachMedicine(row:MasterRecord){
-    if(busyId||!transport.current||availability!=='approved'||row.usageScope!=='human'||row.publicationStatus!=='PUBLISHED'
-      ||row.rightsStatus!=='GRANTED'||row.clinicalReviewStatus!=='APPROVED')return;
+    if(busyId||!transport.current||availability!=='approved'||row.usageScope!=='human')return;
     setBusyId(row.id);setError('');
     try{
       const saved=await transport.current.medicineMasterAttach(row.id,crypto.randomUUID());
@@ -58,26 +57,26 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
   }
   return <section className="master-purchase-lookup" aria-label={t('Search approved reference medicines')}>
     <header><div><h4><BookOpenCheck size={17}/>{t('Medicine Master lookup')}</h4>
-      <p>{t('Find a verified medicine and add it to this shop catalog before purchasing.')}</p></div>
+      <p>{t('Search the approved Shop basic reference catalog. Check the actual product label before using an entry in purchase.')}</p></div>
       <button type="button" onClick={onClose} disabled={!!busyId} aria-label={t('Close medicine lookup')}><X size={17}/></button></header>
     {error&&<p role="alert" className="master-purchase-error">{t(error)} <button type="button" onClick={()=>setRetry(n=>n+1)}>{t('Retry search')}</button></p>}
     {loading&&<p role="status" className="master-muted">{t('Checking approved access and searching…')}</p>}
     {!loading&&availability==='locked'&&<p className="master-purchase-error">{t('This shop needs Super Admin approval. Ask the Shop Owner to request access from Medicine Reference.')}</p>}
     {availability==='approved'&&<>
       <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} compact loading={loading} totalItems={result?.pagination.totalItems}/>
-      <div className="master-purchase-results">{result?.data.filter(row=>row.publicationStatus==='PUBLISHED'
-        &&row.rightsStatus==='GRANTED'&&row.clinicalReviewStatus==='APPROVED').map(row=><article key={row.id}>
+      <div className="master-purchase-results">{result?.data.map(row=><article key={row.id}>
           <div><strong>{row.brandName}</strong><small>{[row.genericName,row.strength,row.dosageForm].filter(Boolean).join(' · ')}</small>
             <small>{row.manufacturer} · {row.sourceDar} · {row.usageScope}</small>
+            {row.clinicalReviewStatus!=='APPROVED'&&<small>{t('Basic reference · Clinical details not verified')}</small>}
             {!!row.approvedPackSizes.length&&<small>{t('Reviewed packs')}: {row.approvedPackSizes.join(', ')}</small>}</div>
           <button type="button" disabled={!!busyId||row.usageScope!=='human'} title={row.usageScope!=='human'?t('Only verified human medicines can be attached to a pharmacy purchase'):undefined}
             onClick={()=>void attachMedicine(row)}>{t(row.usageScope!=='human'?'Reference only':busyId===row.id?'Adding…':'Use in purchase')}</button>
         </article>)}</div>
-      {!loading&&result?.data.length===0&&<p className="master-muted">{t('No published, approved medicine matched. Use your shop catalog or request clinical review.')}</p>}
+      {!loading&&result?.data.length===0&&<p className="master-muted">{t('No reference medicine matched this search. Use your shop catalog or try other filters.')}</p>}
       <div className="master-purchase-pagination"><button type="button" disabled={!!busyId||page<=1} onClick={()=>setPage(n=>n-1)}>{t('Previous')}</button>
         <span>{page} / {Math.max(1,result?.pagination.totalPages??1)}</span>
         <button type="button" disabled={!!busyId||page>=(result?.pagination.totalPages??1)} onClick={()=>setPage(n=>n+1)}>{t('Next')}</button></div>
-      <p className="master-muted">{t('Only the medicine identity is copied. Enter the supplier batch, printed expiry and correct purchase/sale prices yourself. No stock is added until you confirm the purchase.')}</p>
+      <p className="master-muted">{t('Only the medicine identity is copied, not clinical guidance. Verify the physical label and enter the supplier batch, printed expiry and correct purchase/sale prices yourself. No stock is added until you confirm the purchase.')}</p>
     </>}
   </section>;
 }
