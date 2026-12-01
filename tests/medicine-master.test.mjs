@@ -81,7 +81,9 @@ test('proxy allowlists expose only approved Medicine Master paths and validate c
   assert.ok(platformTarget(['medicine-master','catalog'],'GET',platform));
   assert.ok(platformTarget(['medicine-master','access-requests'],'GET',platform));
   assert.ok(platformTarget(['medicine-master','access-requests','request-1','decision'],'POST',platform));
-  assert.equal(platformTarget(['medicine-master','import'],'POST',platform),null);
+  assert.equal(platformTarget(['medicine-master','import'],'POST',platform),'https://example.test/api/v1/platform/medicine-master/import');
+  assert.equal(platformTarget(['medicine-master','import'],'POST',{...platform,writes:'false'}),null);
+  assert.equal(platformTarget(['medicine-master','import'],'GET',platform),null);
   assert.equal(platformTarget(['medicine-master','access-requests','request-1','decision'],'POST',{...platform,writes:'false'}),null);
   assert.equal(platformTarget(['medicine-master','catalog'],'DELETE',platform),null);
   assert.ok(tenantWorkspaceTarget('shop-1',['pharmacy','medicine-master','access'],'GET',tenant));
