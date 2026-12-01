@@ -1,0 +1,100 @@
+'use client';
+
+import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {BookOpenCheck,Search,ShieldCheck} from 'lucide-react';
+import {sessionBoundary} from '@/lib/api/session-boundary';
+import {useLanguage} from '@/lib/i18n/language-provider';
+import {createWorkspaceClient} from './workspace-client';
+import {
+  canShowReviewedClinical,validMasterAccess,validMasterPage,validMasterRecord,
+  type MasterAccess,type MasterPage,type MasterRecord,
+} from '../medicine-master/contract';
+import '../medicine-master/master-workspace.css';
+
+type Client=ReturnType<typeof createWorkspaceClient>;
+const reasonDefault='We would like read-only access to verified medicine reference information for our pharmacy.';
+const sentence=(error:unknown)=>error instanceof Error?error.message:'Medicine reference is currently unavailable.';
+
+export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canRequest:boolean}){
+  const {t}=useLanguage();
+  const client=useRef<Client|null>(null),live=useRef(false);
+  const [access,setAccess]=useState<MasterAccess|null>(null),[page,setPage]=useState(1);
+  const [catalog,setCatalog]=useState<MasterPage<MasterRecord>|null>(null);
+  const [search,setSearch]=useState(''),[activeSearch,setActiveSearch]=useState('');
+  const [reason,setReason]=useState(reasonDefault),[saving,setSaving]=useState(false);
+  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
+  const [expanded,setExpanded]=useState<string|null>(null),[revision,setRevision]=useState(0);
+
+  const load=useCallback(async(transport:Client,pageNumber:number,term:string)=>{
+    const status=await transport.medicineMasterAccess();
+    if(!validMasterAccess(status))throw new Error('Medicine access status could not be verified.');
+    if(!live.current)return;
+    setAccess(status);
+    if(status.allowed){
+      const result=await transport.medicineMasterCatalog(pageNumber,term);
+      if(!validMasterPage(result,validMasterRecord))throw new Error('Medicine reference response could not be verified.');
+      if(live.current)setCatalog(result);
+    }else setCatalog(null);
+  },[]);
+  useEffect(()=>{
+    const transport=createWorkspaceClient(tenantId,sessionBoundary.capture().signal);
+    client.current=transport;live.current=true;
+    queueMicrotask(()=>{setLoading(true);setError('');void load(transport,page,activeSearch)
+      .catch(cause=>{if(live.current)setError(sentence(cause));})
+      .finally(()=>{if(live.current)setLoading(false);});});
+    return()=>{live.current=false;client.current=null;transport.dispose();};
+  },[tenantId,page,activeSearch,revision,load]);
+
+  function submitSearch(event:FormEvent){event.preventDefault();setPage(1);setExpanded(null);setActiveSearch(search.trim());setRevision(n=>n+1);}
+  async function requestAccess(event:FormEvent){
+    event.preventDefault();if(!canRequest||saving||!client.current||!access||access.allowed||['PENDING','APPROVED'].includes(access.status)||reason.trim().length<10)return;
+    setSaving(true);setError('');setNotice('');
+    try{
+      await client.current.medicineMasterRequest({reason:reason.trim()},crypto.randomUUID());
+      const status=await client.current.medicineMasterAccess();
+      if(!validMasterAccess(status))throw new Error('Request was submitted, but current status could not be verified. Refresh to check.');
+      setAccess(status);setNotice('Your request has been sent to Super Admin for review.');
+    }catch(cause){setError(sentence(cause));}
+    finally{setSaving(false);}
+  }
+
+  return <section className="master-workspace" aria-label={t('Medicine reference library')}>
+    <header className="master-hero"><div>
+      <span className="master-eyebrow"><BookOpenCheck size={14} style={{verticalAlign:'middle'}}/> {t('Approved knowledge catalog')}</span>
+      <h2>{t('Medicine Reference')}</h2>
+      <p>{t('A separate read-only reference library. It does not change medicines, inventory, batch stock, or sales prices in this shop.')}</p>
+    </div><span className="master-pill"><ShieldCheck size={15}/>{t('Shop-specific approval')}</span></header>
+    {notice&&<p role="status" className="master-notice">{t(notice)}</p>}
+    {error&&<p role="alert" className="master-notice">{t(error)} <button type="button" onClick={()=>setRevision(n=>n+1)}>{t('Retry')}</button></p>}
+    {loading&&<div className="master-card"><p role="status" className="master-muted">{t('Checking Medicine Master access…')}</p></div>}
+    {!loading&&access&&!access.allowed&&<div className="master-card">
+      <h3>{t('Access requires Super Admin approval')}</h3>
+      <span className="master-pill" data-status={access.status.toLowerCase()}>{access.status.replaceAll('_',' ')}</span>
+      <p className="master-muted">{access.status==='PENDING'?t('Your request is waiting for Super Admin review.'):
+        access.status==='REVOKED'?t('Access was revoked. Contact the platform operator for review.'):
+        access.status==='REJECTED'?t('Your previous request was rejected. You may submit a new request.'):
+        t('Ask Super Admin to enable the verified Medicine Reference library for this shop.')}</p>
+      {canRequest&&!['PENDING','APPROVED'].includes(access.status)&&<form className="master-request-form" onSubmit={event=>void requestAccess(event)}>
+        <label htmlFor="medicine-master-request-reason">{t('Reason for requesting access')}</label>
+        <textarea id="medicine-master-request-reason" value={reason} onChange={e=>setReason(e.target.value)} minLength={10} maxLength={1000} required/>
+        <button type="submit" disabled={saving||reason.trim().length<10}>{t(saving?'Submitting…':'Request access')}</button>
+      </form>}
+      {!canRequest&&<p className="master-notice">{t('Only a shop owner with write access can request this feature.')}</p>}
+    </div>}
+    {!loading&&access?.allowed&&<div className="master-card">
+      <h3>{t('Verified medicine references')}</h3>
+      <p className="master-muted">{t('Only published, rights-cleared, pharmacist-reviewed records are displayed. Verify local product registration and patient-specific instructions independently.')}</p>
+      <form className="master-search" onSubmit={submitSearch}><input value={search} maxLength={120} onChange={e=>setSearch(e.target.value)} aria-label={t('Search approved medicines')} placeholder={t('Search brand, generic, company or DAR')}/>
+        <button type="submit"><Search size={16}/> {t('Search')}</button></form>
+      <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic')}</th><th>{t('Form and strength')}</th><th>{t('Manufacturer')}</th><th>{t('Details')}</th></tr></thead>
+        <tbody>{catalog?.data.filter(row=>row.publicationStatus==='PUBLISHED'&&row.rightsStatus==='GRANTED'&&row.clinicalReviewStatus==='APPROVED').map(row=><tr key={row.id}>
+          <td><strong>{row.brandName}</strong><small>{row.sourceDar}</small></td><td>{row.genericName??'—'}</td><td>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')||'—'}</td><td>{row.manufacturer}</td>
+          <td><button type="button" aria-expanded={expanded===row.id} onClick={()=>setExpanded(value=>value===row.id?null:row.id)}>{t(expanded===row.id?'Close':'View')}</button>
+            {expanded===row.id&&<div className="master-clinical"><div><h4>{t('Approved pack sizes')}</h4><p>{row.approvedPackSizes.join(', ')||t('Not available')}</p></div>
+              {canShowReviewedClinical(row)&&Object.entries(row.reviewedClinical??{}).map(([label,value])=>value?<div key={label}><h4>{t(label)}</h4><p>{value}</p></div>:null)}</div>}</td>
+        </tr>)}</tbody></table></div>
+      {catalog?.data.length===0&&<p className="master-muted">{t('No approved medicines matched this search.')}</p>}
+      <div className="master-pagination"><button type="button" disabled={page<=1} onClick={()=>setPage(n=>n-1)}>{t('Previous')}</button><span>{page} / {Math.max(1,catalog?.pagination.totalPages??1)}</span><button type="button" disabled={page>=(catalog?.pagination.totalPages??1)} onClick={()=>setPage(n=>n+1)}>{t('Next')}</button></div>
+    </div>}
+  </section>;
+}

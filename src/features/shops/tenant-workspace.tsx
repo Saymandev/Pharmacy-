@@ -21,6 +21,8 @@ import { type ShopContext } from './shop-contract';
 import { createWorkspaceClient,WorkspaceError } from './workspace-client';
 import { type WorkspaceBootstrap,type WorkspaceBranch,validWorkspaceBootstrap,validWorkspaceBranch,workspaceBranchKey } from './workspace-contract';
 import { TenantCatalog } from './tenant-catalog';
+import {TenantMedicineMaster} from './medicine-master-access';
+import {BookOpenCheck} from 'lucide-react';
 import {ShopNotifications} from './shop-notifications';
 import {ShopProfile} from './shop-profile';
 import {ShopTax} from './shop-tax';
@@ -37,11 +39,11 @@ import {TenantPurchases} from './tenant-purchases';
 import './shop-experience.css';
 
 const accessLabels=[['medicine:read','Medicine catalog'],['stock:read','Inventory'],['sale:read','Sales history'],['report:read','Reports'],['account:read','Finance']] as const;
-type View='dashboard'|'catalog'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'finance'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'notifications'|'settings';
+type View='dashboard'|'catalog'|'medicine-reference'|'inventory'|'stock-history'|'purchases'|'pos'|'customers'|'sales'|'finance'|'register'|'reports'|'hr'|'team'|'billing'|'media'|'notifications'|'settings';
 type Client=ReturnType<typeof createWorkspaceClient>;
 type DetailParam='sale'|'medicine'|'purchase'|'customer';
 const detailParamForView:(view:View)=>DetailParam|null=(view)=>view==='sales'?'sale':view==='catalog'||view==='inventory'||view==='stock-history'?'medicine':view==='purchases'?'purchase':view==='customers'?'customer':null;
-const validViews:View[]=['dashboard','catalog','inventory','stock-history','purchases','pos','customers','sales','finance','register','reports','hr','team','billing','media','notifications','settings'];
+const validViews:View[]=['dashboard','catalog','medicine-reference','inventory','stock-history','purchases','pos','customers','sales','finance','register','reports','hr','team','billing','media','notifications','settings'];
 function readWorkspaceUrl():{view:View;detailId:string|null}{
  try{const params=new URLSearchParams(window.location.search);
   const rawView=params.get('view');
@@ -208,6 +210,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   ['dashboard','Dashboard',LayoutDashboard,!!branch],
   ['pos','Point of sale',ShoppingCart,canPos&&has('sale:create')&&has('medicine:read')],
   ['catalog','Medicine catalog',Pill,canMedicine],
+  ['medicine-reference','Medicine Reference',BookOpenCheck,!!branch&&has('medicine:read')],
   ['inventory','Inventory',PackageSearch,canInventory],
   ['stock-history','Stock history',Clock3,canInventory],
   ['purchases','Purchases',Truck,!!branch&&!!context&&canWriteFeature(context.entitlements,'purchases')&&(has('purchase:read')||has('purchase:create')||has('supplier:read'))],
@@ -257,7 +260,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
     <p className="nav-caption">{t('OVERVIEW')}</p>
     {navButtons(['dashboard'])}
     <p className="nav-caption nav-caption-spaced">{t('OPERATIONS')}</p>
-    {navButtons(['pos','catalog','inventory','stock-history','purchases','customers','sales','finance','register','reports'])}
+    {navButtons(['pos','catalog','medicine-reference','inventory','stock-history','purchases','customers','sales','finance','register','reports'])}
     <p className="nav-caption nav-caption-spaced">{t('MANAGEMENT')}</p>
     {navButtons(['hr','team','billing','notifications','media','settings'])}
    </nav>
@@ -315,6 +318,7 @@ export function TenantWorkspace({selected,writesEnabled=false,ownerTransferEnabl
   {!busy&&context&&branch&&<>
    {view==='dashboard'&&<TenantDashboard key={`dashboard:${branch.id}`} context={context} branch={branch} onNavigate={navigate}/>}
    {['catalog','inventory','stock-history'].includes(view)&&canCatalog&&<TenantCatalog key={`${view}:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} initialTab={view==='catalog'?'medicines':view==='stock-history'?'history':'stocks'} writesEnabled={feature('catalog')&&feature('inventory')} detailId={detailId} onDetailChange={handleDetailChange}/>}
+   {view==='medicine-reference'&&<TenantMedicineMaster key={context.tenant.id} tenantId={context.tenant.id} canRequest={writesEnabled&&context.allBranches&&context.role.name==='Shop owner'}/>}
    {view==='purchases'&&<TenantPurchases context={context} branch={branch} writesEnabled={feature('purchases')} onOpenChange={open=>{posOpen.current=open;}} detailId={detailId} onDetailChange={handleDetailChange}/>}
    {view==='pos'&&<TenantPos key={`pos:${branch.id}:${context.permissions.join(',')}`} context={context} branch={branch} writesEnabled={feature('pos')} onOpenChange={open=>{posOpen.current=open;}} onCartCounts={handleCartCounts} onLeave={()=>{posExitBypass.current=true;navigate('dashboard');}} onResume={context.permissions.includes('sale:read')?()=>{posOpen.current=true;setPendingSalesOpen(true);}:undefined}/>}
    {view==='pos'&&pendingSalesOpen&&<SalesManager context={context} branch={branch} writesEnabled={feature('pos')} duesOnly={false} pendingOnly onClose={()=>{setPendingSalesOpen(false);posOpen.current=false;}}/>}
