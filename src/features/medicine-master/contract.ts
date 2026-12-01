@@ -13,6 +13,7 @@ export type MasterRecord = {
   id: string;
   sourceDar: string;
   medicineSystem: string;
+  usageScope:'human'|'veterinary'|'unknown'|'unspecified';
   brandName: string;
   genericName: string | null;
   manufacturer: string;
@@ -46,6 +47,41 @@ export type MasterPage<T> = {
   data: T[];
   pagination: { page: number; pageSize: number; totalItems: number; totalPages: number; hasNextPage: boolean; hasPreviousPage: boolean };
 };
+export type MasterFilters = {
+  search:string;name:string;dar:string;letter:string;letterField:string;generic:string;manufacturer:string;strength:string;dosageForm:string;
+  packSize:string;clinical:string;medicineSystem:string;usageScope:string;rightsStatus:string;clinicalReviewStatus:string;publicationStatus:string;
+  packs:string;sortBy:string;sortOrder:string;
+};
+export const masterFilterDefaults:MasterFilters={
+  search:'',name:'',dar:'',letter:'',letterField:'brand',generic:'',manufacturer:'',strength:'',dosageForm:'',
+  packSize:'',clinical:'',medicineSystem:'',usageScope:'',rightsStatus:'',clinicalReviewStatus:'',publicationStatus:'',
+  packs:'',sortBy:'brand',sortOrder:'asc',
+};
+const systems=['','allopathic','ayurvedic','herbal','homeopathic_biochemic','unani'];
+const letters=['',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ','0-9'];
+const sortFields=['brand','generic','manufacturer','strength','dosageForm','dar','medicineSystem','usageScope'];
+export function validMasterFilters(value:unknown):value is MasterFilters {
+  if(!object(value)||Object.keys(value).length!==Object.keys(masterFilterDefaults).length)return false;
+  if(!(['search','name','dar','generic','manufacturer','strength','dosageForm','packSize','clinical']as const).every(k=>typeof value[k]==='string'
+    &&value[k].length<=120))return false;
+  return letters.includes(String(value.letter))&&['brand','generic','manufacturer'].includes(String(value.letterField))
+    &&systems.includes(String(value.medicineSystem))
+    &&['','human','veterinary','unknown','unspecified'].includes(String(value.usageScope))
+    &&['','PENDING','GRANTED'].includes(String(value.rightsStatus))
+    &&['','PENDING','APPROVED'].includes(String(value.clinicalReviewStatus))
+    &&['','INTERNAL','PUBLISHED'].includes(String(value.publicationStatus))
+    &&['','reviewed','pending'].includes(String(value.packs))
+    &&sortFields.includes(String(value.sortBy))&&['asc','desc'].includes(String(value.sortOrder));
+}
+export function masterCatalogQuery(page:number,filters:MasterFilters,admin=false):string {
+  if(!Number.isInteger(page)||page<1||page>1000000||!validMasterFilters(filters))throw new Error('Invalid Medicine Master filters.');
+  const query=new URLSearchParams({page:String(page),limit:'20'});
+  const allowed=['search','name','dar','letter','letterField','generic','manufacturer','strength','dosageForm','packSize','clinical',
+    'medicineSystem','usageScope','sortBy','sortOrder',
+    ...(admin?['rightsStatus','clinicalReviewStatus','publicationStatus','packs']:[])] as (keyof MasterFilters)[];
+  for(const key of allowed){const value=filters[key].trim();if(value&&!(key==='sortBy'&&value==='brand')&&!(key==='sortOrder'&&value==='asc')&&!(key==='letterField'&&value==='brand'))query.set(key,value);}
+  return query.toString();
+}
 export type MasterAttachResult = { medicineId: string; medicineName: string; created: boolean; sourceDar: string };
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -58,7 +94,9 @@ export function validMasterAccess(value: unknown): value is MasterAccess {
 export function validMasterRecord(value: unknown): value is MasterRecord {
   return object(value) && typeof value.id === 'string' && !!value.id
     && typeof value.brandName === 'string' && typeof value.sourceDar === 'string'
-    && typeof value.medicineSystem === 'string' && typeof value.manufacturer === 'string'
+    && typeof value.medicineSystem === 'string'
+    && ['human','veterinary','unknown','unspecified'].includes(String(value.usageScope))
+    && typeof value.manufacturer === 'string'
     && (typeof value.genericName === 'string' || value.genericName === null)
     && (typeof value.strength === 'string' || value.strength === null)
     && (typeof value.dosageForm === 'string' || value.dosageForm === null)

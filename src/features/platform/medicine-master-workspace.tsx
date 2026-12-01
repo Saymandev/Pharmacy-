@@ -1,14 +1,16 @@
 'use client';
 
-import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {Database,Search,ShieldCheck} from 'lucide-react';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {Database,ShieldCheck} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {createCommercialClient} from './commercial-client';
 import {
   canShowReviewedClinical,validMasterPage,validMasterRecord,validMasterRequest,
+  masterCatalogQuery,masterFilterDefaults,type MasterFilters,
   type MasterPage,type MasterRecord,type MasterAccessRequest,
 } from '../medicine-master/contract';
+import {MasterFilterBar} from '../medicine-master/master-filter-bar';
 import '../medicine-master/master-workspace.css';
 
 type Tab='catalog'|'requests';
@@ -21,7 +23,8 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
   const {t}=useLanguage();
   const client=useRef<Client|null>(null),live=useRef(false);
   const [tab,setTab]=useState<Tab>('catalog'),[page,setPage]=useState(1);
-  const [search,setSearch]=useState(''),[activeSearch,setActiveSearch]=useState('');
+  const [filters,setFilters]=useState<MasterFilters>({...masterFilterDefaults});
+  const [activeFilters,setActiveFilters]=useState<MasterFilters>({...masterFilterDefaults});
   const [catalog,setCatalog]=useState<MasterPage<MasterRecord>|null>(null);
   const [requests,setRequests]=useState<MasterPage<MasterAccessRequest>|null>(null);
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -29,9 +32,9 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
   const [selected,setSelected]=useState<MasterRecord|null>(null),[decisionId,setDecisionId]=useState('');
   const [reason,setReason]=useState(''),[saving,setSaving]=useState(false);
 
-  const reload=useCallback(async(transport:Client,activeTab:Tab,activePage:number,term:string)=>{
+  const reload=useCallback(async(transport:Client,activeTab:Tab,activePage:number,query:MasterFilters)=>{
     if(activeTab==='catalog'){
-      const data=await transport.request<unknown>('medicine-master/catalog?'+new URLSearchParams({page:String(activePage),limit:'20',search:term}));
+      const data=await transport.request<unknown>('medicine-master/catalog?'+masterCatalogQuery(activePage,query,true));
       if(!validMasterPage(data,validMasterRecord))throw new Error('Catalog response did not pass validation.');
       if(live.current)setCatalog(data);
     }else{
@@ -43,14 +46,14 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
   useEffect(()=>{
     const transport=createCommercialClient(sessionBoundary.capture().signal);
     client.current=transport;live.current=true;
-    queueMicrotask(()=>{setLoading(true);setError('');void reload(transport,tab,page,activeSearch)
+    queueMicrotask(()=>{setLoading(true);setError('');void reload(transport,tab,page,activeFilters)
       .catch(e=>{if(live.current)setError(fallback(e));})
       .finally(()=>{if(live.current)setLoading(false);});});
     return()=>{live.current=false;client.current=null;transport.dispose();};
-  },[tab,page,activeSearch,revision,reload]);
+  },[tab,page,activeFilters,revision,reload]);
 
   const list=tab==='catalog'?catalog:requests;
-  function applySearch(event:FormEvent){event.preventDefault();setPage(1);setActiveSearch(search.trim());setSelected(null);}
+  function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setActiveFilters(next);setSelected(null);}
   function changeTab(next:Tab){setTab(next);setPage(1);setDecisionId('');setReason('');setNotice('');setError('');}
   async function review(row:MasterAccessRequest,decision:'APPROVED'|'REJECTED'|'REVOKED'){
     if(!client.current||!canManage||blocked||saving||reason.trim().length<5)return;
@@ -58,7 +61,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
     try{
       await client.current.request('medicine-master/access-requests/'+encodeURIComponent(row.id)+'/decision',
         'POST',{decision,revision:row.revision,reason:reason.trim()},crypto.randomUUID());
-      await reload(client.current,tab,page,activeSearch);
+      await reload(client.current,tab,page,activeFilters);
       setDecisionId('');setReason('');setNotice(`Access request ${decision.toLowerCase()} successfully.`);
     }catch(cause){setError(fallback(cause));}
     finally{setSaving(false);}
@@ -82,10 +85,9 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
       {tab==='catalog'?<>
         <h3>{t('Reference medicine records')}</h3>
         <p className="master-muted">{t('Research-only rows are visible to platform reviewers. Shops only receive fully approved published rows after access approval.')}</p>
-        <form className="master-search" onSubmit={applySearch}><input aria-label={t('Search medicine, generic or DAR')} value={search} onChange={e=>setSearch(e.target.value)} maxLength={120} placeholder={t('Search name, generic, DAR, company')}/>
-          <button type="submit" disabled={loading}><Search size={16}/> {t('Search')}</button></form>
+        <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} admin loading={loading} totalItems={catalog?.pagination.totalItems}/>
         <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic / strength')}</th><th>{t('Manufacturer')}</th><th>{t('Review')}</th><th>{t('Details')}</th></tr></thead>
-          <tbody>{catalog?.data.map(row=><tr key={row.id}><td><strong>{row.brandName}</strong><small>{row.medicineSystem} · {row.sourceDar}</small></td>
+          <tbody>{catalog?.data.map(row=><tr key={row.id}><td><strong>{row.brandName}</strong><small>{row.medicineSystem} · {row.usageScope} · {row.sourceDar}</small></td>
             <td>{row.genericName??'—'}<small>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')}</small></td><td>{row.manufacturer}</td>
             <td><span className="master-pill" data-status={statusOf(row.publicationStatus)}>{row.publicationStatus}</span><small>{t('Rights')}: {row.rightsStatus} · {t('Clinical')}: {row.clinicalReviewStatus}</small></td>
             <td><button type="button" aria-expanded={selected?.id===row.id} onClick={()=>setSelected(current=>current?.id===row.id?null:row)}>{t(selected?.id===row.id?'Close':'View')}</button></td></tr>)}</tbody></table></div>

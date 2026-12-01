@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {canShowReviewedClinical,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
+import {canShowReviewedClinical,masterCatalogQuery,masterFilterDefaults,validMasterFilters,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 import {platformTarget} from '../src/lib/server/platform-policy.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
 
-const base={id:'BD-DGDA-example',sourceDar:'100-0001-001',medicineSystem:'allopathic',brandName:'Example',genericName:'Example compound',manufacturer:'Example Co',strength:'10 mg',dosageForm:'Tablet',rightsStatus:'PENDING',clinicalReviewStatus:'PENDING',publicationStatus:'INTERNAL',approvedPackSizes:[],reviewedClinical:null};
+const base={id:'BD-DGDA-example',sourceDar:'100-0001-001',medicineSystem:'allopathic',usageScope:'human',brandName:'Example',genericName:'Example compound',manufacturer:'Example Co',strength:'10 mg',dosageForm:'Tablet',rightsStatus:'PENDING',clinicalReviewStatus:'PENDING',publicationStatus:'INTERNAL',approvedPackSizes:[],reviewedClinical:null};
 const pagination={page:1,pageSize:20,totalItems:1,totalPages:1,hasNextPage:false,hasPreviousPage:false};
 
 test('unlicensed or unreviewed medicine data is never displayed as approved clinical information',()=>{
@@ -15,6 +15,43 @@ test('unlicensed or unreviewed medicine data is never displayed as approved clin
   assert.equal(canShowReviewedClinical({...base,publicationStatus:'PUBLISHED',rightsStatus:'GRANTED',clinicalReviewStatus:'APPROVED',reviewedClinical:{dosage:'Example'}}),true);
   assert.equal(validMasterPage({data:[base],pagination},validMasterRecord),true);
   assert.equal(validMasterPage({data:[{...base,rightsStatus:'FAKE'}],pagination},validMasterRecord),false);
+  assert.equal(validMasterRecord({...base,usageScope:'unverified'}),false);
+});
+test('alphabet, full-text, field filters and sorting serialize safely for all three catalog UIs',async()=>{
+  const filters={...masterFilterDefaults,letter:'A',letterField:'generic',name:'Amox',generic:'Amoxicillin',manufacturer:'ACI',
+    strength:'500 mg',dosageForm:'Capsule',packSize:'10 capsules',clinical:'warnings',
+    dar:'394-0001',medicineSystem:'allopathic',usageScope:'human',
+    rightsStatus:'GRANTED',clinicalReviewStatus:'APPROVED',publicationStatus:'PUBLISHED',
+    packs:'reviewed',sortBy:'manufacturer',sortOrder:'desc'};
+  assert.equal(validMasterFilters(filters),true);
+  const shop=new URLSearchParams(masterCatalogQuery(2,filters));
+  assert.equal(shop.get('letter'),'A');
+  assert.equal(shop.get('letterField'),'generic');
+  assert.equal(shop.get('generic'),'Amoxicillin');
+  assert.equal(shop.get('manufacturer'),'ACI');
+  assert.equal(shop.get('usageScope'),'human');
+  assert.equal(shop.get('packSize'),'10 capsules');
+  assert.equal(shop.get('clinical'),'warnings');
+  assert.equal(shop.get('sortOrder'),'desc');
+  assert.equal(shop.get('rightsStatus'),null);
+  const admin=new URLSearchParams(masterCatalogQuery(2,filters,true));
+  assert.equal(admin.get('rightsStatus'),'GRANTED');
+  assert.equal(admin.get('clinicalReviewStatus'),'APPROVED');
+  assert.equal(admin.get('publicationStatus'),'PUBLISHED');
+  assert.equal(admin.get('packs'),'reviewed');
+  assert.equal(validMasterFilters({...filters,sortBy:'DROP TABLE'}),false);
+  assert.equal(validMasterFilters({...filters,letter:'AA'}),false);
+  assert.equal(validMasterFilters({...filters,letterField:'someSQL'}),false);
+  assert.equal(validMasterFilters({...filters,usageScope:'veterinary'}),true);
+  assert.throws(()=>masterCatalogQuery(1,{...filters,sortBy:'DELETE'}),/Invalid/);
+  const calls=[];
+  const client=createWorkspaceClient('shop-1',new AbortController().signal,async(url,init)=>{
+    calls.push({url,init});return {ok:true,json:async()=>({success:true,data:{data:[],pagination}})};
+  });
+  await client.medicineMasterCatalog(2,filters);
+  const q=new URL(calls[0].url,'https://example.test').searchParams;
+  assert.equal(q.get('page'),'2');assert.equal(q.get('letter'),'A');assert.equal(q.get('generic'),'Amoxicillin');
+  client.dispose();
 });
 test('shop access status is server verified and never inferred from a local toggle',()=>{
   const record={status:'APPROVED',allowed:true,requestId:'access-a',requestedAt:'2026-12-01T00:00:00Z',reviewedAt:'2026-12-01T01:00:00Z'};

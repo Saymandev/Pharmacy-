@@ -3,6 +3,7 @@ import {reportDatasets,reportPaths,reportWindow,type ReportSelection,type Report
 import {validMediaFiles,mediaMimes} from './media-policy.ts';
 import {validInviteBody} from './team-invitation-policy.ts';
 import {validTeamBody,type TeamKind} from './team-policy.ts';
+import {masterCatalogQuery,type MasterFilters} from '../medicine-master/contract.ts';
 export class WorkspaceError extends Error{
   readonly status:number;
   constructor(message:string,status:number){super(message);this.name='WorkspaceError';this.status=status;}
@@ -101,7 +102,7 @@ export function createWorkspaceClient(tenantId:string,sessionSignal:AbortSignal,
     posMedicines:(branchId:string,page:number,search:string,filters:Record<string,string>={})=>get(`pos/medicines?${resourceQuery(branchId,page,{...filters,search},['search','name','nameBangla','genericName','genericNameBangla','barcode','unit','registeredOnly','dosageForm','strength','categoryId','genericId','groupId','medicineManufacturerId','medicineUnitId','sortBy','sortOrder'])}`,true),
     medicines:(branchId:string,page:number,filters:Record<string,string>={})=>get(`pharmacy/medicines?${resourceQuery(branchId,page,filters,['search','name','nameBangla','genericName','genericNameBangla','isActive','hasStock','registeredOnly','barcode','unit','dosageForm','strength','categoryId','genericId','groupId','medicineManufacturerId','medicineUnitId','sortBy','sortOrder'])}`,true),
     medicineMasterAccess:()=>get('pharmacy/medicine-master/access'),
-    medicineMasterCatalog:(page:number,search:string)=>{if(!Number.isInteger(page)||page<1||page>1000000||search.length>120)throw new WorkspaceError('Invalid medicine reference search.',422);return get(`pharmacy/medicine-master/catalog?${new URLSearchParams({page:String(page),limit:'20',search})}`);},
+    medicineMasterCatalog:(page:number,filters:MasterFilters)=>get(`pharmacy/medicine-master/catalog?${masterCatalogQuery(page,filters)}`),
     medicineMasterRequest:(body:{reason:string},key:string)=>{if(body.reason.trim().length<10||body.reason.length>1000||!/^[A-Za-z0-9_-]{16,128}$/.test(key))throw new WorkspaceError('Check access request reason.',422);return request('pharmacy/medicine-master/access-requests',false,{method:'POST',body,key});},
     medicineMasterAttach:(masterId:string,key:string)=>{if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(masterId)||!/^[A-Za-z0-9_-]{16,128}$/.test(key))throw new WorkspaceError('Invalid approved medicine selection.',422);return request('pharmacy/medicine-master/attach',false,{method:'POST',body:{masterId},key});},
     stockSummary:(branchId:string)=>get(`pharmacy/stocks/summary?${new URLSearchParams({branchId})}`),

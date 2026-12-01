@@ -1,12 +1,13 @@
 'use client';
 
-import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {BookOpenCheck,Search,X} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {BookOpenCheck,X} from 'lucide-react';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {createWorkspaceClient} from './workspace-client';
 import {validMasterAccess,validMasterAttachResult,validMasterPage,validMasterRecord,
-  type MasterPage,type MasterRecord,type MasterAttachResult} from '../medicine-master/contract';
+  masterFilterDefaults,type MasterFilters,type MasterPage,type MasterRecord,type MasterAttachResult} from '../medicine-master/contract';
+import {MasterFilterBar} from '../medicine-master/master-filter-bar';
 import '../medicine-master/master-workspace.css';
 
 type Client=ReturnType<typeof createWorkspaceClient>;
@@ -18,7 +19,9 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
 }){
   const {t}=useLanguage(),transport=useRef<Client|null>(null);
   const [availability,setAvailability]=useState<Availability>('checking');
-  const [search,setSearch]=useState(''),[term,setTerm]=useState(''),[page,setPage]=useState(1);
+  const [filters,setFilters]=useState<MasterFilters>({...masterFilterDefaults});
+  const [activeFilters,setActiveFilters]=useState<MasterFilters>({...masterFilterDefaults});
+  const [page,setPage]=useState(1);
   const [result,setResult]=useState<MasterPage<MasterRecord>|null>(null);
   const [loading,setLoading]=useState(true),[busyId,setBusyId]=useState('');
   const [error,setError]=useState(''),[retry,setRetry]=useState(0);
@@ -33,17 +36,17 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
         if(!alive)return;
         if(!access.allowed){setAvailability('locked');setResult(null);return;}
         setAvailability('approved');
-        const data=await current.medicineMasterCatalog(page,term);
+        const data=await current.medicineMasterCatalog(page,activeFilters);
         if(!validMasterPage(data,validMasterRecord))throw new Error('Medicine Master search was not verified.');
         if(alive)setResult(data);
       })().catch(cause=>{if(alive)setError(message(cause));}).finally(()=>{if(alive)setLoading(false);});
     });
     return()=>{alive=false;if(transport.current===current)transport.current=null;current.dispose();};
-  },[tenantId,page,term,retry]);
+  },[tenantId,page,activeFilters,retry]);
 
-  function submitSearch(event:FormEvent){event.preventDefault();if(busyId)return;setPage(1);setTerm(search.trim());setRetry(n=>n+1);}
+  function applyFilters(next:MasterFilters){if(busyId)return;setFilters(next);setPage(1);setActiveFilters(next);}
   async function attachMedicine(row:MasterRecord){
-    if(busyId||!transport.current||availability!=='approved'||row.publicationStatus!=='PUBLISHED'
+    if(busyId||!transport.current||availability!=='approved'||row.usageScope!=='human'||row.publicationStatus!=='PUBLISHED'
       ||row.rightsStatus!=='GRANTED'||row.clinicalReviewStatus!=='APPROVED')return;
     setBusyId(row.id);setError('');
     try{
@@ -61,15 +64,14 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
     {loading&&<p role="status" className="master-muted">{t('Checking approved access and searching…')}</p>}
     {!loading&&availability==='locked'&&<p className="master-purchase-error">{t('This shop needs Super Admin approval. Ask the Shop Owner to request access from Medicine Reference.')}</p>}
     {availability==='approved'&&<>
-      <form className="master-purchase-search" onSubmit={submitSearch}><input aria-label={t('Search Medicine Master')} value={search}
-        maxLength={120} disabled={!!busyId} placeholder={t('Brand, generic, strength or DAR number')}
-        onChange={event=>setSearch(event.target.value)}/><button disabled={!!busyId} type="submit"><Search size={15}/>{t('Find')}</button></form>
+      <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} compact loading={loading} totalItems={result?.pagination.totalItems}/>
       <div className="master-purchase-results">{result?.data.filter(row=>row.publicationStatus==='PUBLISHED'
         &&row.rightsStatus==='GRANTED'&&row.clinicalReviewStatus==='APPROVED').map(row=><article key={row.id}>
           <div><strong>{row.brandName}</strong><small>{[row.genericName,row.strength,row.dosageForm].filter(Boolean).join(' · ')}</small>
-            <small>{row.manufacturer} · {row.sourceDar}</small>
+            <small>{row.manufacturer} · {row.sourceDar} · {row.usageScope}</small>
             {!!row.approvedPackSizes.length&&<small>{t('Reviewed packs')}: {row.approvedPackSizes.join(', ')}</small>}</div>
-          <button type="button" disabled={!!busyId} onClick={()=>void attachMedicine(row)}>{t(busyId===row.id?'Adding…':'Use in purchase')}</button>
+          <button type="button" disabled={!!busyId||row.usageScope!=='human'} title={row.usageScope!=='human'?t('Only verified human medicines can be attached to a pharmacy purchase'):undefined}
+            onClick={()=>void attachMedicine(row)}>{t(row.usageScope!=='human'?'Reference only':busyId===row.id?'Adding…':'Use in purchase')}</button>
         </article>)}</div>
       {!loading&&result?.data.length===0&&<p className="master-muted">{t('No published, approved medicine matched. Use your shop catalog or request clinical review.')}</p>}
       <div className="master-purchase-pagination"><button type="button" disabled={!!busyId||page<=1} onClick={()=>setPage(n=>n-1)}>{t('Previous')}</button>

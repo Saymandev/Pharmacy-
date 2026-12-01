@@ -1,14 +1,16 @@
 'use client';
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {BookOpenCheck,Search,ShieldCheck} from 'lucide-react';
+import {BookOpenCheck,ShieldCheck} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {createWorkspaceClient} from './workspace-client';
 import {
   canShowReviewedClinical,validMasterAccess,validMasterPage,validMasterRecord,
+  masterFilterDefaults,type MasterFilters,
   type MasterAccess,type MasterPage,type MasterRecord,
 } from '../medicine-master/contract';
+import {MasterFilterBar} from '../medicine-master/master-filter-bar';
 import '../medicine-master/master-workspace.css';
 
 type Client=ReturnType<typeof createWorkspaceClient>;
@@ -20,18 +22,19 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
   const client=useRef<Client|null>(null),live=useRef(false);
   const [access,setAccess]=useState<MasterAccess|null>(null),[page,setPage]=useState(1);
   const [catalog,setCatalog]=useState<MasterPage<MasterRecord>|null>(null);
-  const [search,setSearch]=useState(''),[activeSearch,setActiveSearch]=useState('');
+  const [filters,setFilters]=useState<MasterFilters>({...masterFilterDefaults});
+  const [activeFilters,setActiveFilters]=useState<MasterFilters>({...masterFilterDefaults});
   const [reason,setReason]=useState(reasonDefault),[saving,setSaving]=useState(false);
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [expanded,setExpanded]=useState<string|null>(null),[revision,setRevision]=useState(0);
 
-  const load=useCallback(async(transport:Client,pageNumber:number,term:string)=>{
+  const load=useCallback(async(transport:Client,pageNumber:number,query:MasterFilters)=>{
     const status=await transport.medicineMasterAccess();
     if(!validMasterAccess(status))throw new Error('Medicine access status could not be verified.');
     if(!live.current)return;
     setAccess(status);
     if(status.allowed){
-      const result=await transport.medicineMasterCatalog(pageNumber,term);
+      const result=await transport.medicineMasterCatalog(pageNumber,query);
       if(!validMasterPage(result,validMasterRecord))throw new Error('Medicine reference response could not be verified.');
       if(live.current)setCatalog(result);
     }else setCatalog(null);
@@ -39,13 +42,13 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
   useEffect(()=>{
     const transport=createWorkspaceClient(tenantId,sessionBoundary.capture().signal);
     client.current=transport;live.current=true;
-    queueMicrotask(()=>{setLoading(true);setError('');void load(transport,page,activeSearch)
+    queueMicrotask(()=>{setLoading(true);setError('');void load(transport,page,activeFilters)
       .catch(cause=>{if(live.current)setError(sentence(cause));})
       .finally(()=>{if(live.current)setLoading(false);});});
     return()=>{live.current=false;client.current=null;transport.dispose();};
-  },[tenantId,page,activeSearch,revision,load]);
+  },[tenantId,page,activeFilters,revision,load]);
 
-  function submitSearch(event:FormEvent){event.preventDefault();setPage(1);setExpanded(null);setActiveSearch(search.trim());setRevision(n=>n+1);}
+  function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setExpanded(null);setActiveFilters(next);}
   async function requestAccess(event:FormEvent){
     event.preventDefault();if(!canRequest||saving||!client.current||!access||access.allowed||['PENDING','APPROVED'].includes(access.status)||reason.trim().length<10)return;
     setSaving(true);setError('');setNotice('');
@@ -84,11 +87,10 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
     {!loading&&access?.allowed&&<div className="master-card">
       <h3>{t('Verified medicine references')}</h3>
       <p className="master-muted">{t('Only published, rights-cleared, pharmacist-reviewed records are displayed. Verify local product registration and patient-specific instructions independently.')}</p>
-      <form className="master-search" onSubmit={submitSearch}><input value={search} maxLength={120} onChange={e=>setSearch(e.target.value)} aria-label={t('Search approved medicines')} placeholder={t('Search brand, generic, company or DAR')}/>
-        <button type="submit"><Search size={16}/> {t('Search')}</button></form>
+      <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} loading={loading} totalItems={catalog?.pagination.totalItems}/>
       <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic')}</th><th>{t('Form and strength')}</th><th>{t('Manufacturer')}</th><th>{t('Details')}</th></tr></thead>
         <tbody>{catalog?.data.filter(row=>row.publicationStatus==='PUBLISHED'&&row.rightsStatus==='GRANTED'&&row.clinicalReviewStatus==='APPROVED').map(row=><tr key={row.id}>
-          <td><strong>{row.brandName}</strong><small>{row.sourceDar}</small></td><td>{row.genericName??'—'}</td><td>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')||'—'}</td><td>{row.manufacturer}</td>
+          <td><strong>{row.brandName}</strong><small>{row.sourceDar} · {row.usageScope}</small></td><td>{row.genericName??'—'}</td><td>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')||'—'}</td><td>{row.manufacturer}</td>
           <td><button type="button" aria-expanded={expanded===row.id} onClick={()=>setExpanded(value=>value===row.id?null:row.id)}>{t(expanded===row.id?'Close':'View')}</button>
             {expanded===row.id&&<div className="master-clinical"><div><h4>{t('Approved pack sizes')}</h4><p>{row.approvedPackSizes.join(', ')||t('Not available')}</p></div>
               {canShowReviewedClinical(row)&&Object.entries(row.reviewedClinical??{}).map(([label,value])=>value?<div key={label}><h4>{t(label)}</h4><p>{value}</p></div>:null)}</div>}</td>
