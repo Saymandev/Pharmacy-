@@ -11,9 +11,10 @@ import {
   type MasterPage,type MasterRecord,type MasterAccessRequest,
 } from '../medicine-master/contract';
 import {MasterFilterBar} from '../medicine-master/master-filter-bar';
+import {MedicineMasterImportWorkspace} from '../medicine-master/import-workspace';
 import '../medicine-master/master-workspace.css';
 
-type Tab='catalog'|'requests';
+type Tab='catalog'|'requests'|'import';
 type Client=ReturnType<typeof createCommercialClient>;
 const fallback=(error:unknown)=>error instanceof Error?error.message:'Medicine Master could not be loaded.';
 const statusOf=(value:string)=>value.toLowerCase();
@@ -33,6 +34,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
   const [reason,setReason]=useState(''),[saving,setSaving]=useState(false);
 
   const reload=useCallback(async(transport:Client,activeTab:Tab,activePage:number,query:MasterFilters)=>{
+    if(activeTab==='import')return;
     if(activeTab==='catalog'){
       const data=await transport.request<unknown>('medicine-master/catalog?'+masterCatalogQuery(activePage,query,true));
       if(!validMasterPage(data,validMasterRecord))throw new Error('Catalog response did not pass validation.');
@@ -78,10 +80,12 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
     <nav className="master-tabs" aria-label={t('Medicine Master sections')}>
       <button type="button" role="tab" aria-selected={tab==='catalog'} onClick={()=>changeTab('catalog')}>{t('Medicine database')}</button>
       <button type="button" role="tab" aria-selected={tab==='requests'} onClick={()=>changeTab('requests')}>{t('Shop access requests')}</button>
+      {canManage&&<button type="button" role="tab" aria-selected={tab==='import'} onClick={()=>changeTab('import')}>{t('Import data')}</button>}
     </nav>
     {notice&&<p className="master-notice" role="status">{t(notice)}</p>}
     {error&&<p className="master-notice" role="alert">{t(error)} <button type="button" onClick={()=>setRevision(r=>r+1)}>{t('Retry')}</button></p>}
-    <div className="master-card">
+    {tab==='import'?<MedicineMasterImportWorkspace disabled={blocked||!canManage}
+      onImported={()=>{setTab('catalog');setRevision(r=>r+1);}}/>:<div className="master-card">
       {tab==='catalog'?<>
         <h3>{t('Reference medicine records')}</h3>
         <p className="master-muted">{t('Research-only rows are visible to platform reviewers. Shops only receive fully approved published rows after access approval.')}</p>
@@ -110,6 +114,6 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
       </>}
       {loading&&<p className="master-muted" role="status">{t('Loading…')}</p>}
       <div className="master-pagination"><button type="button" disabled={loading||page<=1} onClick={()=>setPage(p=>p-1)}>{t('Previous')}</button><span>{page} / {Math.max(1,list?.pagination.totalPages??1)}</span><button type="button" disabled={loading||page>=(list?.pagination.totalPages??1)} onClick={()=>setPage(p=>p+1)}>{t('Next')}</button></div>
-    </div>
+    </div>}
   </section>;
 }
