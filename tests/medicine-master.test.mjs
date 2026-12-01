@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {canShowReviewedClinical,validMasterAccess,validMasterAccessRequestInput,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
+import {canShowReviewedClinical,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 import {platformTarget} from '../src/lib/server/platform-policy.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
@@ -38,7 +38,7 @@ test('shop request transport uses exact tenant proxy, idempotency key, and no ca
   assert.throws(()=>client.medicineMasterRequest({reason:'x'},'short'),/reason/);
   client.dispose();
 });
-test('proxy allowlists expose only the three Medicine Master paths and validate command bodies',()=>{
+test('proxy allowlists expose only approved Medicine Master paths and validate command bodies',()=>{
   const platform={enabled:'true',writes:'true',base:'https://example.test/api/v1/platform'};
   const tenant={session:'true',workspace:'true',writes:'true',base:'https://example.test/api/v1/tenant'};
   assert.ok(platformTarget(['medicine-master','catalog'],'GET',platform));
@@ -56,4 +56,23 @@ test('proxy allowlists expose only the three Medicine Master paths and validate 
   assert.equal(validMasterAccessRequestInput({reason:'Need reference',tenantId:'another'}),false);
   assert.equal(validMasterDecision({decision:'APPROVED',revision:1,reason:'Verified request'}),true);
   assert.equal(validMasterDecision({decision:'APPROVED',revision:1,reason:'Verified request',skipChecks:true}),false);
+});
+test('purchase reference attachment requires explicit POST, valid master id, and a shop medicine UUID',async()=>{
+  const tenant={session:'true',workspace:'true',writes:'true',base:'https://example.test/api/v1/tenant'};
+  assert.ok(tenantWorkspaceTarget('shop-1',['pharmacy','medicine-master','attach'],'POST',tenant));
+  assert.equal(tenantWorkspaceTarget('shop-1',['pharmacy','medicine-master','attach'],'GET',tenant),null);
+  assert.equal(tenantWorkspaceTarget('shop-1',['pharmacy','medicine-master','attach'],'POST',{...tenant,writes:'false'}),null);
+  assert.equal(validMasterAttachInput({masterId:'BD-DGDA-sample'}),true);
+  assert.equal(validMasterAttachInput({masterId:'BD-DGDA-sample',tenantId:'other'}),false);
+  assert.equal(validMasterAttachResult({medicineId:'e7361744-bb91-4f24-a8eb-6211c86b50d6',medicineName:'Example',created:true,sourceDar:'DAR-1'}),true);
+  assert.equal(validMasterAttachResult({medicineId:'BD-DGDA-sample',medicineName:'Example',created:true,sourceDar:'DAR-1'}),false);
+  const calls=[];
+  const fakeFetch=async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({success:true,data:{medicineId:'e7361744-bb91-4f24-a8eb-6211c86b50d6',medicineName:'Example',created:true,sourceDar:'DAR-1'}})};};
+  const client=createWorkspaceClient('shop-1',new AbortController().signal,fakeFetch);
+  await client.medicineMasterAttach('BD-DGDA-sample','save-key-1234567890abcd');
+  assert.equal(calls[0].url,'/api/backend/tenant-workspace/shop-1/pharmacy/medicine-master/attach');
+  assert.deepEqual(JSON.parse(calls[0].init.body),{masterId:'BD-DGDA-sample'});
+  assert.equal(calls[0].init.headers['Idempotency-Key'],'save-key-1234567890abcd');
+  assert.throws(()=>client.medicineMasterAttach('bad/id','save-key-1234567890abcd'),/Invalid approved/);
+  client.dispose();
 });

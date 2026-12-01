@@ -46,6 +46,7 @@ export type MasterPage<T> = {
   data: T[];
   pagination: { page: number; pageSize: number; totalItems: number; totalPages: number; hasNextPage: boolean; hasPreviousPage: boolean };
 };
+export type MasterAttachResult = { medicineId: string; medicineName: string; created: boolean; sourceDar: string };
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const dateOrNull = (v: unknown) => v === null || typeof v === 'string';
@@ -97,4 +98,14 @@ export function validMasterAccessRequestInput(value:unknown):value is {reason:st
   return object(value) && Object.keys(value).length===1
     && typeof value.reason==='string' && value.reason===value.reason.trim()
     && value.reason.length>=10 && value.reason.length<=1000;
+}
+export function validMasterAttachInput(value:unknown):value is {masterId:string} {
+  return object(value) && Object.keys(value).length===1
+    && typeof value.masterId==='string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(value.masterId);
+}
+export function validMasterAttachResult(value:unknown):value is MasterAttachResult {
+  return object(value) && typeof value.medicineId==='string'
+    && /^[0-9a-f-]{36}$/i.test(value.medicineId)
+    && typeof value.medicineName==='string' && value.medicineName.length>0
+    && typeof value.created==='boolean' && typeof value.sourceDar==='string';
 }
