@@ -11,7 +11,6 @@ export function MedicineMasterImportWorkspace({onImported,disabled}:{onImported:
   const [archive,setArchive]=useState<File|null>(null);
   const [permission,setPermission]=useState<File|null>(null);
   const [reason,setReason]=useState('');
-  const [confirmed,setConfirmed]=useState(false);
   const [busy,setBusy]=useState<'preview'|'import'|null>(null);
   const [preview,setPreview]=useState<Report|null>(null);
   const [result,setResult]=useState<Report|null>(null);
@@ -19,14 +18,14 @@ export function MedicineMasterImportWorkspace({onImported,disabled}:{onImported:
 
   async function submit(mode:'preview'|'import'){
     if(!archive||busy||disabled)return;
-    if(mode==='import'&&(!preview||!confirmed||reason.trim().length<10||!!(permission&&permission.size>2*1024*1024)))return;
+    if(mode==='import'&&(!preview||!!(permission&&permission.size>2*1024*1024)))return;
     setBusy(mode);setError('');setResult(null);
     try{
       const data=new FormData();
       data.set('archive',archive);data.set('mode',mode);
       if(mode==='import'){
         if(permission)data.set('rightsDocument',permission);
-        data.set('confirmInternalOnly','true');data.set('reason',reason.trim());
+        if(reason.trim())data.set('reason',reason.trim());
       }
       const response=await fetch('/api/backend/platform/medicine-master/import',{
         method:'POST',body:data,credentials:'same-origin',cache:'no-store'});
@@ -59,24 +58,20 @@ export function MedicineMasterImportWorkspace({onImported,disabled}:{onImported:
         <small>No medicines were inserted during preview.</small>
       </div>}
       {preview&&<>
-        <h3>2. Internal research import</h3>
-        <p className="master-muted">Written source permission is optional for internal research staging. Without verified rights and clinical review, medicines stay INTERNAL/PENDING and cannot be published to shops. An audit reason is required.</p>
+        <h3>2. Import medicines</h3>
+        <p className="master-muted">Import the validated medicines into the Super Admin catalog. They will stay internal until reviewed for shop use.</p>
         <div className="master-import-field">
-          <label htmlFor="medicine-import-rights">Written source permission (optional; PDF, PNG or JPG; max 2 MB)</label>
+          <label htmlFor="medicine-import-rights">Source permission document (optional; PDF, PNG or JPG; max 2 MB)</label>
           <input id="medicine-import-rights" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
             disabled={disabled||!!busy} onChange={e=>setPermission(e.target.files?.[0]??null)}/>
         </div>
         <div className="master-import-field">
-          <label htmlFor="medicine-import-reason">Audit reason</label>
+          <label htmlFor="medicine-import-reason">Import note (optional)</label>
           <textarea id="medicine-import-reason" value={reason} maxLength={1000} disabled={disabled||!!busy}
             placeholder="Research source, snapshot and reason for internal staging" onChange={e=>setReason(e.target.value)}/>
         </div>
-        <label className="master-import-confirm">
-          <input type="checkbox" checked={confirmed} disabled={disabled||!!busy} onChange={e=>setConfirmed(e.target.checked)}/>
-          I understand this import is internal-only. Source rights and clinical details remain unverified until reviewed.
-        </label>
         <div className="master-actions">
-          <button type="button" disabled={disabled||!!busy||!confirmed||reason.trim().length<10||!!(permission&&permission.size>2*1024*1024)}
+          <button type="button" disabled={disabled||!!busy||!!(permission&&permission.size>2*1024*1024)}
             onClick={()=>void submit('import')}>{busy==='import'?'Importing into internal staging…':'Import into internal staging'}</button>
         </div>
       </>}
