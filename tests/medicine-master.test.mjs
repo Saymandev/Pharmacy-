@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {canShowReviewedClinical,masterCatalogQuery,masterFilterDefaults,validMasterFilters,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 import {platformTarget} from '../src/lib/server/platform-policy.ts';
@@ -7,6 +8,17 @@ import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.t
 
 const base={id:'BD-DGDA-example',sourceDar:'100-0001-001',medicineSystem:'allopathic',usageScope:'human',brandName:'Example',genericName:'Example compound',manufacturer:'Example Co',strength:'10 mg',dosageForm:'Tablet',rightsStatus:'PENDING',clinicalReviewStatus:'PENDING',publicationStatus:'INTERNAL',approvedPackSizes:[],reviewedClinical:null};
 const pagination={page:1,pageSize:20,totalItems:1,totalPages:1,hasNextPage:false,hasPreviousPage:false};
+
+test('shop Medicine Reference View opens the shared details modal instead of expanding inside the table',()=>{
+  const shop=readFileSync(new URL('../src/features/shops/medicine-master-access.tsx',import.meta.url),'utf8');
+  const dialog=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');
+  assert.match(shop,/onClick=\{\(\)=>setSelected\(row\)\}/);
+  assert.match(shop,/aria-haspopup="dialog"/);
+  assert.match(shop,/<MasterRecordDialog record=\{selected\} onClose=/);
+  assert.doesNotMatch(shop,/setExpanded|expanded===row\.id/);
+  assert.match(dialog,/dialog\.showModal\(\)/);
+  assert.match(dialog,/canShowReviewedClinical\(record\)/);
+});
 
 test('unlicensed or unreviewed medicine data is never displayed as approved clinical information',()=>{
   assert.ok(validMasterRecord(base));

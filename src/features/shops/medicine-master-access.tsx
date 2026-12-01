@@ -1,7 +1,7 @@
 'use client';
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {BookOpenCheck,ShieldCheck} from 'lucide-react';
+import {BookOpenCheck,Eye,ShieldCheck} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {createWorkspaceClient} from './workspace-client';
@@ -11,6 +11,7 @@ import {
   type MasterAccess,type MasterPage,type MasterRecord,
 } from '../medicine-master/contract';
 import {MasterFilterBar} from '../medicine-master/master-filter-bar';
+import {MasterRecordDialog} from '../medicine-master/master-record-dialog';
 import '../medicine-master/master-workspace.css';
 
 type Client=ReturnType<typeof createWorkspaceClient>;
@@ -26,7 +27,7 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
   const [activeFilters,setActiveFilters]=useState<MasterFilters>({...masterFilterDefaults});
   const [reason,setReason]=useState(reasonDefault),[saving,setSaving]=useState(false);
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
-  const [expanded,setExpanded]=useState<string|null>(null),[revision,setRevision]=useState(0);
+  const [selected,setSelected]=useState<MasterRecord|null>(null),[revision,setRevision]=useState(0);
 
   const load=useCallback(async(transport:Client,pageNumber:number,query:MasterFilters)=>{
     const status=await transport.medicineMasterAccess();
@@ -37,7 +38,7 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
       const result=await transport.medicineMasterCatalog(pageNumber,query);
       if(!validMasterPage(result,validMasterRecord))throw new Error('Medicine reference response could not be verified.');
       if(live.current)setCatalog(result);
-    }else setCatalog(null);
+    }else {setCatalog(null);setSelected(null);}
   },[]);
   useEffect(()=>{
     const transport=createWorkspaceClient(tenantId,sessionBoundary.capture().signal);
@@ -48,7 +49,7 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
     return()=>{live.current=false;client.current=null;transport.dispose();};
   },[tenantId,page,activeFilters,revision,load]);
 
-  function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setExpanded(null);setActiveFilters(next);}
+  function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setSelected(null);setActiveFilters(next);}
   async function requestAccess(event:FormEvent){
     event.preventDefault();if(!canRequest||saving||!client.current||!access||access.allowed||['PENDING','APPROVED'].includes(access.status)||reason.trim().length<10)return;
     setSaving(true);setError('');setNotice('');
@@ -91,12 +92,11 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
       <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic')}</th><th>{t('Form and strength')}</th><th>{t('Manufacturer')}</th><th>{t('Details')}</th></tr></thead>
         <tbody>{catalog?.data.map(row=><tr key={row.id}>
           <td><strong>{row.brandName}</strong><small>{row.sourceDar} · {row.usageScope}</small>{!canShowReviewedClinical(row)&&<small>{t('Basic reference · Clinical review pending')}</small>}</td><td>{row.genericName??'—'}</td><td>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')||'—'}</td><td>{row.manufacturer}</td>
-          <td><button type="button" aria-expanded={expanded===row.id} onClick={()=>setExpanded(value=>value===row.id?null:row.id)}>{t(expanded===row.id?'Close':'View')}</button>
-            {expanded===row.id&&<div className="master-clinical"><div><h4>{t('Approved pack sizes')}</h4><p>{row.approvedPackSizes.join(', ')||t('Not available')}</p></div>
-              {canShowReviewedClinical(row)?Object.entries(row.reviewedClinical??{}).map(([label,value])=>value?<div key={label}><h4>{t(label)}</h4><p>{value}</p></div>:null):<div><h4>{t('Clinical details')}</h4><p>{t('Pending professional verification; do not use this reference for dosing or patient advice.')}</p></div>}</div>}</td>
+          <td><button type="button" className="master-view-button" aria-haspopup="dialog" aria-label={`${t('View details')}: ${row.brandName}`} onClick={()=>setSelected(row)}><Eye size={15} aria-hidden="true"/> {t('View')}</button></td>
         </tr>)}</tbody></table></div>
       {catalog?.data.length===0&&<p className="master-muted">{t('No reference medicines matched this search.')}</p>}
-      <div className="master-pagination"><button type="button" disabled={page<=1} onClick={()=>setPage(n=>n-1)}>{t('Previous')}</button><span>{page} / {Math.max(1,catalog?.pagination.totalPages??1)}</span><button type="button" disabled={page>=(catalog?.pagination.totalPages??1)} onClick={()=>setPage(n=>n+1)}>{t('Next')}</button></div>
+      <div className="master-pagination"><button type="button" disabled={page<=1} onClick={()=>{setSelected(null);setPage(n=>n-1);}}>{t('Previous')}</button><span>{page} / {Math.max(1,catalog?.pagination.totalPages??1)}</span><button type="button" disabled={page>=(catalog?.pagination.totalPages??1)} onClick={()=>{setSelected(null);setPage(n=>n+1);}}>{t('Next')}</button></div>
     </div>}
+    {access?.allowed&&selected&&<MasterRecordDialog record={selected} onClose={()=>setSelected(null)}/>}
   </section>;
 }
