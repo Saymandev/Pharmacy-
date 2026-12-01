@@ -9,7 +9,9 @@ import {validVerificationPage,validPriceEvidencePage,validPriceDraft,
 import './verification-workspace.css';
 
 type Client=ReturnType<typeof createCommercialClient>;
-const errorMessage=(e:unknown)=>e instanceof Error?e.message:'The medicine verification service is unavailable.';
+const errorMessage=(e:unknown)=>e instanceof Error&&e.message==='Service unavailable'
+  ?'Registry and price verification are unavailable. Check the backend deployment and pending database migrations.'
+  :e instanceof Error?e.message:'The medicine verification service is unavailable.';
 const fmt=(s:string)=>new Intl.NumberFormat('en-BD',{style:'currency',currency:'BDT'}).format(Number(s));
 const defaults:PriceDraft={amountBdt:'',priceBasis:'UNIT',packDescription:'',
   sourceType:'MANUFACTURER_LABEL',sourceReference:'',effectiveDate:new Date().toISOString().slice(0,10),reason:''};
@@ -17,9 +19,9 @@ const filters=(page:number,search:string,registry:string,price:string)=>new URLS
   page:String(page),limit:'20',...(search?{search}:{ }),...(registry?{registry}:{ }),...(price?{price}:{ }),
 }).toString();
 
-export function MedicineVerificationWorkspace({canManage,blocked}:{canManage:boolean;blocked:boolean}){
+export function MedicineVerificationWorkspace({canManage,blocked,initialSearch=''}:{canManage:boolean;blocked:boolean;initialSearch?:string}){
   const client=useRef<Client|null>(null);
-  const [searchText,setSearchText]=useState(''),[search,setSearch]=useState(''),[registry,setRegistry]=useState(''),[price,setPrice]=useState('');
+  const [searchText,setSearchText]=useState(initialSearch),[search,setSearch]=useState(initialSearch),[registry,setRegistry]=useState(''),[price,setPrice]=useState('');
   const [page,setPage]=useState(1),[tick,setTick]=useState(0);
   const [records,setRecords]=useState<VerificationPage|null>(null),[loading,setLoading]=useState(true);
   const [selected,setSelected]=useState<VerificationRecord|null>(null),[prices,setPrices]=useState<PriceEvidence[]>([]);

@@ -9,6 +9,14 @@ export type MasterAccess = {
   reviewedAt: string | null;
 };
 
+export type MasterReferencePrice = {
+  evidenceId:string;amountBdt:string;priceBasis:'UNIT'|'PACK';packDescription:string;
+  sourceType:string;effectiveDate:string;reviewedAt:string;
+};
+export type MasterRegistrationSnapshot = {
+  state:'CONFIRMED';code:string;display:string|null;checkedAt:string;sourceSystem:string;
+};
+
 export type MasterRecord = {
   id: string;
   sourceDar: string;
@@ -23,6 +31,8 @@ export type MasterRecord = {
   clinicalReviewStatus: MasterReviewStatus;
   publicationStatus: 'INTERNAL' | 'PUBLISHED';
   approvedPackSizes: string[];
+  registrationSnapshot?: MasterRegistrationSnapshot|null;
+  reviewedReferencePrices?: MasterReferencePrice[];
   reviewedClinical: null | {
     uses?: string;
     dosage?: string;
@@ -104,7 +114,18 @@ export function validMasterRecord(value: unknown): value is MasterRecord {
     && ['PENDING', 'APPROVED'].includes(String(value.clinicalReviewStatus))
     && ['INTERNAL', 'PUBLISHED'].includes(String(value.publicationStatus))
     && Array.isArray(value.approvedPackSizes) && value.approvedPackSizes.every(v => typeof v === 'string')
-    && (value.reviewedClinical === null || object(value.reviewedClinical));
+    && (value.reviewedClinical === null || object(value.reviewedClinical))
+    && (value.registrationSnapshot===undefined||value.registrationSnapshot===null||
+      object(value.registrationSnapshot)&&value.registrationSnapshot.state==='CONFIRMED'&&
+      typeof value.registrationSnapshot.code==='string'&&
+      (typeof value.registrationSnapshot.display==='string'||value.registrationSnapshot.display===null)&&
+      typeof value.registrationSnapshot.checkedAt==='string'&&typeof value.registrationSnapshot.sourceSystem==='string')
+    && (value.reviewedReferencePrices===undefined||Array.isArray(value.reviewedReferencePrices)&&
+      value.reviewedReferencePrices.every((p:unknown)=>object(p)&&typeof p.evidenceId==='string'&&
+        typeof p.amountBdt==='string'&&['UNIT','PACK'].includes(String(p.priceBasis))&&
+        typeof p.packDescription==='string'&&typeof p.sourceType==='string'&&
+        typeof p.effectiveDate==='string'&&
+        typeof p.reviewedAt==='string'));
 }
 export function validMasterRequest(value: unknown): value is MasterAccessRequest {
   return object(value) && typeof value.id === 'string' && typeof value.tenantId === 'string'

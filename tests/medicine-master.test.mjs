@@ -127,3 +127,21 @@ test('purchase reference attachment requires explicit POST, valid master id, and
   assert.throws(()=>client.medicineMasterAttach('bad/id','save-key-1234567890abcd'),/Invalid approved/);
   client.dispose();
 });
+
+test('unified medicine details expose only source-reviewed reference data, never staged clinical or shop POS prices',()=>{
+  const verified={...base,registrationSnapshot:{state:'CONFIRMED',code:'100-0001-001--example',display:'Example',checkedAt:'2026-12-01T00:00:00Z',sourceSystem:'DGHS'},
+    reviewedReferencePrices:[{evidenceId:'price-1',amountBdt:'12.00',priceBasis:'PACK',packDescription:'Strip of 10',sourceType:'MANUFACTURER_LABEL',effectiveDate:'2026-11-30',reviewedAt:'2026-12-01T00:00:00Z'}]};
+  assert.equal(validMasterRecord(verified),true);
+  assert.equal(validMasterRecord({...verified,registrationSnapshot:{...verified.registrationSnapshot,state:'UNAVAILABLE'}}),false);
+  assert.equal(validMasterRecord({...verified,reviewedReferencePrices:[{...verified.reviewedReferencePrices[0],priceBasis:'WRONG'}]}),false);
+  assert.equal(canShowReviewedClinical(verified),false);
+  const modal=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');
+  const platform=readFileSync(new URL('../src/features/platform/medicine-master-workspace.tsx',import.meta.url),'utf8');
+  const shop=readFileSync(new URL('../src/features/shops/medicine-master-access.tsx',import.meta.url),'utf8');
+  assert.match(modal,/Pack size & reference price/);
+  assert.match(modal,/DGDA \/ DGHS registration/);
+  assert.match(modal,/Sources & review/);
+  assert.match(platform,/onOpenReview/);
+  assert.match(shop,/Reference: ৳/);
+  assert.doesNotMatch(modal,/Purchase cost.*=.*amountBdt/);
+});

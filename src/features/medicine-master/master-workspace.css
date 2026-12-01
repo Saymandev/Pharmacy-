@@ -104,3 +104,25 @@
 .master-details-packs{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
 .master-details-packs li{border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:var(--brand-wash);font-size:13px;font-weight:700;overflow-wrap:anywhere}
 @media(max-width:600px){.master-details-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);border-radius:14px}.master-details-header{padding:15px}.master-details-content{padding:15px;gap:15px}.master-details-grid{grid-template-columns:1fr}.master-details-status{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Unified medicine detail: source-backed pricing, registration and clinical sections. */
+.master-details-section h3>svg{vertical-align:middle;margin-right:5px}
+.master-details-footnote{color:var(--ink-soft);font-size:13px;line-height:1.5;margin:10px 0}
+.master-reference-table-wrap{max-width:100%;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:10px}
+.master-reference-table{width:100%;border-collapse:collapse;min-width:460px;font-size:13px}
+.master-reference-table th,.master-reference-table td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.master-reference-table thead{background:var(--canvas)}
+.master-reference-table th{font-size:12px;color:var(--ink-soft)}
+.master-reference-table tbody tr:last-child td{border-bottom:0}
+.master-reference-table td small{display:block;margin-top:3px;color:var(--ink-soft)}
+.master-registration-confirmed{padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--canvas);overflow-wrap:anywhere}
+.master-registration-confirmed p{margin:9px 0;font-size:13px}
+.master-registration-confirmed small{color:var(--ink-soft)}
+.master-source-line{padding:9px 11px;margin:8px 0;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.master-review-cta{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:10px 13px;border:1px solid var(--brand);border-radius:9px;background:var(--brand-wash);color:var(--ink);cursor:pointer;font:inherit;font-weight:700}
+.master-review-cta:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+
+.master-clinical-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.master-clinical-levels>div{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);font-size:13px}
+.master-clinical-levels .master-pill{justify-self:start}
+@media(max-width:600px){.master-clinical-levels{grid-template-columns:1fr}}
