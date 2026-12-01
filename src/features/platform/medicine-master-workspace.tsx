@@ -35,6 +35,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
   const [revision,setRevision]=useState(0);
   const [selected,setSelected]=useState<MasterRecord|null>(null),[decisionId,setDecisionId]=useState('');
   const [reason,setReason]=useState(''),[saving,setSaving]=useState(false);
+  const [reviewSearch,setReviewSearch]=useState('');
 
   const reload=useCallback(async(transport:Client,activeTab:Tab,activePage:number,query:MasterFilters)=>{
     if(activeTab==='import'||activeTab==='clinical'||activeTab==='verification')return;
@@ -59,7 +60,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
 
   const list=tab==='catalog'?catalog:requests;
   function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setActiveFilters(next);setSelected(null);}
-  function changeTab(next:Tab){setSelected(null);setTab(next);setPage(1);setDecisionId('');setReason('');setNotice('');setError('');}
+  function changeTab(next:Tab){setSelected(null);setTab(next);setPage(1);setDecisionId('');setReason('');setNotice('');setError('');if(next==='verification')setReviewSearch('');}
   async function review(row:MasterAccessRequest,decision:'APPROVED'|'REJECTED'|'REVOKED'){
     if(!client.current||!canManage||blocked||saving||reason.trim().length<5)return;
     setSaving(true);setError('');setNotice('');
@@ -90,7 +91,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
     {notice&&<p className="master-notice" role="status">{t(notice)}</p>}
     {error&&<p className="master-notice" role="alert">{t(error)} <button type="button" onClick={()=>setRevision(r=>r+1)}>{t('Retry')}</button></p>}
     {tab==='import'?<MedicineMasterImportWorkspace disabled={blocked||!canManage}
-      onImported={()=>{setTab('catalog');setRevision(r=>r+1);}}/>:tab==='clinical'?<MedicineClinicalWorkspace canManage={canManage} blocked={blocked}/>:tab==='verification'?<MedicineVerificationWorkspace canManage={canManage} blocked={blocked}/>:<div className="master-card">
+      onImported={()=>{setTab('catalog');setRevision(r=>r+1);}}/>:tab==='clinical'?<MedicineClinicalWorkspace canManage={canManage} blocked={blocked}/>:tab==='verification'?<MedicineVerificationWorkspace canManage={canManage} blocked={blocked} initialSearch={reviewSearch}/>:<div className="master-card">
       {tab==='catalog'?<>
         <h3>{t('Reference medicine records')}</h3>
         <p className="master-muted">{t('After Super Admin approves a shop request, that shop can browse basic medicine identity fields. INTERNAL/PENDING records do not expose unreviewed clinical details.')}</p>
@@ -116,6 +117,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
       {loading&&<p className="master-muted" role="status">{t('Loading…')}</p>}
       <div className="master-pagination"><button type="button" disabled={loading||page<=1} onClick={()=>setPage(p=>p-1)}>{t('Previous')}</button><span>{page} / {Math.max(1,list?.pagination.totalPages??1)}</span><button type="button" disabled={loading||page>=(list?.pagination.totalPages??1)} onClick={()=>setPage(p=>p+1)}>{t('Next')}</button></div>
     </div>}
-    {tab==='catalog'&&selected&&<MasterRecordDialog record={selected} onClose={()=>setSelected(null)}/>}
+    {tab==='catalog'&&selected&&<MasterRecordDialog record={selected} onClose={()=>setSelected(null)}
+       onOpenReview={()=>{setReviewSearch(selected.brandName);setSelected(null);setTab('verification');}}/>}
   </section>;
 }
