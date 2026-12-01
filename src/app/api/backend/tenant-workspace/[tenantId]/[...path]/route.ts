@@ -18,6 +18,7 @@ import {validShopProfile} from '@/features/shops/shop-profile-policy';
 import {validShopTaxSave} from '@/features/shops/shop-tax-policy';
 import {validCustomerProfile,validAdvanceBody} from '@/features/shops/customer-policy';
 import {validSaleReturnBody,validSaleReturnStatus} from '@/features/shops/sale-return-policy';
+import {validMasterAccessRequestInput,validMasterAttachInput} from '@/features/medicine-master/contract';
 
 type Context={params:Promise<{tenantId:string;path:string[]}>};
 const validQuoteInput=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===1&&'planVersionId'in v&&typeof v.planVersionId==='string'&&/^[0-9a-f-]{36}$/i.test(v.planVersionId);
@@ -57,6 +58,10 @@ async function proxy(request:Request,context:Context){
     const bulk=['import','bulk-price-update'].includes(path[2]),limit=bulk?262144:32768;
     if(path[0]==='hr'){
       try{body=await request.text();const action:HrAction=path[3]==='decision'?'decision':path[3]==='membership'?'membership':request.method==='POST'?'create':request.method==='DELETE'?'delete':'update';if(new TextEncoder().encode(body).byteLength>8192||!validHrBody(JSON.parse(body),path[1] as HrKind,action))throw new Error('Invalid HR fields');}catch{return Response.json({success:false,message:'Check the HR fields'},{status:422,headers:noStore});}headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
+    }else if(path[0]==='pharmacy'&&path[1]==='medicine-master'){
+      try{body=await request.text();const value=JSON.parse(body);if(new TextEncoder().encode(body).byteLength>4096||!(path[2]==='attach'?validMasterAttachInput(value):validMasterAccessRequestInput(value)))throw new Error('Invalid reference request');}
+      catch{return Response.json({success:false,message:'Check the medicine reference request.'},{status:422,headers:noStore});}
+      headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='team'){
       try{body=await request.text();const kind=path[1]==='members'?(path[3]==='access'?'member.access':'member.status'):request.method==='POST'?'role.create':request.method==='PATCH'?'role.update':'role.delete';if(new TextEncoder().encode(body).byteLength>32768||!(path[1]==='invitations'?(path.length===2?validInviteBody(JSON.parse(body)):!!JSON.parse(body)&&typeof JSON.parse(body)==='object'&&!Array.isArray(JSON.parse(body))&&Object.keys(JSON.parse(body)).length===0):validTeamBody(JSON.parse(body),kind)))throw new Error('Invalid team fields');}catch{return Response.json({success:false,message:'Invalid team access fields.'},{status:422,headers:noStore});}
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
