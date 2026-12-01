@@ -19,13 +19,14 @@ export function MedicineMasterImportWorkspace({onImported,disabled}:{onImported:
 
   async function submit(mode:'preview'|'import'){
     if(!archive||busy||disabled)return;
-    if(mode==='import'&&(!preview||!permission||!confirmed||reason.trim().length<10))return;
+    if(mode==='import'&&(!preview||!confirmed||reason.trim().length<10||!!(permission&&permission.size>2*1024*1024)))return;
     setBusy(mode);setError('');setResult(null);
     try{
       const data=new FormData();
       data.set('archive',archive);data.set('mode',mode);
       if(mode==='import'){
-        data.set('rightsDocument',permission!);data.set('confirmRights','true');data.set('reason',reason.trim());
+        if(permission)data.set('rightsDocument',permission);
+        data.set('confirmInternalOnly','true');data.set('reason',reason.trim());
       }
       const response=await fetch('/api/backend/platform/medicine-master/import',{
         method:'POST',body:data,credentials:'same-origin',cache:'no-store'});
@@ -58,24 +59,24 @@ export function MedicineMasterImportWorkspace({onImported,disabled}:{onImported:
         <small>No medicines were inserted during preview.</small>
       </div>}
       {preview&&<>
-        <h3>2. Rights evidence and internal import</h3>
-        <p className="master-muted">A real written source-use permission PDF/image and an audit reason are required. The document fingerprint is recorded in the audit event; retain the original securely.</p>
+        <h3>2. Internal research import</h3>
+        <p className="master-muted">Written source permission is optional for internal research staging. Without verified rights and clinical review, medicines stay INTERNAL/PENDING and cannot be published to shops. An audit reason is required.</p>
         <div className="master-import-field">
-          <label htmlFor="medicine-import-rights">Written source permission (PDF, PNG or JPG; max 2 MB)</label>
+          <label htmlFor="medicine-import-rights">Written source permission (optional; PDF, PNG or JPG; max 2 MB)</label>
           <input id="medicine-import-rights" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
             disabled={disabled||!!busy} onChange={e=>setPermission(e.target.files?.[0]??null)}/>
         </div>
         <div className="master-import-field">
           <label htmlFor="medicine-import-reason">Audit reason</label>
           <textarea id="medicine-import-reason" value={reason} maxLength={1000} disabled={disabled||!!busy}
-            placeholder="Which licensed source and permission scope does this import cover?" onChange={e=>setReason(e.target.value)}/>
+            placeholder="Research source, snapshot and reason for internal staging" onChange={e=>setReason(e.target.value)}/>
         </div>
         <label className="master-import-confirm">
           <input type="checkbox" checked={confirmed} disabled={disabled||!!busy} onChange={e=>setConfirmed(e.target.checked)}/>
-          I confirm written source-use rights have been checked for this internal staging import.
+          I understand this import is internal-only. Source rights and clinical details remain unverified until reviewed.
         </label>
         <div className="master-actions">
-          <button type="button" disabled={disabled||!!busy||!permission||!confirmed||reason.trim().length<10}
+          <button type="button" disabled={disabled||!!busy||!confirmed||reason.trim().length<10||!!(permission&&permission.size>2*1024*1024)}
             onClick={()=>void submit('import')}>{busy==='import'?'Importing into internal staging…':'Import into internal staging'}</button>
         </div>
       </>}
