@@ -22,13 +22,13 @@ export async function POST(request:Request){
     outbound.append('archive',archive,archive.name);
     outbound.set('mode',mode);
     if(mode==='import'){
-      const reason=incoming.get('reason'),rights=incoming.get('confirmRights');
-      if(!(evidence instanceof File)||evidence.size>2*1024*1024||evidence.size<50||
+      const reason=incoming.get('reason'),rights=incoming.get('confirmInternalOnly');
+      if((evidence!==null&&(!(evidence instanceof File)||evidence.size>2*1024*1024||evidence.size<50))||
          typeof reason!=='string'||reason.trim().length<10||reason.length>1000||rights!=='true')
-        return Response.json({success:false,message:'Source license, confirmation and audit reason are required.'},{status:422,headers:noStore});
-      outbound.append('rightsDocument',evidence,evidence.name);
+        return Response.json({success:false,message:'Internal-only confirmation and audit reason are required; optional proof must be a valid file up to 2 MB.'},{status:422,headers:noStore});
+      if(evidence instanceof File)outbound.append('rightsDocument',evidence,evidence.name);
       outbound.set('reason',reason.trim());
-      outbound.set('confirmRights','true');
+      outbound.set('confirmInternalOnly','true');
     }
     const upstream=await fetch(target,{method:'POST',headers:{Authorization:`Bearer ${token}`,Accept:'application/json'},
       body:outbound,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(240000)});
