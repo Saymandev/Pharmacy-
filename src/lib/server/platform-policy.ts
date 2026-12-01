@@ -14,9 +14,13 @@ export function platformTarget(path:string[],method:string,config={enabled:proce
  const billingWrite=config.writes==='true'&&method==='POST'&&path[0]==='shops'&&id(path[1])&&path[2]==='billing'&&(path.length===4&&['invoices','payments','allocations','refunds','change-preview'].includes(path[3])||path.length===6&&id(path[4])&&(path[3]==='invoices'&&['edit','issue','void','credit','settle','unsettle'].includes(path[5])||path[3]==='payments'&&['decision','reverse','proofs'].includes(path[5])||path[3]==='allocations'&&path[5]==='release'||path[3]==='refunds'&&path[5]==='decision'||path[3]==='credits'&&['apply','return'].includes(path[5])));
  const entitlementsRead=method==='GET'&&(path.length===1&&path[0]==='addons'||path.length===3&&path[0]==='shops'&&id(path[1])&&path[2]==='entitlements');
  const entitlementsWrite=config.writes==='true'&&(path[0]==='addons'&&(path.length===1&&method==='POST'||path.length===2&&id(path[1])&&method==='PATCH'||path.length===3&&id(path[1])&&path[2]==='status'&&method==='POST')||path[0]==='shops'&&id(path[1])&&path[2]==='addons'&&method==='POST'&&(path.length===3||path.length===5&&id(path[3])&&path[4]==='cancel'));
- const medicineMasterRead=method==='GET'&&path.length===2&&path[0]==='medicine-master'&&['catalog','access-requests'].includes(path[1]);
+ const medicineMasterRead=method==='GET'&&path[0]==='medicine-master'&&(
+  path.length===2&&['catalog','access-requests','clinical-drafts'].includes(path[1])||
+  path.length===3&&path[1]==='clinical-drafts'&&(path[2]==='export'||id(path[2])));
  const medicineMasterWrite=config.writes==='true'&&method==='POST'&&path[0]==='medicine-master'&&(
   path.length===2&&path[1]==='import'||
+  path.length===3&&path[1]==='clinical-drafts'&&path[2]==='import'||
+  path.length===4&&path[1]==='clinical-drafts'&&id(path[2])&&path[3]==='decision'||
   path.length===4&&path[1]==='access-requests'&&id(path[2])&&path[3]==='decision');
  const customizationRead=method==='GET'&&path.length===1&&path[0]==='customization-catalog';
  const customizationWrite=config.writes==='true'&&method==='POST'&&(path.length===1&&path[0]==='customization-catalog'||path.length===3&&path[0]==='customization-catalog'&&id(path[1])&&path[2]==='status');
