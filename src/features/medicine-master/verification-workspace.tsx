@@ -9,7 +9,9 @@ import {validVerificationPage,validPriceEvidencePage,validPriceDraft,
 import './verification-workspace.css';
 
 type Client=ReturnType<typeof createCommercialClient>;
-const errorMessage=(e:unknown)=>e instanceof Error?e.message:'The medicine verification service is unavailable.';
+const errorMessage=(e:unknown)=>e instanceof Error&&e.message==='Service unavailable'
+  ?'Registry and price verification are unavailable. Check the backend deployment and pending database migrations.'
+  :e instanceof Error?e.message:'The medicine verification service is unavailable.';
 const fmt=(s:string)=>new Intl.NumberFormat('en-BD',{style:'currency',currency:'BDT'}).format(Number(s));
 const defaults:PriceDraft={amountBdt:'',priceBasis:'UNIT',packDescription:'',
   sourceType:'MANUFACTURER_LABEL',sourceReference:'',effectiveDate:new Date().toISOString().slice(0,10),reason:''};
