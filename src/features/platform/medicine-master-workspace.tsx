@@ -1,17 +1,18 @@
 'use client';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Database,ShieldCheck} from 'lucide-react';
+import {Database,Eye,ShieldCheck} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {createCommercialClient} from './commercial-client';
 import {
-  canShowReviewedClinical,validMasterPage,validMasterRecord,validMasterRequest,
+  validMasterPage,validMasterRecord,validMasterRequest,
   masterCatalogQuery,masterFilterDefaults,type MasterFilters,
   type MasterPage,type MasterRecord,type MasterAccessRequest,
 } from '../medicine-master/contract';
 import {MasterFilterBar} from '../medicine-master/master-filter-bar';
 import {MedicineMasterImportWorkspace} from '../medicine-master/import-workspace';
+import {MasterRecordDialog} from '../medicine-master/master-record-dialog';
 import '../medicine-master/master-workspace.css';
 
 type Tab='catalog'|'requests'|'import';
@@ -56,7 +57,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
 
   const list=tab==='catalog'?catalog:requests;
   function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setActiveFilters(next);setSelected(null);}
-  function changeTab(next:Tab){setTab(next);setPage(1);setDecisionId('');setReason('');setNotice('');setError('');}
+  function changeTab(next:Tab){setSelected(null);setTab(next);setPage(1);setDecisionId('');setReason('');setNotice('');setError('');}
   async function review(row:MasterAccessRequest,decision:'APPROVED'|'REJECTED'|'REVOKED'){
     if(!client.current||!canManage||blocked||saving||reason.trim().length<5)return;
     setSaving(true);setError('');setNotice('');
@@ -94,11 +95,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
           <tbody>{catalog?.data.map(row=><tr key={row.id}><td><strong>{row.brandName}</strong><small>{row.medicineSystem} · {row.usageScope} · {row.sourceDar}</small></td>
             <td>{row.genericName??'—'}<small>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')}</small></td><td>{row.manufacturer}</td>
             <td><span className="master-pill" data-status={statusOf(row.publicationStatus)}>{row.publicationStatus}</span><small>{t('Rights')}: {row.rightsStatus} · {t('Clinical')}: {row.clinicalReviewStatus}</small></td>
-            <td><button type="button" aria-expanded={selected?.id===row.id} onClick={()=>setSelected(current=>current?.id===row.id?null:row)}>{t(selected?.id===row.id?'Close':'View')}</button></td></tr>)}</tbody></table></div>
-        {selected&&<article className="master-card"><h3>{selected.brandName}</h3><p>{selected.genericName??'—'} · {selected.strength??'—'} · {selected.dosageForm??'—'}</p>
-          <p className="master-muted">{t('Approved packs')}: {selected.approvedPackSizes.join(', ')||t('Not reviewed')}</p>
-          {!canShowReviewedClinical(selected)?<p className="master-notice">{t('Clinical information is not signed off for publication. Never use research-only labels for patient advice.')}</p>
-            :<div className="master-clinical">{Object.entries(selected.reviewedClinical??{}).map(([name,value])=>value?<div key={name}><h4>{t(name)}</h4><p>{value}</p></div>:null)}</div>}</article>}
+            <td><button type="button" className="master-view-button" aria-haspopup="dialog" aria-label={`${t('View details')}: ${row.brandName}`} onClick={()=>setSelected(row)}><Eye size={15} aria-hidden="true"/> {t('View')}</button></td></tr>)}</tbody></table></div>
         {!loading&&catalog?.data.length===0&&<p className="master-muted">{t('No medicine records found.')}</p>}
       </>:<>
         <h3>{t('Shop access review')}</h3><p className="master-muted">{t('Only explicitly approved shops may browse the published reference catalog. Approval does not import medicines into inventory.')}</p>
@@ -115,5 +112,6 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
       {loading&&<p className="master-muted" role="status">{t('Loading…')}</p>}
       <div className="master-pagination"><button type="button" disabled={loading||page<=1} onClick={()=>setPage(p=>p-1)}>{t('Previous')}</button><span>{page} / {Math.max(1,list?.pagination.totalPages??1)}</span><button type="button" disabled={loading||page>=(list?.pagination.totalPages??1)} onClick={()=>setPage(p=>p+1)}>{t('Next')}</button></div>
     </div>}
+    {tab==='catalog'&&selected&&<MasterRecordDialog record={selected} onClose={()=>setSelected(null)}/>}
   </section>;
 }
