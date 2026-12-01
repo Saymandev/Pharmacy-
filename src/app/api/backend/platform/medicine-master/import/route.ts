@@ -22,13 +22,12 @@ export async function POST(request:Request){
     outbound.append('archive',archive,archive.name);
     outbound.set('mode',mode);
     if(mode==='import'){
-      const reason=incoming.get('reason'),rights=incoming.get('confirmInternalOnly');
+      const reason=incoming.get('reason');
       if((evidence!==null&&(!(evidence instanceof File)||evidence.size>2*1024*1024||evidence.size<50))||
-         typeof reason!=='string'||reason.trim().length<10||reason.length>1000||rights!=='true')
-        return Response.json({success:false,message:'Internal-only confirmation and audit reason are required; optional proof must be a valid file up to 2 MB.'},{status:422,headers:noStore});
+         (reason!==null&&(typeof reason!=='string'||reason.length>1000)))
+        return Response.json({success:false,message:'Optional proof must be a valid file up to 2 MB; note must be at most 1000 characters.'},{status:422,headers:noStore});
       if(evidence instanceof File)outbound.append('rightsDocument',evidence,evidence.name);
-      outbound.set('reason',reason.trim());
-      outbound.set('confirmInternalOnly','true');
+      if(typeof reason==='string'&&reason.trim())outbound.set('reason',reason.trim());
     }
     const upstream=await fetch(target,{method:'POST',headers:{Authorization:`Bearer ${token}`,Accept:'application/json'},
       body:outbound,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(240000)});
