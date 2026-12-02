@@ -29,7 +29,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
   const [records,setRecords]=useState<VerificationPage|null>(null),[loading,setLoading]=useState(true);
   const [batchResults,setBatchResults]=useState<RegistryBatchResult[]>([]);
   const [selected,setSelected]=useState<VerificationRecord|null>(null),[prices,setPrices]=useState<PriceEvidence[]>([]);
-  const [draft,setDraft]=useState<PriceDraft>(defaults),[reason,setReason]=useState('');
+  const [draft,setDraft]=useState<PriceDraft>(defaults),[reason,setReason]=useState(''),[rightsReference,setRightsReference]=useState('');
   const [packQuantity,setPackQuantity]=useState('');
   const comparison=calculatePackComparison(draft.amountBdt,draft.priceBasis,packQuantity);
   const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -93,12 +93,12 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
     }catch(e){setError(errorMessage(e));}
     finally{setBusy('');}
   }
-  async function reviewPrice(row:PriceEvidence,decision:'ACCEPTED'|'REJECTED'){
+  async function reviewPrice(row:PriceEvidence,decision:'ACCEPTED'|'REJECTED'|'HISTORICAL_ACCEPTED'){
     if(!client.current||!canManage||blocked||busy||reason.trim().length<5)return;
     setBusy('review');setError('');setNotice('');
     try{
       await client.current.request(`medicine-master/verification/prices/${encodeURIComponent(row.id)}/decision`,
-        'POST',{decision,revision:row.revision,reason:reason.trim()},crypto.randomUUID());
+        'POST',{decision,revision:row.revision,reason:reason.trim(),...(decision==='HISTORICAL_ACCEPTED'?{rightsReference:rightsReference.trim()}: {})},crypto.randomUUID());
       setNotice(`Price evidence ${decision.toLowerCase()}. This is not a change to shop selling prices.`);
       const next=await client.current.request<unknown>(`medicine-master/verification/${encodeURIComponent(row.masterRecordId)}/prices`);
       if(validPriceEvidencePage(next))setPrices(next.data);
@@ -136,7 +136,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
         </select></label>
         <label>Price evidence<select disabled={!!busy} value={price} onChange={e=>{setPage(1);setPrice(e.target.value);}}>
           <option value="">All</option><option value="MISSING">No price evidence</option>
-          <option value="PENDING">Pending</option><option value="ACCEPTED">Reviewed</option><option value="REJECTED">Rejected</option>
+          <option value="PENDING">Pending</option><option value="ACCEPTED">Reviewed unit/pack</option><option value="HISTORICAL_ACCEPTED">Published historical</option><option value="REJECTED">Rejected</option>
         </select></label>
         <button type="submit"><Search size={15}/> Search</button>
       </form>
@@ -178,13 +178,17 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
             <small>{item.sourceType.replace(/_/g,' ')} · {item.sourceType==='DGDA_PRICE_OBSERVATION'?'Observed: '+item.observedDate:'Effective: '+item.effectiveDate}</small>
             <small className="verify-break">Source: {item.sourceReference}</small>
             {item.reviewNote&&<small>Review note: {item.reviewNote}</small>}
-            {item.priceBasis==='UNKNOWN'&&<p className="master-muted">Historical amount only. Unit/pack not verified; internal evidence cannot be accepted or shown to shops. Add new evidence with a verified basis and source to publish a reference price.</p>}
-            {canManage&&item.reviewStatus==='PENDING'&&<div className="verify-price-review"><label>Audit reason
+            {item.priceBasis==='UNKNOWN'&&<p className="master-muted">Historical amount only — unit/pack and current MRP are not verified. Publish only after confirming the exact medicine/source amount and documented permission to reuse this source in the commercial service.</p>}
+            {item.historicalRightsReference&&<small>Reuse permission reference: {item.historicalRightsReference}</small>}
+            {canManage&&(item.reviewStatus==='PENDING'||item.reviewStatus==='HISTORICAL_ACCEPTED')&&<div className="verify-price-review"><label>Audit reason
               <input value={reason} maxLength={1000} disabled={blocked||!!busy} onChange={e=>setReason(e.target.value)}/>
-            </label><div className="master-actions"><button type="button" disabled={blocked||!!busy||reason.trim().length<5||item.priceBasis==='UNKNOWN'}
-                onClick={()=>void reviewPrice(item,'ACCEPTED')}>Accept evidence</button>
+            </label>{item.priceBasis==='UNKNOWN'&&item.reviewStatus==='PENDING'&&<label>Commercial reuse permission / license reference
+              <input value={rightsReference} maxLength={1000} disabled={blocked||!!busy} onChange={e=>setRightsReference(e.target.value)} placeholder="Document or license reference"/>
+            </label>}<div className="master-actions">{item.reviewStatus==='PENDING'&&<button type="button" disabled={blocked||!!busy||reason.trim().length<5||item.priceBasis==='UNKNOWN'}
+                onClick={()=>void reviewPrice(item,'ACCEPTED')}>Accept evidence</button>}
+              {item.priceBasis==='UNKNOWN'&&item.reviewStatus==='PENDING'&&<button type="button" disabled={blocked||!!busy||reason.trim().length<5||rightsReference.trim().length<8} onClick={()=>void reviewPrice(item,'HISTORICAL_ACCEPTED')}>Publish historical reference</button>}
               <button type="button" disabled={blocked||!!busy||reason.trim().length<5}
-                onClick={()=>void reviewPrice(item,'REJECTED')}>Reject</button></div></div>}
+                onClick={()=>void reviewPrice(item,'REJECTED')}>{item.reviewStatus==='HISTORICAL_ACCEPTED'?'Revoke historical reference':'Reject'}</button></div></div>}
           </div>)}
           {canManage&&<div className="verify-new-price"><h3>Stage a Bangladesh reference price</h3>
             <p className="master-muted">Enter the actual source price with its date and pack. This is not a POS selling price.</p>
