@@ -170,3 +170,27 @@
   .tenant-pos-screen .tenant-pos-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tenant-pos-screen .tenant-pos-bottom>button:first-child{grid-column:1/-1}
 }
+
+/* Cashier polish — consistent icon alignment and readable line-level adjustments. */
+.tenant-pos-screen .tenant-pos-cart-lines{flex:1;min-height:0;overflow-y:auto}
+.tenant-pos-screen .tenant-pos-empty-cart{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:200px;height:100%;padding:24px;text-align:center;color:var(--ink-soft);box-sizing:border-box}
+.tenant-pos-screen .tenant-pos-empty-cart>svg{display:block;width:44px;height:44px;padding:10px;box-sizing:content-box;background:var(--brand-wash);color:var(--brand-dark);border-radius:50%;margin-bottom:4px}
+.tenant-pos-screen .tenant-pos-empty-cart>strong{display:block;font-size:14px;color:var(--ink)}
+.tenant-pos-screen .tenant-pos-empty-cart>small{display:block;max-width:230px;line-height:1.5;font-size:12px}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell .pos-list-actions button.pos-list-detail-trigger{display:flex;align-items:center;justify-content:center;box-sizing:border-box;flex-shrink:0;line-height:1}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-detail-trigger>svg{display:block;flex:none;width:16px;height:16px;margin:0}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-right{display:grid;align-items:center}
+.tenant-pos-screen .tenant-pos-medicines.list .pos-list-icon{display:flex;align-items:center;justify-content:center}
+.tenant-pos-screen .pos-line-discount{display:grid;grid-template-columns:minmax(0,1fr) 74px;align-items:end;gap:6px;min-width:0;margin-top:8px}
+.tenant-pos-screen .pos-line-discount label{display:grid;gap:3px;min-width:0;font-size:11px;color:var(--ink-soft)}
+.tenant-pos-screen .pos-line-discount input,.tenant-pos-screen .pos-line-discount select{width:100%;min-width:0;min-height:34px;box-sizing:border-box;font-size:12px}
+.tenant-pos-screen .pos-line-discount small[role=alert]{grid-column:1/-1;color:#b42318;font-size:11px}
+.tenant-pos-screen .tenant-pos-checkout .pos-checkout-lines>li{display:grid;gap:4px;border-bottom:1px solid var(--line);padding:6px 0 10px}
+.tenant-pos-screen .pos-checkout-lines>li>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tenant-pos-screen .tenant-pos-search button svg,.tenant-pos-screen .tenant-pos-view-switch button svg{flex:none;vertical-align:middle}
+@media(min-width:901px){
+ .tenant-pos-screen .tenant-pos-medicines.list .pos-list-right{grid-template-columns:minmax(72px,auto) 78px;gap:12px;justify-items:end;text-align:right}
+ .tenant-pos-screen .tenant-pos-medicines.list .pos-list-stock{font-size:11px;white-space:nowrap}
+ .tenant-pos-screen .tenant-pos-medicines.list .pos-list-cell .pos-list-actions{flex-basis:42px;width:42px;padding:0 5px}
+}
+@media(max-width:768px){.tenant-pos-screen .tenant-pos-medicines.list .pos-list-icon{display:none}.tenant-pos-screen .tenant-pos-empty-cart{min-height:150px;padding:16px}}
