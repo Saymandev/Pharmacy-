@@ -106,3 +106,29 @@ test('observations require an actual collection date and cannot include an effec
   assert.match(read('src/features/medicine-master/bulk-price-import.tsx'),/legacyColumns/);
   assert.match(workspace,/Observed date/);
 });
+
+
+test('bulk evidence preview accepts realistic 200-row payloads without relaxing other platform commands',async()=>{
+  const source=read('src/lib/server/platform-command-body.ts');
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const mod={exports:{}};
+  new Function('module','exports',js)(mod,mod.exports);
+  const {platformCommandByteLimit,readBoundedCommand}=mod.exports;
+  const path=['medicine-master','verification','bulk-prices'];
+  const limit=platformCommandByteLimit(path);
+  const rows=Array.from({length:200},(_,i)=>({masterRecordId:'BD-DGDA-'+i,amountBdt:'25.50',priceBasis:'PACK',packDescription:'Strip of 10',sourceType:'DGDA_PRICE_OBSERVATION',sourceReference:'Source observation '+ 'x'.repeat(400),effectiveDate:null,observedDate:'2026-12-01',reason:'Cross-source evidence pending review '+ 'y'.repeat(300)}));
+  const request={mode:'preview',rows};
+  assert.equal(validators().validBulkPriceRequest(request),true);
+  const body=JSON.stringify(request);
+  assert.ok(Buffer.byteLength(body)>8192);
+  assert.equal(limit,1048576);
+  assert.equal(await readBoundedCommand(new Request('https://example.test',{method:'POST',body}),limit),body);
+  assert.equal(await readBoundedCommand(new Request('https://example.test',{method:'POST',body:'x'.repeat(limit+1)}),limit),null);
+  assert.equal(platformCommandByteLimit(['shops']),8192);
+  assert.equal(platformCommandByteLimit(['medicine-master','verification','bulk-prices','extra']),8192);
+  assert.equal(platformCommandByteLimit(['operations','shops','announcements']),32768);
+  assert.equal(await readBoundedCommand(new Request('https://example.test',{method:'POST',body}),8192),null);
+  assert.match(route,/readBoundedCommand\(request,limit\)/);
+  assert.match(route,/status:413/);
+  assert.match(route,/Invalid price evidence CSV/);
+});
