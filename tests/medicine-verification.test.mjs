@@ -103,7 +103,7 @@ test('observations require an actual collection date and cannot include an effec
   assert.equal(validPriceDraft({...row,observedDate:'2026-02-30'}),false);
   assert.equal(validPriceDraft({...row,sourceType:'MANUFACTURER_LABEL'}),false);
   assert.equal(validBulkPriceRequest({mode:'preview',rows:[{...row,masterRecordId:'BD-DGDA-a'}]}),true);
-  assert.match(read('src/features/medicine-master/bulk-price-import.tsx'),/legacyColumns/);
+  assert.match(read('src/features/medicine-master/bulk-price-file.ts'),/legacyColumns/);
   assert.match(workspace,/Observed date/);
 });
 
@@ -131,4 +131,46 @@ test('bulk evidence preview accepts realistic 200-row payloads without relaxing 
   assert.match(route,/readBoundedCommand\(request,limit\)/);
   assert.match(route,/status:413/);
   assert.match(route,/Invalid price evidence CSV/);
+});
+
+
+test('one full medicine dataset file can stage only matched evidence in bounded batches',()=>{
+  const source=read('src/features/medicine-master/bulk-price-file.ts');
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const mod={exports:{}};
+  new Function('module','exports','require',js)(mod,mod.exports,name=>{assert.equal(name,'./verification-contract');return validators();});
+  const {parsePriceFile,PRICE_BATCH_SIZE,MAX_PRICE_FILE_ROWS,MAX_PRICE_FILE_BYTES,emptyBulkResult,mergeBatchReport}=mod.exports;
+  const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const csv=rows=>rows.map(row=>row.map(quote).join(',')).join('\r\n');
+  const evidence={amountBdt:'25.50',priceBasis:'PACK',packDescription:'Strip of 10',sourceType:'DGDA_PRICE_OBSERVATION',sourceReference:'Historical dataset observation',observedDate:'2026-12-01',reason:'Matched evidence pending review'};
+  const header=['brand name','masterRecordId','matchingStatus','importStatus','crossSourcePendingPricesJSON'];
+  const data=Array.from({length:21714},(_,i)=>i<2296?['Medicine '+i,'BD-DGDA-'+i,'EXACT_UNIQUE','PENDING_EVIDENCE_CANDIDATES',JSON.stringify([evidence])]:['Medicine '+i,'','UNMATCHED','MASTER_MATCH_REQUIRED','[]']);
+  const result=parsePriceFile(csv([header,...data]));
+  assert.equal(result.sourceRows,21714);
+  assert.equal(result.skipped,19418);
+  assert.equal(result.rows.length,2296);
+  assert.equal(result.rows[0].effectiveDate,null);
+  assert.equal(result.rows[0].observedDate,evidence.observedDate);
+  assert.ok(MAX_PRICE_FILE_ROWS>=21714&&MAX_PRICE_FILE_BYTES>=15114620);
+  assert.ok(PRICE_BATCH_SIZE<=200);
+  const validatorsResult=validators();
+  for(let i=0;i<result.rows.length;i+=PRICE_BATCH_SIZE)assert.equal(validatorsResult.validBulkPriceRequest({mode:'preview',rows:result.rows.slice(i,i+PRICE_BATCH_SIZE)}),true);
+  assert.throws(()=>parsePriceFile(csv([header,['Unknown','','EXACT_UNIQUE','PENDING_EVIDENCE_CANDIDATES',JSON.stringify([evidence])]])),/Invalid price evidence/);
+  const simpleHeader=['masterRecordId','amountBdt','priceBasis','packDescription','sourceType','sourceReference','effectiveDate','observedDate','reason'];
+  const single=i=>['BD-DGDA-'+i,evidence.amountBdt,evidence.priceBasis,evidence.packDescription,evidence.sourceType,evidence.sourceReference,'',evidence.observedDate,evidence.reason];
+  const simple=parsePriceFile(csv([simpleHeader,...Array.from({length:201},(_,i)=>single(i)),single(0)]));
+  assert.equal(simple.rows.length,201);
+  assert.equal(simple.duplicates,1);
+  let aggregate=emptyBulkResult('preview');
+  for(let offset=0;offset<simple.rows.length;offset+=PRICE_BATCH_SIZE){
+    const batch=simple.rows.slice(offset,offset+PRICE_BATCH_SIZE);
+    aggregate=mergeBatchReport(aggregate,{...emptyBulkResult('preview'),total:batch.length,ready:batch.length,rows:batch.map((r,i)=>({row:i+2,masterRecordId:r.masterRecordId,medicine:null,amountBdt:r.amountBdt,priceBasis:r.priceBasis,packDescription:r.packDescription,state:'READY',message:'Ready'}))},offset,batch);
+  }
+  assert.equal(aggregate.total,201);
+  assert.equal(aggregate.rows.at(-1).row,202);
+  assert.equal(aggregate.ready,201);
+  const importer=read('src/features/medicine-master/bulk-price-import.tsx');
+  assert.match(importer,/offset\+=PRICE_BATCH_SIZE/);
+  assert.match(importer,/!complete/);
+  assert.match(importer,/Preview the same file again/);
 });
