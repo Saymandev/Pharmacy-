@@ -97,9 +97,8 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
         <h3>{t('Clinical information')}</h3>
         <div className="master-clinical-levels">
           <div><strong>{t('Level 2 — Clinical Source Verification')}</strong><span className="master-pill" data-status="pending">{t('Source review required')}</span></div>
-          <div><strong>{t('Level 3 — Pharmacist Approval')}</strong><span className="master-pill" data-status="pending">{t('Licensed pharmacist sign-off required')}</span></div>
         </div>
-        <p className="master-details-footnote">{t('FDA/DailyMed source data does not by itself prove pharmacist approval. Only a verified licensed professional may sign off clinical content.')}</p>
+        <p className="master-details-footnote">{t('FDA/DailyMed source matching does not confirm Bangladesh-specific clinical applicability. Unreviewed clinical content remains unavailable.')}</p>
         {clinicalApproved?<div className="master-clinical">{Object.entries(record.reviewedClinical??{}).map(([name,value])=>value?<div key={name}><h4>{t(name)}</h4><p>{value}</p></div>:null)}</div>
           :<p className="master-muted">{t('Uses, dosage, side effects, warnings and contraindications will appear after clinical review.')}</p>}
       </section>
