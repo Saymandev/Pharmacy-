@@ -4,6 +4,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {BadgeCheck,ClipboardCheck,Eye,Search,ShieldAlert,X} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {registryBatchCandidates,runRegistryBatch,type RegistryBatchResult} from './registry-batch';
+import {calculatePackComparison} from './price-basis-calculator';
 import {BulkPriceImport} from './bulk-price-import';
 import {createCommercialClient} from '../platform/commercial-client';
 import {validVerificationPage,validPriceEvidencePage,validPriceDraft,
@@ -29,6 +30,8 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
   const [batchResults,setBatchResults]=useState<RegistryBatchResult[]>([]);
   const [selected,setSelected]=useState<VerificationRecord|null>(null),[prices,setPrices]=useState<PriceEvidence[]>([]);
   const [draft,setDraft]=useState<PriceDraft>(defaults),[reason,setReason]=useState('');
+  const [packQuantity,setPackQuantity]=useState('');
+  const comparison=calculatePackComparison(draft.amountBdt,draft.priceBasis,packQuantity);
   const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const load=useCallback(async(transport:Client,p:number,s:string,r:string,pr:string)=>{
     const data=await transport.request<unknown>('medicine-master/verification?'+filters(p,s,r,pr));
@@ -45,7 +48,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
 
   async function open(row:VerificationRecord){
     if(!client.current||busy)return;
-    setSelected(row);setDraft(defaults);setPrices([]);setReason('');setError('');setNotice('');
+    setSelected(row);setDraft(defaults);setPackQuantity('');setPrices([]);setReason('');setError('');setNotice('');
     try{
       const value=await client.current.request<unknown>(`medicine-master/verification/${encodeURIComponent(row.id)}/prices`);
       if(!validPriceEvidencePage(value))throw new Error('Price history response was invalid.');
@@ -86,7 +89,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
       setNotice('Price evidence saved for review. No Shop MRP or POS price was changed.');
       const current=await client.current.request<unknown>(`medicine-master/verification/${encodeURIComponent(selected.id)}/prices`);
       if(validPriceEvidencePage(current))setPrices(current.data);
-      setDraft(defaults);setTick(t=>t+1);
+      setDraft(defaults);setPackQuantity('');setTick(t=>t+1);
     }catch(e){setError(errorMessage(e));}
     finally{setBusy('');}
   }
@@ -199,6 +202,16 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
                 onChange={e=>setDraft(d=>({...d,effectiveDate:e.target.value}))}/></label>
               <label>Source URL / document reference<input value={draft.sourceReference} placeholder="Public URL or document reference"
                 onChange={e=>setDraft(d=>({...d,sourceReference:e.target.value}))}/></label>
+            </div>
+            <div className="master-card">
+              <h4>Unit / pack comparison</h4>
+              <label>Actual number of identical sale units in this pack (optional)
+                <input inputMode="numeric" value={packQuantity} disabled={blocked||!!busy} maxLength={5}
+                  onChange={e=>setPackQuantity(e.target.value)} placeholder="e.g. 10"/>
+              </label>
+              {comparison?<p role="status"><strong>৳{comparison.unit} per unit · ৳{comparison.pack} per pack</strong>{comparison.unitRounded?' (unit value rounded to nearest paisa)':''}</p>
+                :packQuantity&&<p className="master-muted">Enter a valid amount and 1–10,000 identical sale units.</p>}
+              <p className="master-muted">Use only a count confirmed on the physical pack or source document. Do not enter strength, millilitres or grams as a unit count. Comparison only; the original source amount and basis are saved, not the calculated amount.</p>
             </div>
             <label>Submission reason<textarea value={draft.reason} maxLength={1000} rows={2} onChange={e=>setDraft(d=>({...d,reason:e.target.value}))}/></label>
             <button type="button" disabled={blocked||!!busy||!validPriceDraft(draft)} onClick={()=>void addPrice()}>

@@ -74,3 +74,21 @@ test('registry batch is bounded, excludes already reviewed and non-human entries
   assert.equal(calls,2);assert.equal(pauses,1);assert.equal(results[1].state,'UNAVAILABLE');
   assert.match(workspace,/Check up to 5 registry candidates/);
 });
+
+
+test('price comparison uses explicit identical unit count and integer paisa rounding',()=>{
+  const source=read('src/features/medicine-master/price-basis-calculator.ts');
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const module={exports:{}};
+  new Function('module','exports',js)(module,module.exports);
+  const {calculatePackComparison}=module.exports;
+  assert.deepEqual(calculatePackComparison('6.25','UNIT','10'),{unit:'6.25',pack:'62.50',unitRounded:false});
+  assert.deepEqual(calculatePackComparison('100','PACK','30'),{unit:'3.33',pack:'100.00',unitRounded:true});
+  assert.deepEqual(calculatePackComparison('1.01','PACK','2'),{unit:'0.51',pack:'1.01',unitRounded:true});
+  for(const count of ['','0','-1','1.5','10001','10 ml'])assert.equal(calculatePackComparison('12','PACK',count),null);
+  assert.equal(calculatePackComparison('0','PACK','10'),null);
+  assert.equal(calculatePackComparison('1.999','PACK','10'),null);
+  assert.equal(calculatePackComparison('9999999','UNIT','10'),null);
+  assert.match(workspace,/calculatePackComparison\(draft\.amountBdt,draft\.priceBasis,packQuantity\)/);
+  assert.match(workspace,/original source amount and basis are saved/);
+});
