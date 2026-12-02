@@ -4,12 +4,12 @@ export type VerificationRecord={
   id:string;brandName:string;genericName:string|null;manufacturer:string;sourceDar:string;
   strength:string|null;dosageForm:string|null;usageScope:string;
   candidateCode:string|null;registryState:RegistryState|null;registryDisplay:string|null;checkedAt:string|null;
-  priceEvidenceId:string|null;priceAmountBdt:string|null;priceBasis:'UNIT'|'PACK'|null;
+  priceEvidenceId:string|null;priceAmountBdt:string|null;priceBasis:'UNIT'|'PACK'|'UNKNOWN'|null;
   packDescription:string|null;priceSourceType:string|null;priceStatus:PriceStatus|null;priceEffectiveDate:string|null;priceObservedDate?:string|null;
 };
 export type VerificationPage={data:VerificationRecord[];pagination:{page:number;pageSize:number;
   totalItems:number;totalPages:number;hasNextPage:boolean;hasPreviousPage:boolean}};
-export type PriceEvidence={id:string;masterRecordId:string;amountBdt:string;priceBasis:'UNIT'|'PACK';
+export type PriceEvidence={id:string;masterRecordId:string;amountBdt:string;priceBasis:'UNIT'|'PACK'|'UNKNOWN';
   packDescription:string;sourceType:string;sourceReference:string;effectiveDate:string|null;observedDate?:string|null;
   reviewStatus:PriceStatus;reviewNote:string|null;reviewedAt:string|null;revision:number;createdAt:string};
 export type PriceEvidencePage={data:PriceEvidence[]};
@@ -52,17 +52,19 @@ export function validPriceDecision(v:unknown):v is {decision:'ACCEPTED'|'REJECTE
     v.reason===v.reason.trim()&&v.reason.length>=5&&v.reason.length<=1000;
 }
 
-export type BulkPriceRow=PriceDraft&{masterRecordId:string};
+export type BulkPriceRow=Omit<PriceDraft,'priceBasis'>&{masterRecordId:string;priceBasis:'UNIT'|'PACK'|'UNKNOWN'};
 export type BulkPriceRequest={mode:'preview'|'import';rows:BulkPriceRow[]};
-export type BulkPriceResult={mode:'preview'|'import';total:number;inserted:number;ready:number;duplicates:number;invalid:number;shopPriceChanged:false;rows:{row:number;masterRecordId:string;medicine:{id:string;brandName:string;manufacturer:string;strength:string|null;dosageForm:string|null}|null;amountBdt:string;priceBasis:'UNIT'|'PACK';packDescription:string;state:'INVALID'|'DUPLICATE'|'READY'|'IMPORTED';message:string}[]};
+export type BulkPriceResult={mode:'preview'|'import';total:number;inserted:number;ready:number;duplicates:number;invalid:number;shopPriceChanged:false;rows:{row:number;masterRecordId:string;medicine:{id:string;brandName:string;manufacturer:string;strength:string|null;dosageForm:string|null}|null;amountBdt:string;priceBasis:'UNIT'|'PACK'|'UNKNOWN';packDescription:string;state:'INVALID'|'DUPLICATE'|'READY'|'IMPORTED';message:string}[]};
 export function validBulkPriceRequest(v:unknown):v is BulkPriceRequest{
   return obj(v)&&Object.keys(v).length===2&&['preview','import'].includes(String(v.mode))&&Array.isArray(v.rows)&&v.rows.length>=1&&v.rows.length<=200&&v.rows.every((row:unknown)=>{
     if(!obj(row)||typeof row.masterRecordId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(row.masterRecordId))return false;
-    const {masterRecordId,...price}=row;return !!masterRecordId&&validPriceDraft(price);
+    const {masterRecordId,...price}=row;
+    if(price.priceBasis==='UNKNOWN')return price.sourceType==='DGDA_PRICE_OBSERVATION'&&price.packDescription==='Unit/pack unknown in source'&&validPriceDraft({...price,priceBasis:'UNIT'});
+    return !!masterRecordId&&validPriceDraft(price);
   });
 }
 export function validBulkPriceResult(v:unknown):v is BulkPriceResult{
   return obj(v)&&v.shopPriceChanged===false&&['preview','import'].includes(String(v.mode))&&
     ['total','inserted','ready','duplicates','invalid'].every(k=>Number.isInteger(v[k])&&Number(v[k])>=0)&&Array.isArray(v.rows)&&v.rows.length===v.total&&
-    v.rows.every((r:unknown)=>obj(r)&&Number.isInteger(r.row)&&typeof r.masterRecordId==='string'&&typeof r.message==='string'&&typeof r.amountBdt==='string'&&typeof r.packDescription==='string'&&['UNIT','PACK'].includes(String(r.priceBasis))&&['INVALID','DUPLICATE','READY','IMPORTED'].includes(String(r.state))&&(r.medicine===null||obj(r.medicine)&&typeof r.medicine.brandName==='string'&&typeof r.medicine.manufacturer==='string'));
+    v.rows.every((r:unknown)=>obj(r)&&Number.isInteger(r.row)&&typeof r.masterRecordId==='string'&&typeof r.message==='string'&&typeof r.amountBdt==='string'&&typeof r.packDescription==='string'&&['UNIT','PACK','UNKNOWN'].includes(String(r.priceBasis))&&['INVALID','DUPLICATE','READY','IMPORTED'].includes(String(r.state))&&(r.medicine===null||obj(r.medicine)&&typeof r.medicine.brandName==='string'&&typeof r.medicine.manufacturer==='string'));
 }
