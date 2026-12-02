@@ -37,7 +37,14 @@ export function parsePriceFile(text:string):PriceFile{
   const rows:BulkPriceRow[]=[];const seen=new Set<string>();let skipped=0,duplicates=0;
   function add(value:unknown,row:number){
     const req={mode:'preview',rows:[value]};
-    if(!validBulkPriceRequest(req))throw Error('Invalid price evidence at CSV data row '+row+'. Check master ID, source date, amount and pack.');
+    if(!validBulkPriceRequest(req)){
+      const candidate=value as Partial<BulkPriceRow>|null;
+      if(candidate?.priceBasis==='UNKNOWN'&&candidate.sourceType!=='DGDA_PRICE_OBSERVATION')
+        throw Error('Invalid priceBasis at CSV data row '+row+': UNKNOWN requires DGDA_PRICE_OBSERVATION.');
+      if(candidate&&!['UNIT','PACK','UNKNOWN'].includes(String(candidate.priceBasis)))
+        throw Error('Invalid priceBasis at CSV data row '+row+': expected UNIT, PACK or historical UNKNOWN.');
+      throw Error('Invalid price evidence at CSV data row '+row+'. Check master ID, source date, amount and pack.');
+    }
     const entry=req.rows[0];const key=fingerprint(entry);
     if(seen.has(key)){duplicates++;return;}
     seen.add(key);rows.push(entry);

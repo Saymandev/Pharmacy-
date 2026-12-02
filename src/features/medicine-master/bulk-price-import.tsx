@@ -59,7 +59,7 @@ export function BulkPriceImport({records,client,blocked,onImported}:{records:Ver
   const currentPage=Math.min(page,pageCount-1);
   return <section className="master-card">
     <h3>Bulk reference price import</h3>
-    <p className="master-muted">Upload one CSV with up to {MAX_PRICE_FILE_ROWS.toLocaleString()} data rows (64 MiB). Both the price template and full matched medicine dataset are supported. Unmatched and unreviewed source rows are skipped, not guessed. All imports remain pending evidence, not shop MRP. DGDA_PRICE_OBSERVATION requires observedDate only; other evidence requires effectiveDate only.</p>
+    <p className="master-muted">Upload one CSV with up to {MAX_PRICE_FILE_ROWS.toLocaleString()} data rows (64 MiB). Both the price template and full matched medicine dataset are supported. Unmatched and unreviewed source rows are skipped, not guessed. All imports remain pending evidence, not shop MRP. UNKNOWN basis is allowed only for historical DGDA observations and cannot be approved or published to shops. DGDA_PRICE_OBSERVATION requires observedDate only; other evidence requires effectiveDate only.</p>
     <div className="master-actions"><button type="button" disabled={blocked||!!busy||!records.length} onClick={()=>downloadTemplate(records)}>Download CSV template</button>
       <button type="button" disabled={blocked||!!busy} onClick={()=>setExpanded(v=>!v)}>{expanded?'Hide import':'Import CSV'}</button></div>
     {expanded&&<div className="verify-new-price">

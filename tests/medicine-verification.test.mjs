@@ -174,3 +174,16 @@ test('one full medicine dataset file can stage only matched evidence in bounded 
   assert.match(importer,/!complete/);
   assert.match(importer,/Preview the same file again/);
 });
+
+test('unknown basis is allowed for historical staging, not certified prices',()=>{
+  const {validPriceDraft,validBulkPriceRequest,validBulkPriceResult}=validators();
+  const row={masterRecordId:'BD-DGDA-example',amountBdt:'6.00',priceBasis:'UNKNOWN',packDescription:'Unit/pack unknown in source',sourceType:'DGDA_PRICE_OBSERVATION',sourceReference:'Historical dataset observation',effectiveDate:null,observedDate:'2026-12-01',reason:'Historical amount only; basis unknown'};
+  const {masterRecordId,...draft}=row;
+  assert.equal(validPriceDraft(draft),true);
+  assert.equal(validBulkPriceRequest({mode:'preview',rows:[row]}),true);
+  assert.equal(validBulkPriceRequest({mode:'import',rows:[row]}),true);
+  assert.equal(validPriceDraft({...draft,sourceType:'MANUFACTURER_LABEL',effectiveDate:'2026-12-01',observedDate:null}),false);
+  assert.equal(validPriceDraft({...draft,observedDate:null}),false);
+  assert.equal(validBulkPriceResult({mode:'preview',total:1,inserted:0,ready:1,duplicates:0,invalid:0,shopPriceChanged:false,rows:[{row:2,masterRecordId,medicine:null,amountBdt:'6.00',priceBasis:'UNKNOWN',packDescription:row.packDescription,state:'READY',message:'Ready'}]}),true);
+  assert.match(workspace,/item\.priceBasis==='UNKNOWN'/);
+});
