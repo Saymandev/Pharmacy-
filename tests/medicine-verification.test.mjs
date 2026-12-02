@@ -174,3 +174,24 @@ test('one full medicine dataset file can stage only matched evidence in bounded 
   assert.match(importer,/!complete/);
   assert.match(importer,/Preview the same file again/);
 });
+
+
+test('unknown basis historical evidence is bulk-only and is not accepted as a normal verified price',()=>{
+  const {validBulkPriceRequest,validPriceDraft,validBulkPriceResult}=validators();
+  const row={masterRecordId:'BD-DGDA-123',amountBdt:'6.00',priceBasis:'UNKNOWN',packDescription:'Unit/pack unknown in source',sourceType:'DGDA_PRICE_OBSERVATION',sourceReference:'Historical snapshot downloaded 2026-12-01',effectiveDate:null,observedDate:'2026-12-01',reason:'Historical amount only; original date and basis unknown'};
+  assert.equal(validBulkPriceRequest({mode:'preview',rows:[row]}),true);
+  assert.equal(validBulkPriceRequest({mode:'import',rows:[row]}),true);
+  assert.equal(validBulkPriceRequest({mode:'preview',rows:[{...row,packDescription:'Strip of 10'}]}),false);
+  assert.equal(validBulkPriceRequest({mode:'preview',rows:[{...row,sourceType:'MANUFACTURER_LABEL',effectiveDate:'2026-12-01',observedDate:null}]}),false);
+  const {masterRecordId,...draft}=row;
+  assert.equal(validPriceDraft(draft),false);
+  assert.equal(validBulkPriceResult({mode:'preview',total:1,inserted:0,ready:1,duplicates:0,invalid:0,shopPriceChanged:false,rows:[{row:2,masterRecordId,medicine:null,amountBdt:'6.00',priceBasis:'UNKNOWN',packDescription:row.packDescription,state:'READY',message:'Pending'}]}),true);
+  assert.match(workspace,/item\.priceBasis==='UNKNOWN'/);
+  const source=read('src/features/medicine-master/bulk-price-file.ts');
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const mod={exports:{}};
+  new Function('module','exports','require',js)(mod,mod.exports,name=>{assert.equal(name,'./verification-contract');return validators();});
+  const csvHeader='masterRecordId,amountBdt,priceBasis,packDescription,sourceType,sourceReference,effectiveDate,observedDate,reason';
+  const csv=csvHeader+'\n'+Array.from({length:20699},(_,i)=>['BD-DGDA-'+i,row.amountBdt,row.priceBasis,row.packDescription,row.sourceType,row.sourceReference,'',row.observedDate,row.reason].join(',')).join('\n');
+  assert.equal(mod.exports.parsePriceFile(csv).rows.length,20699);
+});
