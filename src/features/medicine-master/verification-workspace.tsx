@@ -102,7 +102,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
       setNotice(`Price evidence ${decision.toLowerCase()}. This is not a change to shop selling prices.`);
       const next=await client.current.request<unknown>(`medicine-master/verification/${encodeURIComponent(row.masterRecordId)}/prices`);
       if(validPriceEvidencePage(next))setPrices(next.data);
-      setReason('');setTick(t=>t+1);
+      setReason('');setRightsReference('');setTick(t=>t+1);
     }catch(e){setError(errorMessage(e));}
     finally{setBusy('');}
   }
