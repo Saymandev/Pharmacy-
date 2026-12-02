@@ -142,7 +142,8 @@ test('unified medicine details expose only source-reviewed reference data, never
   assert.match(modal,/DGDA \/ DGHS registration/);
   assert.match(modal,/Sources & review/);
   assert.match(platform,/onOpenReview/);
-  assert.match(shop,/Reference: ৳/);
+  assert.match(shop,/Reference price/);
+  assert.match(shop,/Historical amount · Unit\/pack unknown · Not MRP/);
   assert.doesNotMatch(modal,/Purchase cost.*=.*amountBdt/);
 });
 
@@ -157,4 +158,12 @@ test('purchase lookup shows reviewed reference evidence without sending a price 
   assert.match(modal,/Level 2 — Clinical Source Verification/);
   assert.doesNotMatch(modal,/Level 3 — Pharmacist Approval/);
   assert.match(modal,/canShowReviewedClinical\(record\)/);
+});
+
+test('historical amounts are separately validated and not accepted as verified unit/pack prices',()=>{
+  const historical={evidenceId:'historical-1',amountBdt:'6.00',priceBasis:'UNKNOWN',sourceType:'DGDA_PRICE_OBSERVATION',observedDate:'2026-12-01',observationSource:'Reviewed source',reviewedAt:'2026-12-02T00:00:00Z'};
+  assert.equal(validMasterRecord({...base,historicalReferencePrices:[historical]}),true);
+  assert.equal(validMasterRecord({...base,historicalReferencePrices:[{...historical,priceBasis:'UNIT'}]}),false);
+  assert.equal(validMasterRecord({...base,historicalReferencePrices:[{...historical,amountBdt:'0'}]}),false);
+  assert.equal(validMasterRecord({...base,reviewedReferencePrices:[historical]}),false);
 });
