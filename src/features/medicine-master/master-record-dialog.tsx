@@ -28,6 +28,7 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
 
   const clinicalApproved=canShowReviewedClinical(record);
   const referencePrices=record.reviewedReferencePrices??[];
+  const historicalPrices=record.historicalReferencePrices??[];
   const officialRegistration=record.registrationSnapshot;
   return <dialog ref={ref} className="master-details-dialog" aria-labelledby="master-details-title"
     aria-describedby="master-details-summary" onCancel={event=>{event.preventDefault();onClose();}}
@@ -77,8 +78,14 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
         {referencePrices.length?<div className="master-reference-table-wrap"><table className="master-reference-table">
           <thead><tr><th>{t('Price')}</th><th>{t('Unit / pack')}</th><th>{t('Source date')}</th><th>{t('Source')}</th></tr></thead>
           <tbody>{referencePrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></td>
-            <td>{p.packDescription}<small>{p.priceBasis}</small></td><td>{p.sourceType==='DGDA_PRICE_OBSERVATION'?`${t('Observed')}: ${p.observedDate}`:`${t('Effective')}: ${p.effectiveDate}`}</td><td>{p.sourceType.replaceAll('_',' ')}{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}</td></tr>)}</tbody>
+            <td>{p.packDescription}<small>{p.priceBasis}</small></td><td>{p.sourceType==='DGDA_PRICE_OBSERVATION'?`${t('Observed')}: ${p.observedDate}`:`${t('Effective')}: ${p.effectiveDate}`}</td><td>{p.sourceType.replaceAll('_',' ')}{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}{p.observationSource&&<small>{p.observationSource}</small>}<small>{t('Reviewed')}: {new Date(p.reviewedAt).toLocaleDateString('en-BD')}</small></td></tr>)}</tbody>
         </table></div>:<p className="master-muted">{t('No accepted reference prices are available yet.')}</p>}
+        <h4>{t('Historical price observations — unknown unit/pack')}</h4>
+        <p className="master-details-warning"><ShieldAlert size={17} aria-hidden="true"/>{t('Historical amount only. Do not use it as a unit price, pack price, current MRP or purchase/sale price.')}</p>
+        {historicalPrices.length?<div className="master-reference-table-wrap"><table className="master-reference-table">
+          <thead><tr><th>{t('Historical amount')}</th><th>{t('Observed')}</th><th>{t('Source & review')}</th></tr></thead>
+          <tbody>{historicalPrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toFixed(2)}</strong><small>{t('Unit/pack unknown · Not MRP')}</small></td><td>{p.observedDate}</td><td>{p.observationSource}<small>{t('Reviewed historical reference')}: {new Date(p.reviewedAt).toLocaleDateString('en-BD')}</small></td></tr>)}</tbody>
+        </table></div>:<p className="master-muted">{t('No published historical amount is available.')}</p>}
         {onOpenReview&&<button type="button" className="master-review-cta" onClick={onOpenReview}><ClipboardCheck size={16}/>{t('Open source & price review queue')}</button>}
       </section>
 
@@ -108,9 +115,9 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
         <p className="master-details-footnote">{t('Clinical approval and source-price verification are separate. Pending clinical drafts are not displayed to shops.')}</p>
         {officialRegistration&&<p className="master-source-line"><strong>{t('Registry')}:</strong> {officialRegistration.sourceSystem}</p>}
         {referencePrices.map(p=><p className="master-source-line" key={p.evidenceId}>
-          <strong>{p.packDescription}:</strong> {p.sourceType.replaceAll('_',' ')} · {p.effectiveDate}
+          <strong>{p.packDescription}:</strong> {p.sourceType.replaceAll('_',' ')} · {p.observedDate??p.effectiveDate}
         </p>)}
-        {!officialRegistration&&referencePrices.length===0&&<p className="master-muted">{t('No reviewed source evidence available yet.')}</p>}
+        {!officialRegistration&&referencePrices.length===0&&historicalPrices.length===0&&<p className="master-muted">{t('No reviewed source evidence available yet.')}</p>}
       </section>
     </div>
   </dialog>;

@@ -49,6 +49,13 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
     return()=>{live.current=false;client.current=null;transport.dispose();};
   },[tenantId,page,activeFilters,revision,load]);
 
+  // Revalidate the catalog when returning to this tab, including publication revocations.
+  useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState==='visible'){setSelected(null);setRevision(n=>n+1);}};
+    document.addEventListener('visibilitychange',refresh);
+    return()=>document.removeEventListener('visibilitychange',refresh);
+  },[]);
+
   function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setSelected(null);setActiveFilters(next);}
   async function requestAccess(event:FormEvent){
     event.preventDefault();if(!canRequest||saving||!client.current||!access||access.allowed||['PENDING','APPROVED'].includes(access.status)||reason.trim().length<10)return;
@@ -86,12 +93,16 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
       {!canRequest&&<p className="master-notice">{t('Only a shop owner with write access can request this feature.')}</p>}
     </div>}
     {!loading&&access?.allowed&&<div className="master-card">
-      <h3>{t('Medicine reference catalog')}</h3>
+      <div className="master-pagination"><h3>{t('Medicine reference catalog')}</h3><button type="button" disabled={loading} onClick={()=>{setSelected(null);setRevision(n=>n+1);}}>{t('Refresh reference data')}</button></div>
       <p className="master-muted">{t('Basic medicine identity fields are available for approved shops. Clinical instructions appear only after professional review. Confirm the actual product label and registration before purchase.')}</p>
       <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} loading={loading} totalItems={catalog?.pagination.totalItems}/>
-      <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic')}</th><th>{t('Form and strength')}</th><th>{t('Manufacturer')}</th><th>{t('Details')}</th></tr></thead>
+      <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic')}</th><th>{t('Form and strength')}</th><th>{t('Manufacturer')}</th><th>{t('Reference price')}</th><th>{t('Details')}</th></tr></thead>
         <tbody>{catalog?.data.map(row=><tr key={row.id}>
-          <td><strong>{row.brandName}</strong><small>{row.sourceDar} · {row.usageScope}</small>{!canShowReviewedClinical(row)&&<small>{t('Basic reference · Clinical review pending')}</small>}</td><td>{row.genericName??'—'}</td><td>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')||'—'}{(row.reviewedReferencePrices?.length??0)>0&&<small>Reference: ৳{row.reviewedReferencePrices?.[0]?.amountBdt} / {row.reviewedReferencePrices?.[0]?.priceBasis.toLowerCase()} {row.reviewedReferencePrices?.[0]?.sourceType==='DGDA_PRICE_OBSERVATION'?'(observed, not MRP)':'(not POS price)'}</small>}</td><td>{row.manufacturer}</td>
+          <td><strong>{row.brandName}</strong><small>{row.sourceDar} · {row.usageScope}</small>{!canShowReviewedClinical(row)&&<small>{t('Basic reference · Clinical review pending')}</small>}</td><td>{row.genericName??'—'}</td><td>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')||'—'}</td><td>{row.manufacturer}</td>
+          <td>{(row.reviewedReferencePrices??[]).map(p=><div key={p.evidenceId}><strong>৳{Number(p.amountBdt).toFixed(2)}</strong> / {t(p.priceBasis==='UNIT'?'Unit':'Pack')}<small>{p.packDescription} · {p.sourceType==='DGDA_PRICE_OBSERVATION'?t('Historical observation, not certified MRP'):t('Reviewed reference, not POS price')}</small><small>{p.observedDate??p.effectiveDate}</small></div>)}
+            {(row.historicalReferencePrices??[]).map(p=><div key={p.evidenceId}><strong>৳{Number(p.amountBdt).toFixed(2)}</strong><small>{t('Historical amount · Unit/pack unknown · Not MRP')}</small><small>{t('Observed')}: {p.observedDate}</small></div>)}
+            {!row.reviewedReferencePrices?.length&&!row.historicalReferencePrices?.length&&<small>{t('No published reference price')}</small>}
+          </td>
           <td><button type="button" className="master-view-button" aria-haspopup="dialog" aria-label={`${t('View details')}: ${row.brandName}`} onClick={()=>setSelected(row)}><Eye size={15} aria-hidden="true"/> {t('View')}</button></td>
         </tr>)}</tbody></table></div>
       {catalog?.data.length===0&&<p className="master-muted">{t('No reference medicines matched this search.')}</p>}

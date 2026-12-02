@@ -13,6 +13,10 @@ export type MasterReferencePrice = {
   evidenceId:string;amountBdt:string;priceBasis:'UNIT'|'PACK';packDescription:string;
   sourceType:string;effectiveDate:string|null;observedDate?:string|null;observationSource?:string|null;reviewedAt:string;
 };
+export type HistoricalReferencePrice = {
+  evidenceId:string;amountBdt:string;priceBasis:'UNKNOWN';sourceType:'DGDA_PRICE_OBSERVATION';
+  observedDate:string;observationSource:string;reviewedAt:string;
+};
 export type MasterRegistrationSnapshot = {
   state:'CONFIRMED';code:string;display:string|null;checkedAt:string;sourceSystem:string;
 };
@@ -33,6 +37,7 @@ export type MasterRecord = {
   approvedPackSizes: string[];
   registrationSnapshot?: MasterRegistrationSnapshot|null;
   reviewedReferencePrices?: MasterReferencePrice[];
+  historicalReferencePrices?: HistoricalReferencePrice[];
   reviewedClinical: null | {
     uses?: string;
     dosage?: string;
@@ -120,6 +125,11 @@ export function validMasterRecord(value: unknown): value is MasterRecord {
       typeof value.registrationSnapshot.code==='string'&&
       (typeof value.registrationSnapshot.display==='string'||value.registrationSnapshot.display===null)&&
       typeof value.registrationSnapshot.checkedAt==='string'&&typeof value.registrationSnapshot.sourceSystem==='string')
+    && (value.historicalReferencePrices===undefined||Array.isArray(value.historicalReferencePrices)&&
+      value.historicalReferencePrices.every((p:unknown)=>object(p)&&typeof p.evidenceId==='string'&&
+        typeof p.amountBdt==='string'&&/^\d{1,8}(?:\.\d{1,2})?$/.test(p.amountBdt)&&Number(p.amountBdt)>0&&
+        p.priceBasis==='UNKNOWN'&&p.sourceType==='DGDA_PRICE_OBSERVATION'&&typeof p.observedDate==='string'&&
+        typeof p.observationSource==='string'&&typeof p.reviewedAt==='string'))
     && (value.reviewedReferencePrices===undefined||Array.isArray(value.reviewedReferencePrices)&&
       value.reviewedReferencePrices.every((p:unknown)=>object(p)&&typeof p.evidenceId==='string'&&
         typeof p.amountBdt==='string'&&['UNIT','PACK'].includes(String(p.priceBasis))&&

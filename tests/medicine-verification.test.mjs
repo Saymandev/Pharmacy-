@@ -187,3 +187,13 @@ test('unknown basis is allowed for historical staging, not certified prices',()=
   assert.equal(validBulkPriceResult({mode:'preview',total:1,inserted:0,ready:1,duplicates:0,invalid:0,shopPriceChanged:false,rows:[{row:2,masterRecordId,medicine:null,amountBdt:'6.00',priceBasis:'UNKNOWN',packDescription:row.packDescription,state:'READY',message:'Ready'}]}),true);
   assert.match(workspace,/item\.priceBasis==='UNKNOWN'/);
 });
+
+test('historical publication requires a distinct decision and documented rights reference',()=>{
+  const {validPriceDecision}=validators();
+  const base={decision:'HISTORICAL_ACCEPTED',revision:1,reason:'Source amount reviewed'};
+  assert.equal(validPriceDecision(base),false);
+  assert.equal(validPriceDecision({...base,rightsReference:'Documented commercial license reference'}),true);
+  assert.equal(validPriceDecision({...base,decision:'ACCEPTED',rightsReference:'Documented commercial license reference'}),false);
+  assert.match(workspace,/Publish historical reference/);
+  assert.match(workspace,/Revoke historical reference/);
+});
