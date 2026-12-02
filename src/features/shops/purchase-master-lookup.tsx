@@ -74,6 +74,10 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
                 <strong>৳{Number(price.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong> / {t(price.priceBasis==='UNIT'?'Unit':'Pack')} · {price.packDescription} · {price.sourceType==='DGDA_PRICE_OBSERVATION'?`${t('Observed')}: ${price.observedDate}`:`${t('Effective')}: ${price.effectiveDate}`}
               </small>)}
               <small>{t('Reference only — verify current printed MRP and supplier cost.')}</small>
+            </div>}
+            {!!row.historicalReferencePrices?.length&&<div className="master-purchase-reference-prices" aria-label={t('Historical reference amounts')}>
+              {row.historicalReferencePrices.map(p=><small key={p.evidenceId}><strong>৳{Number(p.amountBdt).toFixed(2)}</strong> · {t('Historical amount · Unit/pack unknown · Not MRP')} · {t('Observed')}: {p.observedDate}</small>)}
+              <small>{t('Historical amounts must not be used as purchase or selling prices.')}</small>
             </div>}</div>
           <button type="button" disabled={!!busyId||row.usageScope!=='human'} title={row.usageScope!=='human'?t('Only verified human medicines can be attached to a pharmacy purchase'):undefined}
             onClick={()=>void attachMedicine(row)}>{t(row.usageScope!=='human'?'Reference only':busyId===row.id?'Adding…':'Use in purchase')}</button>
