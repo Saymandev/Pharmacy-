@@ -178,9 +178,10 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
             <small>{item.sourceType.replace(/_/g,' ')} · {item.sourceType==='DGDA_PRICE_OBSERVATION'?'Observed: '+item.observedDate:'Effective: '+item.effectiveDate}</small>
             <small className="verify-break">Source: {item.sourceReference}</small>
             {item.reviewNote&&<small>Review note: {item.reviewNote}</small>}
+            {item.priceBasis==='UNKNOWN'&&<p className="master-muted">Historical amount only. Unit/pack not verified; internal evidence cannot be accepted or shown to shops. Add new evidence with a verified basis and source to publish a reference price.</p>}
             {canManage&&item.reviewStatus==='PENDING'&&<div className="verify-price-review"><label>Audit reason
               <input value={reason} maxLength={1000} disabled={blocked||!!busy} onChange={e=>setReason(e.target.value)}/>
-            </label><div className="master-actions"><button type="button" disabled={blocked||!!busy||reason.trim().length<5}
+            </label><div className="master-actions"><button type="button" disabled={blocked||!!busy||reason.trim().length<5||item.priceBasis==='UNKNOWN'}
                 onClick={()=>void reviewPrice(item,'ACCEPTED')}>Accept evidence</button>
               <button type="button" disabled={blocked||!!busy||reason.trim().length<5}
                 onClick={()=>void reviewPrice(item,'REJECTED')}>Reject</button></div></div>}
