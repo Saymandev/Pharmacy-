@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {BadgeCheck,ClipboardCheck,Eye,Search,ShieldAlert,X} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
+import {registryBatchCandidates,runRegistryBatch,type RegistryBatchResult} from './registry-batch';
 import {BulkPriceImport} from './bulk-price-import';
 import {createCommercialClient} from '../platform/commercial-client';
 import {validVerificationPage,validPriceEvidencePage,validPriceDraft,
@@ -25,6 +26,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
   const [searchText,setSearchText]=useState(initialSearch),[search,setSearch]=useState(initialSearch),[registry,setRegistry]=useState(''),[price,setPrice]=useState('');
   const [page,setPage]=useState(1),[tick,setTick]=useState(0);
   const [records,setRecords]=useState<VerificationPage|null>(null),[loading,setLoading]=useState(true);
+  const [batchResults,setBatchResults]=useState<RegistryBatchResult[]>([]);
   const [selected,setSelected]=useState<VerificationRecord|null>(null),[prices,setPrices]=useState<PriceEvidence[]>([]);
   const [draft,setDraft]=useState<PriceDraft>(defaults),[reason,setReason]=useState('');
   const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -61,6 +63,21 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
     }catch(e){setError(errorMessage(e));}
     finally{setBusy('');}
   }
+  async function checkPage(){
+    const transport=client.current;
+    const eligible=registryBatchCandidates(records?.data??[]);
+    if(!transport||!canManage||blocked||busy||loading||!eligible.length)return;
+    setBusy('registry-batch');setError('');setNotice('');setBatchResults([]);
+    try{
+      const results=await runRegistryBatch(eligible,
+        row=>transport.request<{registryState:string}>(`medicine-master/verification/${encodeURIComponent(row.id)}/registry-check`,'POST',{},crypto.randomUUID()),
+        ()=>new Promise<void>(resolve=>setTimeout(resolve,1200)),
+        item=>setBatchResults(previous=>[...previous,item]));
+      setNotice(`Checked ${results.length} of ${eligible.length} candidates. ${results.filter(r=>r.state==='CONFIRMED').length} official matches. ${results.some(r=>r.state==='UNAVAILABLE'||r.state==='ERROR')?'Stopped because the source or request was unavailable; remaining records were not checked.':''}`);
+    }catch(e){setError(errorMessage(e));}
+    finally{setBusy('');setTick(t=>t+1);}
+  }
+
   async function addPrice(){
     if(!selected||!canManage||blocked||busy||!client.current||!validPriceDraft(draft))return;
     setBusy('price');setError('');setNotice('');
@@ -93,19 +110,28 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
       <p>DAR + brand gives a candidate code, not proof of registration. A record is Confirmed only after an exact official lookup. Price entries require evidence and a separate review step; they never overwrite a shop's purchase, sale or MRP fields.</p>
       <small>Official code system: <a href="https://fhir.dghs.gov.bd/core/CodeSystem-dgda-drug-registry.html" target="_blank" rel="noopener noreferrer">DGHS/DGDA Registry</a></small>
     </div></div>
-    {error&&<p className="master-notice" role="alert">{error} <button type="button" onClick={()=>setTick(t=>t+1)}>Retry</button></p>}
+    {error&&<p className="master-notice" role="alert">{error} <button type="button" disabled={!!busy} onClick={()=>setTick(t=>t+1)}>Retry</button></p>}
     {notice&&<p className="master-notice" role="status">{notice}</p>}
     <section className="master-card">
       <h3><ClipboardCheck size={19}/> Registration & price verification</h3>
-      <form className="verify-filters" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchText.trim());}}>
+      {canManage&&<div className="master-actions">
+        <button type="button" disabled={blocked||!!busy||loading||!registryBatchCandidates(records?.data??[]).length} onClick={()=>void checkPage()}>
+          {busy==='registry-batch'?'Checking candidates…':'Check up to 5 registry candidates on this page'}
+        </button>
+        <small>Checks unchecked or unavailable human medicine candidates only. Stops on source failure; no guessed registrations.</small>
+      </div>}
+      {batchResults.length>0&&<div aria-live="polite" className="master-notice">
+        {batchResults.map(item=><p key={item.id}>{item.brandName}: <strong>{item.state}</strong>{item.message? ` — ${item.message}`:''}</p>)}
+      </div>}
+      <form className="verify-filters" onSubmit={e=>{e.preventDefault();if(busy)return;setPage(1);setSearch(searchText.trim());}}>
         <label>Brand, generic, manufacturer or DAR
           <input value={searchText} maxLength={120} placeholder="Search medicine" onChange={e=>setSearchText(e.target.value)}/>
         </label>
-        <label>Registry state<select value={registry} onChange={e=>{setPage(1);setRegistry(e.target.value);}}>
+        <label>Registry state<select disabled={!!busy} value={registry} onChange={e=>{setPage(1);setRegistry(e.target.value);}}>
           <option value="">All</option><option value="UNCHECKED">Not checked</option>
           <option value="CONFIRMED">Confirmed</option><option value="NEEDS_REVIEW">Needs review</option><option value="UNAVAILABLE">Unavailable</option>
         </select></label>
-        <label>Price evidence<select value={price} onChange={e=>{setPage(1);setPrice(e.target.value);}}>
+        <label>Price evidence<select disabled={!!busy} value={price} onChange={e=>{setPage(1);setPrice(e.target.value);}}>
           <option value="">All</option><option value="MISSING">No price evidence</option>
           <option value="PENDING">Pending</option><option value="ACCEPTED">Reviewed</option><option value="REJECTED">Rejected</option>
         </select></label>
@@ -120,13 +146,13 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
           {row.registryState??'UNCHECKED'}</span></td>
         <td>{row.priceAmountBdt?fmt(row.priceAmountBdt):'—'}
           <small>{row.priceStatus??'No evidence'}{row.priceBasis?` · ${row.priceBasis.toLowerCase()}`:''}</small></td>
-        <td><button type="button" className="master-view-button" onClick={()=>void open(row)}><Eye size={15}/> View</button></td>
+        <td><button type="button" className="master-view-button" disabled={!!busy} onClick={()=>void open(row)}><Eye size={15}/> View</button></td>
       </tr>)}</tbody></table></div>
       {loading&&<p className="master-muted" role="status">Loading medicine verification…</p>}
       {!loading&&records?.data.length===0&&<p className="master-muted">No medicines match these filters.</p>}
-      <div className="master-pagination"><button type="button" disabled={loading||page===1} onClick={()=>setPage(v=>v-1)}>Previous</button>
+      <div className="master-pagination"><button type="button" disabled={loading||!!busy||page===1} onClick={()=>setPage(v=>v-1)}>Previous</button>
         <span>{page} / {Math.max(1,records?.pagination.totalPages??1)} · {records?.pagination.totalItems??0} medicines</span>
-        <button type="button" disabled={loading||!records?.pagination.hasNextPage} onClick={()=>setPage(v=>v+1)}>Next</button></div>
+        <button type="button" disabled={loading||!!busy||!records?.pagination.hasNextPage} onClick={()=>setPage(v=>v+1)}>Next</button></div>
     </section>
     {selected&&<div className="verify-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
       <section className="verify-dialog" role="dialog" aria-modal="true" aria-labelledby="verify-heading">
