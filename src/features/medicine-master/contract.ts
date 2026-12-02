@@ -11,7 +11,7 @@ export type MasterAccess = {
 
 export type MasterReferencePrice = {
   evidenceId:string;amountBdt:string;priceBasis:'UNIT'|'PACK';packDescription:string;
-  sourceType:string;effectiveDate:string;reviewedAt:string;
+  sourceType:string;effectiveDate:string|null;observedDate?:string|null;reviewedAt:string;
 };
 export type MasterRegistrationSnapshot = {
   state:'CONFIRMED';code:string;display:string|null;checkedAt:string;sourceSystem:string;
@@ -124,7 +124,7 @@ export function validMasterRecord(value: unknown): value is MasterRecord {
       value.reviewedReferencePrices.every((p:unknown)=>object(p)&&typeof p.evidenceId==='string'&&
         typeof p.amountBdt==='string'&&['UNIT','PACK'].includes(String(p.priceBasis))&&
         typeof p.packDescription==='string'&&typeof p.sourceType==='string'&&
-        typeof p.effectiveDate==='string'&&
+        (p.sourceType==='DGDA_PRICE_OBSERVATION'?p.effectiveDate===null&&typeof p.observedDate==='string':typeof p.effectiveDate==='string'&&p.observedDate==null)&&
         typeof p.reviewedAt==='string'));
 }
 export function validMasterRequest(value: unknown): value is MasterAccessRequest {
