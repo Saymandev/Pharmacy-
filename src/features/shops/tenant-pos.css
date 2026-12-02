@@ -656,3 +656,18 @@ html[data-theme="dark"] .tenant-pos-screen { --pos-on-brand: #102018; }
  .tenant-pos-screen .tenant-pos-more-tools>summary span{display:none}
  .tenant-pos-screen .tenant-pos-medicines.cards .pos-card-cell .pos-product-footer{padding:0 8px 8px}
 }
+
+/* Committed sale preview sits above the cashier in both inline and full-screen POS. */
+.tenant-pos-screen .tenant-pos-receipt-modal {
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 24px);
+ padding:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);
+}
+.tenant-pos-receipt-modal[open]{display:flex;flex-direction:column}
+.tenant-pos-receipt-modal::backdrop{background:#00160f99}
+.tenant-pos-receipt-modal>header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tenant-pos-receipt-modal>header h2{font-size:18px;margin:0}
+.tenant-pos-receipt-modal>header button{min-width:36px;min-height:36px}
+.tenant-pos-receipt-modal .tenant-pos-receipt{min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px}
+.tenant-pos-receipt-modal .tenant-pos-receipt article{margin-inline:auto;max-width:100%;box-sizing:border-box}
+.tenant-pos-receipt-modal .tenant-pos-receipt>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+@media(max-width:480px){.tenant-pos-receipt-modal .tenant-pos-receipt article{padding:14px}}
