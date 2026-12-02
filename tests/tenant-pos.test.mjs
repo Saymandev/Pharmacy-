@@ -32,3 +32,18 @@ test('partial receipt checks exact customer, advance-inclusive paid amount and r
  const due={...credit,advanceAmount:0,payments:[]};assert.ok(validPosResult({...result,paymentStatus:'due',paidAmount:'0',dueAmount:'30.45'},'a','u',due));
 });
 test('customer paths reject deletion, identity routes and unimplemented allocations',()=>{const c={session:'true',workspace:'true',writes:'true',base:'https://backend.test/api/v1'};assert.ok(tenantWorkspaceTarget('a',['customers'],'GET',c));assert.ok(tenantWorkspaceTarget('a',['customers',id],'GET',c));for(const [path,method]of [[['customers',id],'DELETE'],[['customers',id,'advance-allocations'],'POST'],[['customers',id,'balance'],'PATCH'],[['customers','bad'],'GET']])assert.equal(tenantWorkspaceTarget('a',path,method,c),null);});
+
+test('item discounts persist as native sale item fields and compose with invoice discount and VAT',()=>{
+ const percent=buildPosBody(id,[{...lines[0],discountMode:'percent',discountValue:'10'}],1,5,'',id,'cash');
+ assert.equal(percent.saleItems[0].discountPercentage,10);assert.equal(percent.payments[0].amount,27.3);assert.ok(validPosBody(percent));
+ const fixed=buildPosBody(id,[{...lines[0],discountMode:'fixed',discountValue:'3'}],1,5,'',id,'cash');
+ assert.equal(fixed.saleItems[0].discountAmount,3);assert.equal(fixed.payments[0].amount,27.3);
+ assert.deepEqual(posTotals(fixed.saleItems,1,5),{subtotal:27,discount:1,tax:1.3,total:27.3});
+ const discounted={...result,totalPrice:'27',discountAmount:'1',taxAmount:'1.30',netPrice:'27.30',paidAmount:'27.30',saleItems:[{...result.saleItems[0],discountAmount:'3',totalPrice:'27'}]};
+ assert.ok(validPosResult(discounted,'a','u',fixed));assert.ok(validPosResult(discounted,'a','u',percent));
+ assert.equal(validPosResult({...discounted,saleItems:[{...discounted.saleItems[0],discountAmount:'2'}]},'a','u',fixed),false);
+ assert.throws(()=>buildPosBody(id,[{...lines[0],discountMode:'percent',discountValue:'101'}],0,0,'',id,'cash'));
+ assert.throws(()=>buildPosBody(id,[{...lines[0],discountMode:'fixed',discountValue:'31'}],0,0,'',id,'cash'));
+ assert.equal(validPosBody({...fixed,saleItems:[{...fixed.saleItems[0],discountPercentage:10}]}),false);
+ assert.equal(posTotals([{price:.05,quantity:1,discountPercentage:10}],0,0).subtotal,.04);
+});

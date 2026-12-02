@@ -573,6 +573,12 @@ async function listen(server){await new Promise(resolve=>server.listen(0,'127.0.
      await discountField.fill('0');assert.equal(Number(await collect.inputValue()),originalTotal,'removing discount restores collection');
      await vatField.fill('10');assert.equal(Number(await collect.inputValue()),Number((originalTotal*1.10).toFixed(2)),'VAT updates automatic collection');
      await vatField.fill('0');
+     const itemDiscount=cashier.getByRole('spinbutton',{name:'Item discount Main medicine',exact:true});
+     const itemMode=cashier.getByLabel('Discount type Main medicine',{exact:true});
+     await itemDiscount.fill('2');assert.equal(Number(await collect.inputValue()),originalTotal-2,'line discount updates auto collection');
+     await itemMode.selectOption('percent');await itemDiscount.fill('10');assert.equal(Number(await collect.inputValue()),Number((originalTotal*.9).toFixed(2)));
+     await itemDiscount.fill('101');assert.equal(await cashier.getByRole('button',{name:'Complete sale',exact:true}).isDisabled(),true);
+     await itemDiscount.fill('0');assert.equal(Number(await collect.inputValue()),originalTotal);
      await collect.fill('5');await discountField.fill('1');assert.equal(await collect.inputValue(),'5','manual partial payment is preserved');
      await discountField.fill('0');await collect.fill('');
      await cashier.getByRole('button',{name:'Back to cart',exact:true}).click();
