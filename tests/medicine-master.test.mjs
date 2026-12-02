@@ -145,3 +145,16 @@ test('unified medicine details expose only source-reviewed reference data, never
   assert.match(shop,/Reference: ৳/);
   assert.doesNotMatch(modal,/Purchase cost.*=.*amountBdt/);
 });
+
+
+test('purchase lookup shows reviewed reference evidence without sending a price on attach',()=>{
+  const picker=readFileSync(new URL('../src/features/shops/purchase-master-lookup.tsx',import.meta.url),'utf8');
+  const modal=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');
+  assert.match(picker,/row\.reviewedReferencePrices\.map/);
+  assert.match(picker,/price\.priceBasis/);
+  assert.match(picker,/price\.effectiveDate/);
+  assert.match(picker,/medicineMasterAttach\(row\.id,crypto\.randomUUID\(\)\)/);
+  assert.match(modal,/Level 2 — Clinical Source Verification/);
+  assert.doesNotMatch(modal,/Level 3 — Pharmacist Approval/);
+  assert.match(modal,/canShowReviewedClinical\(record\)/);
+});
