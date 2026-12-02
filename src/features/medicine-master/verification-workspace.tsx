@@ -94,7 +94,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
     finally{setBusy('');}
   }
   async function reviewPrice(row:PriceEvidence,decision:'ACCEPTED'|'REJECTED'){
-    if(!client.current||!canManage||blocked||busy||reason.trim().length<5)return;
+    if(!client.current||!canManage||blocked||busy||reason.trim().length<5||(decision==='ACCEPTED'&&row.priceBasis==='UNKNOWN'))return;
     setBusy('review');setError('');setNotice('');
     try{
       await client.current.request(`medicine-master/verification/prices/${encodeURIComponent(row.id)}/decision`,
@@ -175,12 +175,13 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
           {prices.map(item=><div key={item.id} className="verify-price-item">
             <div><strong>{fmt(item.amountBdt)}</strong> / {item.priceBasis.toLowerCase()} — {item.packDescription}
               <span className="master-pill" data-status={item.reviewStatus.toLowerCase()}>{item.reviewStatus}</span></div>
-            <small>{item.sourceType.replace(/_/g,' ')} · {item.sourceType==='DGDA_PRICE_OBSERVATION'?'Observed: '+item.observedDate:'Effective: '+item.effectiveDate}</small>
+            <small>{item.sourceType.replace(/_/g,' ')} · {item.sourceType==='DGDA_PRICE_OBSERVATION'?(item.priceBasis==='UNKNOWN'?'Snapshot retrieved: ':'Observed: ')+item.observedDate:'Effective: '+item.effectiveDate}</small>
             <small className="verify-break">Source: {item.sourceReference}</small>
+            {item.priceBasis==='UNKNOWN'&&<small>Historical amount only. Unit/pack unknown; cannot accept or publish. Submit separate verified evidence.</small>}
             {item.reviewNote&&<small>Review note: {item.reviewNote}</small>}
             {canManage&&item.reviewStatus==='PENDING'&&<div className="verify-price-review"><label>Audit reason
               <input value={reason} maxLength={1000} disabled={blocked||!!busy} onChange={e=>setReason(e.target.value)}/>
-            </label><div className="master-actions"><button type="button" disabled={blocked||!!busy||reason.trim().length<5}
+            </label><div className="master-actions"><button type="button" disabled={blocked||!!busy||reason.trim().length<5||item.priceBasis==='UNKNOWN'}
                 onClick={()=>void reviewPrice(item,'ACCEPTED')}>Accept evidence</button>
               <button type="button" disabled={blocked||!!busy||reason.trim().length<5}
                 onClick={()=>void reviewPrice(item,'REJECTED')}>Reject</button></div></div>}
