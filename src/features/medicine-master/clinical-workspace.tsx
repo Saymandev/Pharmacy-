@@ -198,8 +198,6 @@ export function MedicineClinicalWorkspace({canManage,blocked}:{canManage:boolean
             {detail.sourceCheck&&<small>Checked: {new Date(detail.sourceCheck.checkedAt).toLocaleString('en-BD')}</small>}
             {canManage&&<button type="button" disabled={blocked||!!busy} onClick={()=>void checkSource()}>{busy==='source'?'Checking official sources…':'Recheck FDA and DailyMed'}</button>}
             <p className="master-muted">A source match is not confirmation of Bangladesh-approved use, formulation or dose.</p>
-            <h3>Level 3 — Pharmacist approval</h3>
-            <p>Pending. A licensed pharmacist must verify the specific Bangladesh product. This draft cannot be published.</p>
           </div>
           {detailKeys.map(key=><details className="clinical-section" key={key} open={key==='uses'}>
             <summary>{titles[key]} {detail.payload.clinical[key]?'':'(not provided)'}</summary>
