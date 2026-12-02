@@ -43,3 +43,17 @@ test('verification routes stay inside strict platform proxy',()=>{
   assert.match(workspace,/No Shop MRP or POS price was changed/);
   assert.doesNotMatch(workspace,/fetch\(['"]https?:\/\//);
 });
+
+
+test('bulk price contract requires exact medicine identities and bounded evidence rows',()=>{
+  const {validBulkPriceRequest}=validators();
+  const row={masterRecordId:'DGDA-1',amountBdt:'25.50',priceBasis:'PACK',packDescription:'Strip of 10',sourceType:'MANUFACTURER_LABEL',sourceReference:'Manufacturer package evidence',effectiveDate:'2026-12-01',reason:'Source image inspected'};
+  assert.equal(validBulkPriceRequest({mode:'preview',rows:[row]}),true);
+  assert.equal(validBulkPriceRequest({mode:'import',rows:[{...row,masterRecordId:''}]}),false);
+  assert.equal(validBulkPriceRequest({mode:'import',rows:[{...row,amountBdt:'0'}]}),false);
+  assert.equal(validBulkPriceRequest({mode:'import',rows:Array(201).fill(row)}),false);
+  assert.equal(validBulkPriceRequest({mode:'publish',rows:[row]}),false);
+  assert.match(policy,/bulk-prices/);
+  assert.match(route,/validBulkPriceRequest\(value\)/);
+  assert.match(workspace,/BulkPriceImport/);
+});

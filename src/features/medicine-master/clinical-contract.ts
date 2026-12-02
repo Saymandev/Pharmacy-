@@ -1,3 +1,4 @@
+export type ClinicalSourceCheck={state:'MATCHED'|'NEEDS_REVIEW'|'UNAVAILABLE';reason:string;checkedAt:string};
 export type ClinicalReviewStatus='PENDING'|'FLAGGED'|'REJECTED';
 export type ClinicalSections={
   uses:string;dosage:string;sideEffects:string;warnings:string;contraindications:string;
@@ -6,7 +7,7 @@ export type ClinicalSections={
 export type ClinicalDraftSummary={
   id:string;genericName:string;genericKey:string;setId:string;sourceSha256:string;
   reviewStatus:ClinicalReviewStatus;reviewNote:string|null;reviewedAt:string|null;
-  revision:number;createdAt:string;updatedAt:string;
+  revision:number;createdAt:string;updatedAt:string;sourceCheck?:ClinicalSourceCheck|null;
   payload:{label:{brand?:string|null;manufacturer?:string|null;effectiveDate?:string|null;
     productType?:string|null};provenance:{dailyMedVerified?:boolean;fdaLabelUrl?:string;dailyMedSplUrl?:string}};
 };
@@ -26,6 +27,13 @@ export type ClinicalPage={
 
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const status=(v:unknown):v is ClinicalReviewStatus=>['PENDING','FLAGGED','REJECTED'].includes(String(v));
+export function validClinicalSourceRequest(value:unknown):value is {revision:number}{
+  return object(value)&&Object.keys(value).length===1&&Number.isInteger(value.revision)&&Number(value.revision)>0;
+}
+export function validClinicalSourceCheck(value:unknown):value is ClinicalSourceCheck{
+  return object(value)&&['MATCHED','NEEDS_REVIEW','UNAVAILABLE'].includes(String(value.state))
+    &&typeof value.reason==='string'&&typeof value.checkedAt==='string';
+}
 export function validClinicalTriage(value:unknown):value is {
   decision:ClinicalReviewStatus;revision:number;reason:string
 }{
@@ -38,6 +46,7 @@ export function validClinicalSummary(value:unknown):value is ClinicalDraftSummar
   return object(value)&&typeof value.id==='string'&&!!value.id
     &&typeof value.genericName==='string'&&typeof value.setId==='string'
     &&typeof value.sourceSha256==='string'&&status(value.reviewStatus)
+    &&(value.sourceCheck==null||validClinicalSourceCheck(value.sourceCheck))
     &&(value.reviewNote===null||typeof value.reviewNote==='string')
     &&(value.reviewedAt===null||typeof value.reviewedAt==='string')
     &&Number.isInteger(value.revision)&&Number(value.revision)>0
