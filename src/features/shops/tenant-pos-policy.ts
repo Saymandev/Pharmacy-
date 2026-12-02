@@ -5,8 +5,9 @@ const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** The cashier prints automatically unless this user explicitly switched it off. */
 export function posAutoPrintPreference(stored:string|null):boolean{return stored!=='0';}
-export type PosLine={medicine:CatalogMedicine;stock:CatalogStock;quantity:number};
-export type PosBody={branchId:string;customerId?:string;type:'pos';status:'completed';discountAmount:number;taxPercentage:number;note:string;advanceAmount:number;saleItems:{stockId:string;quantity:number;price:number}[];payments:{accountId:string;amount:number;paymentMethod:string;note:string}[]};
+export type PosLine={medicine:CatalogMedicine;stock:CatalogStock;quantity:number;discountValue?:string;discountMode?:'fixed'|'percent'};
+export type PosPricedLine={price:number;quantity:number;discountAmount?:number;discountPercentage?:number};
+export type PosBody={branchId:string;customerId?:string;type:'pos';status:'completed';discountAmount:number;taxPercentage:number;note:string;advanceAmount:number;saleItems:(PosPricedLine&{stockId:string})[];payments:{accountId:string;amount:number;paymentMethod:string;note:string}[]};
 export type PosCustomer={id:string;tenantId:string;name:string;phone:string;customerNumber:string|null;balance:number|string;isWalkIn:boolean};
 export function validPosCustomer(value:unknown,tenantId:string):value is PosCustomer{
  if(!object(value)||!uuid(value.id)||value.tenantId!==tenantId||typeof value.name!=='string'||typeof value.phone!=='string'||!(value.customerNumber===null||typeof value.customerNumber==='string')||typeof value.isWalkIn!=='boolean')return false;
@@ -26,9 +27,28 @@ export function posFundingPreview(total:number,payment:number|null,advance:numbe
  const due=net-cash-wallet;
  return {payment:Number(cash)/100,advance:Number(wallet)/100,paid:Number(cash+wallet)/100,due:Number(due)/100,status:due===BigInt(0)?'paid':cash+wallet>BigInt(0)?'partial':'due'};
 }
-export function posTotals(lines:{price:number;quantity:number}[],discount:number,taxPercentage:number){
+export function posLineDiscount(line:PosPricedLine):bigint{
+ if(!Number.isInteger(line.quantity)||line.quantity<1||line.quantity>99999999)throw new Error('Quantity must be a positive whole number.');
+ const gross=purchaseCents(line.price)*BigInt(line.quantity);
+ if(line.discountAmount!==undefined&&line.discountPercentage!==undefined)throw new Error('Choose discount percentage or amount.');
+ const rate=purchaseCents(line.discountPercentage??0);
+ if(rate>BigInt(10000))throw new Error('Item discount cannot exceed 100%.');
+ const amount=line.discountAmount===undefined?(gross*rate+BigInt(5000))/BigInt(10000):purchaseCents(line.discountAmount);
+ if(amount>gross)throw new Error('Item discount exceeds line total.');
+ return amount;
+}
+export function posLineInput(line:PosLine):PosPricedLine{
+ const value=Number(line.discountValue??0),mode=line.discountMode??'fixed';
+ if(mode!=='fixed'&&mode!=='percent')throw new Error('Invalid item discount type.');
+ const priced={price:Number(line.medicine.salePrice),quantity:line.quantity,...(value===0?{}:mode==='percent'?{discountPercentage:value}:{discountAmount:value})};
+ posLineDiscount(priced);return priced;
+}
+export function posLineNet(line:PosLine):number|null{
+ try{const priced=posLineInput(line);return Number(purchaseCents(priced.price)*BigInt(priced.quantity)-posLineDiscount(priced))/100;}catch{return null;}
+}
+export function posTotals(lines:PosPricedLine[],discount:number,taxPercentage:number){
  let gross=BigInt(0);if(!lines.length||lines.length>50)throw new Error('Choose 1 to 50 stock lines.');
- for(const line of lines){if(!Number.isInteger(line.quantity)||line.quantity<1||line.quantity>99999999)throw new Error('Quantity must be a positive whole number.');gross+=purchaseCents(line.price)*BigInt(line.quantity);}
+ for(const line of lines){if(!Number.isInteger(line.quantity)||line.quantity<1||line.quantity>99999999)throw new Error('Quantity must be a positive whole number.');gross+=purchaseCents(line.price)*BigInt(line.quantity)-posLineDiscount(line);}
  const reduction=purchaseCents(discount),rate=purchaseCents(taxPercentage);if(rate>BigInt(10000)||reduction>gross||gross>BigInt(9999999999))throw new Error('Check the discount, VAT and total.');
  const taxable=gross-reduction,tax=(taxable*rate+BigInt(5000))/BigInt(10000),net=taxable+tax;if(net>BigInt(9999999999))throw new Error('Sale amount is outside the supported range.');
  return {subtotal:Number(gross)/100,discount:Number(reduction)/100,tax:Number(tax)/100,total:Number(net)/100};
@@ -41,7 +61,7 @@ export function validPosBody(value:unknown):value is PosBody{
 export function validPosFields(v:Record<string,unknown>,status:'completed'|'pending'='completed'):boolean{
  if(!uuid(v.branchId)||'customerId'in v&&!uuid(v.customerId)||v.type!=='pos'||v.status!==status||typeof v.note!=='string'||v.note.length>2000||!Array.isArray(v.saleItems)||!Array.isArray(v.payments)||v.payments.length>10)return false;
  const seen=new Set<string>();try{
-  for(const line of v.saleItems){if(!object(line)||Object.keys(line).length!==3||!Object.keys(line).every(k=>['stockId','quantity','price'].includes(k))||!uuid(line.stockId)||seen.has(line.stockId)||typeof line.price!=='number'||typeof line.quantity!=='number')return false;seen.add(line.stockId);}
+  for(const line of v.saleItems){if(!object(line)||!Object.keys(line).every(k=>['stockId','quantity','price','discountAmount','discountPercentage'].includes(k))||!uuid(line.stockId)||seen.has(line.stockId)||typeof line.price!=='number'||typeof line.quantity!=='number')return false;seen.add(line.stockId);}
   const totals=posTotals(v.saleItems as PosBody['saleItems'],v.discountAmount as number,v.taxPercentage as number);let paid=BigInt(0);
   for(const p of v.payments){if(!object(p)||Object.keys(p).length!==4||!Object.keys(p).every(k=>['accountId','amount','paymentMethod','note'].includes(k))||!uuid(p.accountId)||!supplierPaymentMethods.includes(p.paymentMethod as typeof supplierPaymentMethods[number])||typeof p.note!=='string'||p.note.length>2000||purchaseCents(p.amount)<=BigInt(0))return false;paid+=purchaseCents(p.amount);}
   const advance=purchaseCents(v.advanceAmount),total=purchaseCents(totals.total);if(status==='pending')return v.payments.length===0&&advance===BigInt(0);return v.customerId?paid+advance<=total:advance===BigInt(0)&&paid===total;
@@ -60,15 +80,15 @@ export function buildPosBody(branchId:string,lines:PosLine[],discount:number,tax
 }
 export function posSaleItems(branchId:string,lines:PosLine[]){
  for(const line of lines)if(line.medicine.tenantId!==line.stock.tenantId||line.stock.branchId!==branchId||!line.medicine.isActive||!line.medicine.stocks.some(s=>s.id===line.stock.id)||!saleableStock(line.stock)||line.quantity>line.stock.quantity)throw new Error('Check the active medicine, batch and available quantity.');
- return lines.map(line=>({stockId:line.stock.id,quantity:line.quantity,price:Number(line.medicine.salePrice)}));
+ return lines.map(line=>({stockId:line.stock.id,...posLineInput(line)}));
 }
-export type PosReceipt={id:string;tenantId:string;branchId:string;customerId:string;userId:string;invoiceNumber:string;status:'completed';paymentStatus:'paid'|'partial'|'due';totalPrice:string|number;discountAmount:string|number;taxAmount:string|number;netPrice:string|number;paidAmount:string|number;dueAmount:string|number;createdAt:string;saleItems:{id:string;saleId:string;tenantId:string;branchId:string;stockId:string;itemName:string;unit:string;quantity:number|string;price:number|string;totalPrice:number|string}[]};
+export type PosReceipt={id:string;tenantId:string;branchId:string;customerId:string;userId:string;invoiceNumber:string;status:'completed';paymentStatus:'paid'|'partial'|'due';totalPrice:string|number;discountAmount:string|number;taxAmount:string|number;netPrice:string|number;paidAmount:string|number;dueAmount:string|number;createdAt:string;saleItems:{id:string;saleId:string;tenantId:string;branchId:string;stockId:string;itemName:string;unit:string;quantity:number|string;price:number|string;discountAmount?:number|string;totalPrice:number|string}[]};
 export function validPosResult(value:unknown,tenantId:string,userId:string,body:PosBody):value is PosReceipt{
  if(!object(value)||!uuid(value.id)||!uuid(value.customerId)||body.customerId&&value.customerId!==body.customerId||value.tenantId!==tenantId||value.branchId!==body.branchId||value.userId!==userId||value.status!=='completed'||typeof value.invoiceNumber!=='string'||typeof value.createdAt!=='string'||!Number.isFinite(Date.parse(value.createdAt))||!Array.isArray(value.saleItems)||value.saleItems.length!==body.saleItems.length)return false;
  try{const totals=posTotals(body.saleItems,body.discountAmount,body.taxPercentage),amount=(v:unknown)=>{if(typeof v!=='number'&&!(typeof v==='string'&&v.trim()))throw new Error('Invalid amount');return purchaseCents(Number(v));};
   const paid=body.payments.reduce((n,p)=>n+purchaseCents(p.amount),purchaseCents(body.advanceAmount)),due=purchaseCents(totals.total)-paid,status=due===BigInt(0)?'paid':paid>BigInt(0)?'partial':'due';
   if(value.paymentStatus!==status||amount(value.totalPrice)!==amount(totals.subtotal)||amount(value.discountAmount)!==amount(totals.discount)||amount(value.taxAmount)!==amount(totals.tax)||amount(value.netPrice)!==amount(totals.total)||amount(value.paidAmount)!==paid||amount(value.dueAmount)!==due)return false;
-  const seen=new Set();for(const line of value.saleItems){if(!object(line)||!uuid(line.id)||seen.has(line.stockId)||line.saleId!==value.id||line.tenantId!==tenantId||line.branchId!==body.branchId||typeof line.itemName!=='string'||typeof line.unit!=='string')return false;seen.add(line.stockId);const source=body.saleItems.find(s=>s.stockId===line.stockId);if(!source||Number(line.quantity)!==source.quantity||amount(line.price)!==amount(source.price)||amount(line.totalPrice)!==purchaseCents(source.price)*BigInt(source.quantity))return false;}
+  const seen=new Set();for(const line of value.saleItems){if(!object(line)||!uuid(line.id)||seen.has(line.stockId)||line.saleId!==value.id||line.tenantId!==tenantId||line.branchId!==body.branchId||typeof line.itemName!=='string'||typeof line.unit!=='string')return false;seen.add(line.stockId);const source=body.saleItems.find(s=>s.stockId===line.stockId);if(!source||Number(line.quantity)!==source.quantity||amount(line.price)!==amount(source.price)||amount(line.discountAmount??0)!==posLineDiscount(source)||amount(line.totalPrice)!==purchaseCents(source.price)*BigInt(source.quantity)-posLineDiscount(source))return false;}
   return true;
  }catch{return false;}
 }
