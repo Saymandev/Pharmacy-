@@ -21,7 +21,7 @@ export function platformTarget(path:string[],method:string,config={enabled:proce
  const medicineMasterWrite=config.writes==='true'&&method==='POST'&&path[0]==='medicine-master'&&(
   path.length===2&&path[1]==='import'||
   path.length===3&&path[1]==='clinical-drafts'&&path[2]==='import'||
-  path.length===4&&path[1]==='clinical-drafts'&&id(path[2])&&path[3]==='decision'||
+  path.length===4&&path[1]==='clinical-drafts'&&id(path[2])&&['decision','source-check'].includes(path[3])||
   path.length===4&&path[1]==='access-requests'&&id(path[2])&&path[3]==='decision'||
    path.length===4&&path[1]==='verification'&&id(path[2])&&['registry-check','prices'].includes(path[3])||
    path.length===5&&path[1]==='verification'&&path[2]==='prices'&&id(path[3])&&path[4]==='decision');
