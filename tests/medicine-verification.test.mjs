@@ -57,3 +57,20 @@ test('bulk price contract requires exact medicine identities and bounded evidenc
   assert.match(route,/validBulkPriceRequest\(value\)/);
   assert.match(workspace,/BulkPriceImport/);
 });
+
+
+test('registry batch is bounded, excludes already reviewed and non-human entries, and stops on outage',async()=>{
+  const source=read('src/features/medicine-master/registry-batch.ts');
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const module={exports:{}};
+  new Function('module','exports',js)(module,module.exports);
+  const {registryBatchCandidates,runRegistryBatch}=module.exports;
+  const make=i=>({id:String(i),brandName:'Test '+i,usageScope:'human',candidateCode:'123-001-001--test',registryState:null});
+  const rows=[{...make(20),usageScope:'veterinary'},{...make(21),registryState:'CONFIRMED'},{...make(22),candidateCode:null},...Array.from({length:8},(_,i)=>make(i))];
+  assert.equal(registryBatchCandidates(rows).length,5);
+  assert.equal(registryBatchCandidates(rows)[0].id,'0');
+  let calls=0,pauses=0;
+  const results=await runRegistryBatch(rows,async()=>({registryState:++calls===2?'UNAVAILABLE':'CONFIRMED'}),async()=>{pauses++;},()=>{});
+  assert.equal(calls,2);assert.equal(pauses,1);assert.equal(results[1].state,'UNAVAILABLE');
+  assert.match(workspace,/Check up to 5 registry candidates/);
+});
