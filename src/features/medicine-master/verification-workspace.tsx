@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {BadgeCheck,ClipboardCheck,Eye,Search,ShieldAlert,X} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
+import {BulkPriceImport} from './bulk-price-import';
 import {createCommercialClient} from '../platform/commercial-client';
 import {validVerificationPage,validPriceEvidencePage,validPriceDraft,
   type VerificationPage,type VerificationRecord,type PriceEvidence,type PriceDraft} from './verification-contract';
@@ -86,6 +87,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
     finally{setBusy('');}
   }
   return <div className="verify-workspace">
+    {canManage&&<BulkPriceImport records={records?.data??[]} client={()=>client.current} blocked={blocked||!!busy} onImported={()=>setTick(v=>v+1)}/>}
     <div className="master-card verify-note"><ShieldAlert size={19}/><div>
       <strong>DGHS registration matching and Bangladesh price evidence</strong>
       <p>DAR + brand gives a candidate code, not proof of registration. A record is Confirmed only after an exact official lookup. Price entries require evidence and a separate review step; they never overwrite a shop's purchase, sale or MRP fields.</p>
