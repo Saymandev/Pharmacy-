@@ -31,7 +31,7 @@ export function posLineDiscount(line:PosPricedLine):bigint{
  if(!Number.isInteger(line.quantity)||line.quantity<1||line.quantity>99999999)throw new Error('Quantity must be a positive whole number.');
  const gross=purchaseCents(line.price)*BigInt(line.quantity);
  if(line.discountAmount!==undefined&&line.discountPercentage!==undefined)throw new Error('Choose discount percentage or amount.');
- const rate=purchaseCents(line.discountPercentage??0);
+ const rate=purchaseCents(line.discountPercentage===undefined?0:line.discountPercentage);
  if(rate>BigInt(10000))throw new Error('Item discount cannot exceed 100%.');
  const amount=line.discountAmount===undefined?(gross*rate+BigInt(5000))/BigInt(10000):purchaseCents(line.discountAmount);
  if(amount>gross)throw new Error('Item discount exceeds line total.');
@@ -61,7 +61,7 @@ export function validPosBody(value:unknown):value is PosBody{
 export function validPosFields(v:Record<string,unknown>,status:'completed'|'pending'='completed'):boolean{
  if(!uuid(v.branchId)||'customerId'in v&&!uuid(v.customerId)||v.type!=='pos'||v.status!==status||typeof v.note!=='string'||v.note.length>2000||!Array.isArray(v.saleItems)||!Array.isArray(v.payments)||v.payments.length>10)return false;
  const seen=new Set<string>();try{
-  for(const line of v.saleItems){if(!object(line)||!Object.keys(line).every(k=>['stockId','quantity','price','discountAmount','discountPercentage'].includes(k))||!uuid(line.stockId)||seen.has(line.stockId)||typeof line.price!=='number'||typeof line.quantity!=='number')return false;seen.add(line.stockId);}
+  for(const line of v.saleItems){if(!object(line)||!Object.keys(line).every(k=>['stockId','quantity','price','discountAmount','discountPercentage'].includes(k))||!uuid(line.stockId)||seen.has(line.stockId)||typeof line.price!=='number'||typeof line.quantity!=='number'||('discountAmount'in line&&typeof line.discountAmount!=='number')||('discountPercentage'in line&&typeof line.discountPercentage!=='number'))return false;seen.add(line.stockId);}
   const totals=posTotals(v.saleItems as PosBody['saleItems'],v.discountAmount as number,v.taxPercentage as number);let paid=BigInt(0);
   for(const p of v.payments){if(!object(p)||Object.keys(p).length!==4||!Object.keys(p).every(k=>['accountId','amount','paymentMethod','note'].includes(k))||!uuid(p.accountId)||!supplierPaymentMethods.includes(p.paymentMethod as typeof supplierPaymentMethods[number])||typeof p.note!=='string'||p.note.length>2000||purchaseCents(p.amount)<=BigInt(0))return false;paid+=purchaseCents(p.amount);}
   const advance=purchaseCents(v.advanceAmount),total=purchaseCents(totals.total);if(status==='pending')return v.payments.length===0&&advance===BigInt(0);return v.customerId?paid+advance<=total:advance===BigInt(0)&&paid===total;
