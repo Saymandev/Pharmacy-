@@ -5,7 +5,7 @@ import {Download,Eye,FileJson,ShieldAlert,UploadCloud,X} from 'lucide-react';
 import {sessionBoundary} from '@/lib/api/session-boundary';
 import {createCommercialClient} from '../platform/commercial-client';
 import {
-  validClinicalPage,validClinicalDetail,validClinicalReport,
+  validClinicalPage,validClinicalDetail,validClinicalReport,validClinicalSourceCheck,
   type ClinicalDraftDetail,type ClinicalDraftSummary,type ClinicalImportReport,type ClinicalPage,
   type ClinicalReviewStatus,
 } from './clinical-contract';
@@ -25,7 +25,7 @@ const params=(page:number,search:string,status:string)=>new URLSearchParams({pag
 export function MedicineClinicalWorkspace({canManage,blocked}:{canManage:boolean;blocked:boolean}){
   const client=useRef<Client|null>(null);
   const [file,setFile]=useState<File|null>(null),[note,setNote]=useState('');
-  const [busy,setBusy]=useState<'preview'|'import'|'download'|'review'|null>(null);
+  const [busy,setBusy]=useState<'preview'|'import'|'download'|'review'|'source'|null>(null);
   const [preview,setPreview]=useState<ClinicalImportReport|null>(null);
   const [report,setReport]=useState<ClinicalImportReport|null>(null);
   const [query,setQuery]=useState(''),[search,setSearch]=useState(''),[status,setStatus]=useState('');
@@ -86,6 +86,22 @@ export function MedicineClinicalWorkspace({canManage,blocked}:{canManage:boolean
         'POST',{decision:triage,revision:detail.revision,reason:reason.trim()},crypto.randomUUID());
       setNotice(`Draft moved to ${triage}. This does not approve or publish clinical information.`);
       setDetail(null);setRevision(v=>v+1);
+    }catch(err){setError(message(err));}
+    finally{setBusy(null);}
+  }
+
+  async function checkSource(){
+    if(!detail||!client.current||!canManage||blocked||busy)return;
+    const selected=detail;const transport=client.current;
+    setBusy('source');setError('');setNotice('');
+    try{
+      const response=await transport.request<{sourceCheck:unknown;revision:number}>('medicine-master/clinical-drafts/'+encodeURIComponent(selected.id)+'/source-check',
+        'POST',{revision:selected.revision},crypto.randomUUID());
+      if(!validClinicalSourceCheck(response.sourceCheck)||!Number.isInteger(response.revision))throw new Error('Invalid source verification result.');
+      const sourceCheck=response.sourceCheck;
+      setDetail(current=>current?.id===selected.id?{...current,sourceCheck,revision:response.revision}:current);
+      setNotice('Source check completed. No clinical approval or shop publication.');
+      setRevision(v=>v+1);
     }catch(err){setError(message(err));}
     finally{setBusy(null);}
   }
@@ -152,7 +168,7 @@ export function MedicineClinicalWorkspace({canManage,blocked}:{canManage:boolean
         <tbody>{result?.data.map(row=><tr key={row.id}>
           <td><strong>{row.genericName}</strong><small>Set ID: {row.setId}</small></td>
           <td>{row.payload.label.brand??'—'}<small>{row.payload.label.manufacturer??'Manufacturer not provided'}</small></td>
-          <td><span className="master-pill" data-status={row.reviewStatus.toLowerCase()}>{row.reviewStatus}</span><small>Clinical: unapproved · Shop: hidden</small></td>
+          <td><span className="master-pill" data-status={row.reviewStatus.toLowerCase()}>{row.reviewStatus}</span><small>Source: {row.sourceCheck?.state??'NOT CHECKED'} · Shop: hidden</small></td>
           <td><button className="master-view-button" type="button" disabled={detailBusy}
             onClick={()=>void inspect(row)}><Eye size={15}/> View</button></td>
         </tr>)}</tbody></table></div>
@@ -175,6 +191,15 @@ export function MedicineClinicalWorkspace({canManage,blocked}:{canManage:boolean
           <div className="clinical-links">
             {detail.payload.provenance.fdaLabelUrl&&<a target="_blank" rel="noopener noreferrer" href={detail.payload.provenance.fdaLabelUrl}>FDA source label ↗</a>}
             {detail.payload.provenance.dailyMedSplUrl&&<a target="_blank" rel="noopener noreferrer" href={detail.payload.provenance.dailyMedSplUrl}>DailyMed SPL ↗</a>}
+          </div>
+          <div className="clinical-review-box"><h3>Level 2 — Clinical source verification</h3>
+            <p><strong>{detail.sourceCheck?.state??'NOT CHECKED'}</strong></p>
+            <p>{detail.sourceCheck?.reason??'Recheck the exact US label version and clinical text against the official sources.'}</p>
+            {detail.sourceCheck&&<small>Checked: {new Date(detail.sourceCheck.checkedAt).toLocaleString('en-BD')}</small>}
+            {canManage&&<button type="button" disabled={blocked||!!busy} onClick={()=>void checkSource()}>{busy==='source'?'Checking official sources…':'Recheck FDA and DailyMed'}</button>}
+            <p className="master-muted">A source match is not confirmation of Bangladesh-approved use, formulation or dose.</p>
+            <h3>Level 3 — Pharmacist approval</h3>
+            <p>Pending. A licensed pharmacist must verify the specific Bangladesh product. This draft cannot be published.</p>
           </div>
           {detailKeys.map(key=><details className="clinical-section" key={key} open={key==='uses'}>
             <summary>{titles[key]} {detail.payload.clinical[key]?'':'(not provided)'}</summary>
