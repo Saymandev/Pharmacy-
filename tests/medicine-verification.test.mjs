@@ -92,3 +92,17 @@ test('price comparison uses explicit identical unit count and integer paisa roun
   assert.match(workspace,/calculatePackComparison\(draft\.amountBdt,draft\.priceBasis,packQuantity\)/);
   assert.match(workspace,/original source amount and basis are saved/);
 });
+
+
+test('observations require an actual collection date and cannot include an effective date',()=>{
+  const {validPriceDraft,validBulkPriceRequest}=validators();
+  const row={amountBdt:'210.00',priceBasis:'UNIT',packDescription:'50 ml in Bottle',sourceType:'DGDA_PRICE_OBSERVATION',sourceReference:'BDPolicyLab source URL',effectiveDate:null,observedDate:'2026-10-09',reason:'Exact medicine identity match; pending review'};
+  assert.equal(validPriceDraft(row),true);
+  assert.equal(validPriceDraft({...row,effectiveDate:'2026-10-09'}),false);
+  assert.equal(validPriceDraft({...row,observedDate:null}),false);
+  assert.equal(validPriceDraft({...row,observedDate:'2026-02-30'}),false);
+  assert.equal(validPriceDraft({...row,sourceType:'MANUFACTURER_LABEL'}),false);
+  assert.equal(validBulkPriceRequest({mode:'preview',rows:[{...row,masterRecordId:'BD-DGDA-a'}]}),true);
+  assert.match(read('src/features/medicine-master/bulk-price-import.tsx'),/legacyColumns/);
+  assert.match(workspace,/Observed date/);
+});
