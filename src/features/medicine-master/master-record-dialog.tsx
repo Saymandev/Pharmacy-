@@ -73,11 +73,11 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
         <h3>{t('Pack size & reference price')}</h3>
         {record.approvedPackSizes.length?<ul className="master-details-packs">{record.approvedPackSizes.map((size,index)=><li key={`${size}-${index}`}>{size}</li>)}</ul>
           :<p className="master-muted">{t('No verified pack sizes yet.')}</p>}
-        <p className="master-details-footnote">{t('Approved reference prices are for comparison only. Purchase cost, selling price and POS MRP are set by the shop.')}</p>
+        <p className="master-details-footnote">{t('Reviewed reference prices and historical observations are for comparison only. Purchase cost, selling price and POS MRP are set by the shop.')}</p>
         {referencePrices.length?<div className="master-reference-table-wrap"><table className="master-reference-table">
-          <thead><tr><th>{t('Price')}</th><th>{t('Unit / pack')}</th><th>{t('Effective')}</th><th>{t('Source')}</th></tr></thead>
+          <thead><tr><th>{t('Price')}</th><th>{t('Unit / pack')}</th><th>{t('Source date')}</th><th>{t('Source')}</th></tr></thead>
           <tbody>{referencePrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></td>
-            <td>{p.packDescription}<small>{p.priceBasis}</small></td><td>{p.effectiveDate}</td><td>{p.sourceType.replaceAll('_',' ')}</td></tr>)}</tbody>
+            <td>{p.packDescription}<small>{p.priceBasis}</small></td><td>{p.sourceType==='DGDA_PRICE_OBSERVATION'?`${t('Observed')}: ${p.observedDate}`:`${t('Effective')}: ${p.effectiveDate}`}</td><td>{p.sourceType.replaceAll('_',' ')}{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}</td></tr>)}</tbody>
         </table></div>:<p className="master-muted">{t('No accepted reference prices are available yet.')}</p>}
         {onOpenReview&&<button type="button" className="master-review-cta" onClick={onOpenReview}><ClipboardCheck size={16}/>{t('Open source & price review queue')}</button>}
       </section>

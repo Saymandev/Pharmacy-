@@ -2,7 +2,8 @@
 import {useState} from 'react';
 import {validBulkPriceRequest,validBulkPriceResult,type BulkPriceRow,type BulkPriceResult,type VerificationRecord} from './verification-contract';
 import type {createCommercialClient} from '../platform/commercial-client';
-const columns=['masterRecordId','amountBdt','priceBasis','packDescription','sourceType','sourceReference','effectiveDate','reason'] as const;
+const legacyColumns=['masterRecordId','amountBdt','priceBasis','packDescription','sourceType','sourceReference','effectiveDate','reason'] as const;
+const columns=['masterRecordId','amountBdt','priceBasis','packDescription','sourceType','sourceReference','effectiveDate','observedDate','reason'] as const;
 function readCsv(text:string):string[][]{
   const rows:string[][]=[];let row:string[]=[],cell='',quoted=false,closed=false;
   const push=()=>{row.push(cell);cell='';closed=false;};
@@ -22,11 +23,12 @@ function readCsv(text:string):string[][]{
 }
 export function parseBulkPriceCsv(text:string):BulkPriceRow[]{
   const [header,...lines]=readCsv(text);
-  if(!header||header.length!==columns.length||columns.some((c,i)=>header[i].trim()!==c))throw Error('Use the downloaded CSV template with the exact column headers.');
+  const active=header?.length===legacyColumns.length?legacyColumns:columns;
+  if(!header||header.length!==active.length||active.some((c,i)=>header[i].trim()!==c))throw Error('Use the downloaded CSV template with the exact column headers.');
   if(lines.length>200)throw Error('Maximum 200 data rows per file.');
   const rows=lines.map((line,i)=>{
-    if(line.length!==columns.length)throw Error('Invalid column count at data row '+(i+1));
-    return Object.fromEntries(columns.map((c,j)=>[c,line[j].trim()]));
+    if(line.length!==active.length)throw Error('Invalid column count at data row '+(i+1));
+    return Object.fromEntries(active.map((c,j)=>[c,(c==='effectiveDate'||c==='observedDate')?line[j].trim()||null:line[j].trim()]));
   }).filter(r=>r.amountBdt!=='');
   const request={mode:'preview',rows};
   if(!validBulkPriceRequest(request))throw Error('Enter at least one valid row: master ID, positive BDT amount, UNIT/PACK, pack, evidence type/reference, date and reason.');
@@ -34,7 +36,7 @@ export function parseBulkPriceCsv(text:string):BulkPriceRow[]{
 }
 const quote=(v:string)=>'"'+v.replace(/"/g,'""')+'"';
 function downloadTemplate(records:VerificationRecord[]){
-  const rows=records.map(r=>[r.id,'','UNIT','','MANUFACTURER_LABEL','','','']);
+  const rows=records.map(r=>[r.id,'','UNIT','','MANUFACTURER_LABEL','','','','']);
   const csv=[columns.join(','),...rows.map(r=>r.map(quote).join(','))].join('\r\n');
   const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='medicine-reference-price-template.csv';document.body.append(a);a.click();a.remove();
@@ -63,7 +65,7 @@ export function BulkPriceImport({records,client,blocked,onImported}:{records:Ver
   }
   return <section className="master-card">
     <h3>Bulk reference price import</h3>
-    <p className="master-muted">Download a CSV template for the current search page, fill actual source prices in Excel, save as UTF-8 CSV and preview. Empty amounts are skipped. All imported prices are pending evidence, not shop MRP.</p>
+    <p className="master-muted">Download a CSV template for the current search page, fill actual source prices in Excel, save as UTF-8 CSV and preview. Empty amounts are skipped. All imported prices are pending evidence, not shop MRP. DGDA_PRICE_OBSERVATION requires observedDate only; other evidence requires effectiveDate only.</p>
     <div className="master-actions"><button type="button" disabled={blocked||busy||!records.length} onClick={()=>downloadTemplate(records)}>Download CSV template</button>
       <button type="button" disabled={blocked||busy} onClick={()=>setExpanded(v=>!v)}>{expanded?'Hide import':'Import CSV'}</button></div>
     {expanded&&<div className="verify-new-price">

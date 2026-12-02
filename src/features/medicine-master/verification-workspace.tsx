@@ -175,7 +175,7 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
           {prices.map(item=><div key={item.id} className="verify-price-item">
             <div><strong>{fmt(item.amountBdt)}</strong> / {item.priceBasis.toLowerCase()} — {item.packDescription}
               <span className="master-pill" data-status={item.reviewStatus.toLowerCase()}>{item.reviewStatus}</span></div>
-            <small>{item.sourceType.replace(/_/g,' ')} · {item.effectiveDate}</small>
+            <small>{item.sourceType.replace(/_/g,' ')} · {item.sourceType==='DGDA_PRICE_OBSERVATION'?'Observed: '+item.observedDate:'Effective: '+item.effectiveDate}</small>
             <small className="verify-break">Source: {item.sourceReference}</small>
             {item.reviewNote&&<small>Review note: {item.reviewNote}</small>}
             {canManage&&item.reviewStatus==='PENDING'&&<div className="verify-price-review"><label>Audit reason
@@ -194,12 +194,12 @@ export function MedicineVerificationWorkspace({canManage,blocked,initialSearch='
                 <option value="UNIT">Per unit</option><option value="PACK">Per pack</option></select></label>
               <label>Pack description<input value={draft.packDescription} placeholder="e.g. Strip of 10 tablets"
                 onChange={e=>setDraft(d=>({...d,packDescription:e.target.value}))}/></label>
-              <label>Source<select value={draft.sourceType} onChange={e=>setDraft(d=>({...d,sourceType:e.target.value as PriceDraft['sourceType']}))}>
+              <label>Source<select value={draft.sourceType} onChange={e=>{const sourceType=e.target.value as PriceDraft['sourceType'];setDraft(d=>({...d,sourceType,effectiveDate:sourceType==='DGDA_PRICE_OBSERVATION'?null:'',observedDate:null}));}}>
                 <option value="DGDA_MRP_CERTIFICATE">DGDA MRP certificate</option>
                 <option value="MANUFACTURER_LABEL">Manufacturer label</option>
-                <option value="MANUFACTURER_PRICE_LIST">Manufacturer price list</option></select></label>
-              <label>Effective date<input type="date" value={draft.effectiveDate}
-                onChange={e=>setDraft(d=>({...d,effectiveDate:e.target.value}))}/></label>
+                <option value="MANUFACTURER_PRICE_LIST">Manufacturer price list</option><option value="DGDA_PRICE_OBSERVATION">DGDA price observation (not certified MRP)</option></select></label>
+              <label>{draft.sourceType==='DGDA_PRICE_OBSERVATION'?'Observed date':'Effective date'}<input type="date" value={(draft.sourceType==='DGDA_PRICE_OBSERVATION'?draft.observedDate:draft.effectiveDate)??''}
+                onChange={e=>setDraft(d=>d.sourceType==='DGDA_PRICE_OBSERVATION'?{...d,observedDate:e.target.value,effectiveDate:null}:{...d,effectiveDate:e.target.value,observedDate:null})}/></label>
               <label>Source URL / document reference<input value={draft.sourceReference} placeholder="Public URL or document reference"
                 onChange={e=>setDraft(d=>({...d,sourceReference:e.target.value}))}/></label>
             </div>

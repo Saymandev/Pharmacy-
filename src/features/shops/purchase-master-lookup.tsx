@@ -71,7 +71,7 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
             {!!row.approvedPackSizes.length&&<small>{t('Reviewed packs')}: {row.approvedPackSizes.join(', ')}</small>}
             {!!row.reviewedReferencePrices?.length&&<div className="master-purchase-reference-prices" aria-label={t('Reviewed reference prices')}>
               {row.reviewedReferencePrices.map(price=><small key={price.evidenceId}>
-                <strong>৳{Number(price.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong> / {t(price.priceBasis==='UNIT'?'Unit':'Pack')} · {price.packDescription} · {t('Effective')}: {price.effectiveDate}
+                <strong>৳{Number(price.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong> / {t(price.priceBasis==='UNIT'?'Unit':'Pack')} · {price.packDescription} · {price.sourceType==='DGDA_PRICE_OBSERVATION'?`${t('Observed')}: ${price.observedDate}`:`${t('Effective')}: ${price.effectiveDate}`}
               </small>)}
               <small>{t('Reference only — verify current printed MRP and supplier cost.')}</small>
             </div>}</div>
