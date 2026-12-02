@@ -68,7 +68,13 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
           <div><strong>{row.brandName}</strong><small>{[row.genericName,row.strength,row.dosageForm].filter(Boolean).join(' · ')}</small>
             <small>{row.manufacturer} · {row.sourceDar} · {row.usageScope}</small>
             {row.clinicalReviewStatus!=='APPROVED'&&<small>{t('Basic reference · Clinical details not verified')}</small>}
-            {!!row.approvedPackSizes.length&&<small>{t('Reviewed packs')}: {row.approvedPackSizes.join(', ')}</small>}</div>
+            {!!row.approvedPackSizes.length&&<small>{t('Reviewed packs')}: {row.approvedPackSizes.join(', ')}</small>}
+            {!!row.reviewedReferencePrices?.length&&<div className="master-purchase-reference-prices" aria-label={t('Reviewed reference prices')}>
+              {row.reviewedReferencePrices.map(price=><small key={price.evidenceId}>
+                <strong>৳{Number(price.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong> / {t(price.priceBasis==='UNIT'?'Unit':'Pack')} · {price.packDescription} · {t('Effective')}: {price.effectiveDate}
+              </small>)}
+              <small>{t('Reference only — verify current printed MRP and supplier cost.')}</small>
+            </div>}</div>
           <button type="button" disabled={!!busyId||row.usageScope!=='human'} title={row.usageScope!=='human'?t('Only verified human medicines can be attached to a pharmacy purchase'):undefined}
             onClick={()=>void attachMedicine(row)}>{t(row.usageScope!=='human'?'Reference only':busyId===row.id?'Adding…':'Use in purchase')}</button>
         </article>)}</div>
@@ -76,7 +82,7 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
       <div className="master-purchase-pagination"><button type="button" disabled={!!busyId||page<=1} onClick={()=>setPage(n=>n-1)}>{t('Previous')}</button>
         <span>{page} / {Math.max(1,result?.pagination.totalPages??1)}</span>
         <button type="button" disabled={!!busyId||page>=(result?.pagination.totalPages??1)} onClick={()=>setPage(n=>n+1)}>{t('Next')}</button></div>
-      <p className="master-muted">{t('Only the medicine identity is copied, not clinical guidance. Verify the physical label and enter the supplier batch, printed expiry and correct purchase/sale prices yourself. No stock is added until you confirm the purchase.')}</p>
+      <p className="master-muted">{t('Only the medicine identity is copied, not reference prices or clinical guidance. Verify the physical label and enter the supplier batch, printed expiry and correct purchase/sale prices yourself. No stock is added until you confirm the purchase.')}</p>
     </>}
   </section>;
 }
