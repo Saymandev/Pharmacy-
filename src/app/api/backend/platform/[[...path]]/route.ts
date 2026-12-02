@@ -3,6 +3,7 @@ import {validBillingReview,validBillingPlanApproval} from '@/features/shops/bill
 import {privateRequestProofResponse} from '@/lib/server/billing-request-proof-proxy';
 import { cookies } from "next/headers";
 import { platformTarget } from "@/lib/server/platform-policy";
+import {isBulkPriceCommand,platformCommandByteLimit,readBoundedCommand} from "@/lib/server/platform-command-body";
 import { isSameOriginRequest } from "@/lib/server/request-security";
 import {
   validPlatformCommand,
@@ -179,10 +180,12 @@ async function proxy(request: Request, context: Context) {
         { status: 422, headers: noStore },
       );
     try {
-      body = await request.text();
+      const limit=platformCommandByteLimit(path);
+      const command=await readBoundedCommand(request,limit);
+      if(command===null)return Response.json({success:false,message:isBulkPriceCommand(path)?"Price evidence request exceeds 1 MiB. Split the CSV into smaller batches.":"Command payload exceeds its size limit."},{status:413,headers:noStore});
+      body=command;
       const value = JSON.parse(body);
       if (
-        new TextEncoder().encode(body).byteLength > (path[0]==='operations'&&['announcement-preview','announcements'].includes(path[2])?32768:8192) ||
         !(path[0]==='medicine-master'?(path[1]==='verification'?(path.length===3&&path[2]==='bulk-prices'&&validBulkPriceRequest(value)||path.length===4&&path[3]==='registry-check'&&value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===0||path.length===4&&path[3]==='prices'&&validPriceDraft(value)||path.length===5&&path[2]==='prices'&&path[4]==='decision'&&validPriceDecision(value)):path[1]==='clinical-drafts'?(path[3]==='source-check'?validClinicalSourceRequest(value):validClinicalTriage(value)):validMasterDecision(value)):path[0]==='roles'?validPlatformRole(value):path[0]==='operator-invitations'?validOperatorInvitation(path,value):path[2]==='support-access'?validSupportCommand(path[3],value):path[0]==='operators'?(path.length===1?validOperatorCreateCommand(value):path[2]==='capabilities'?validOperatorCapabilitiesCommand(value):validOperatorStatusCommand(value)):path[0]==='operations'?(['announcement-preview','announcements'].includes(path[2])?validAnnouncementCommand(path[2],value):validNotificationCommand(value)):path[0]==='customization-catalog'||path[2]==='customization-catalog'?validCatalogCommand(path,request.method,value):path[2]==='owner-change-requests'?(path[4]==='execute'?validOwnerTransferExecutionCommand(value):path[4]==='decisions'?validOwnerChangeDecisionCommand(value):path.length===3?validOwnerChangeProposal(value):false):path[2]==='billing-requests'?(path[4]==='approve-plan'?validBillingPlanApproval(value):validBillingReview(value)):path[0] === "addons" || path[2] === "addons" ? validEntitlementBody(path,value) : path[2] === "billing"
           ? validBillingBody(path, value)
           : path[0] === "plans" || path[2] === "subscription"
@@ -204,7 +207,7 @@ async function proxy(request: Request, context: Context) {
         throw new Error("Invalid command");
     } catch {
       return Response.json(
-        { success: false, message: "Check the shop details and reason." },
+        { success: false, message: isBulkPriceCommand(path)? "Invalid price evidence CSV. Check medicine ID, price basis, source reference and source date.": "Check the shop details and reason." },
         { status: 422, headers: noStore },
       );
     }
