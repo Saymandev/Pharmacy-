@@ -49,11 +49,11 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
     </header>
     <div className="master-details-content">
       <dl className="master-details-grid">
-        <div><dt>{t('Medicine name')}</dt><dd>{record.brandName}</dd></div>
-        <div><dt>{t('Generic')}</dt><dd>{display(record.genericName)}</dd></div>
-        <div><dt>{t('Company')}</dt><dd>{record.manufacturer}</dd></div>
-        <div><dt>{t('Strength')}</dt><dd>{display(record.strength)}</dd></div>
-        <div><dt>{t('Dosage form')}</dt><dd>{display(record.dosageForm)}</dd></div>
+        <div><dt>{t('Medicine name')}</dt><dd>{record.brandName}{record.localizedNames?.brandName&&<div lang="bn">{record.localizedNames.brandName}</div>}</dd></div>
+        <div><dt>{t('Generic')}</dt><dd>{display(record.genericName)}{record.localizedNames?.genericName&&<div lang="bn">{record.localizedNames.genericName}</div>}</dd></div>
+        <div><dt>{t('Company')}</dt><dd>{record.manufacturer}{record.localizedNames?.manufacturer&&<div lang="bn">{record.localizedNames.manufacturer}</div>}</dd></div>
+        <div><dt>{t('Strength')}</dt><dd>{display(record.strength)}{record.localizedNames?.strength&&<div lang="bn">{record.localizedNames.strength}</div>}</dd></div>
+        <div><dt>{t('Dosage form')}</dt><dd>{display(record.dosageForm)}{record.localizedNames?.dosageForm&&<div lang="bn">{record.localizedNames.dosageForm}</div>}</dd></div>
         <div><dt>{t('DAR / registration')}</dt><dd>{display(record.sourceDar)}</dd></div>
         <div><dt>{t('Medicine system')}</dt><dd>{record.medicineSystem}</dd></div>
         <div><dt>{t('Usage scope')}</dt><dd>{record.usageScope}</dd></div>
