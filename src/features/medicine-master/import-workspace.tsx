@@ -3,6 +3,7 @@
 import {useState} from 'react';
 import {UploadCloud,ShieldAlert,CheckCircle2} from 'lucide-react';
 import './import-workspace.css';
+import {MedicineResearchZipWorkspace} from './research-zip-workspace';
 
 type Report={mode:string;scanned:number;eligible:number;skipped:number;inserted:number;shopPublished:number;sourceSha256?:string};
 type Envelope={success?:boolean;message?:string;data?:Report};
@@ -79,5 +80,6 @@ export function MedicineMasterImportWorkspace({onImported,disabled}:{onImported:
       {error&&<p className="master-notice" role="alert"><ShieldAlert size={16} aria-hidden="true"/> {error}</p>}
       {result&&<p className="master-notice" role="status">Import finished: {result.inserted.toLocaleString('en-BD')} new internal records, {result.skipped} skipped, {result.shopPublished} published to shops.</p>}
     </div>
+    <MedicineResearchZipWorkspace disabled={disabled}/>
   </div>;
 }
