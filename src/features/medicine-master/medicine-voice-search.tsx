@@ -5,7 +5,7 @@ type Recognition={lang:string;continuous:boolean;interimResults:boolean;maxAlter
   onresult:((event:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void)|null;
   onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;abort:()=>void};
 type SpeechWindow=Window&{SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
-export function MedicineVoiceSearch({onText,disabled=false}:{onText:(text:string)=>void;disabled?:boolean}){
+export function MedicineVoiceSearch({onText,disabled=false,compact=false}:{onText:(text:string)=>void;disabled?:boolean;compact?:boolean}){
   const [lang,setLang]=useState('bn-BD'),[listening,setListening]=useState(false),[message,setMessage]=useState('');
   const current=useRef<Recognition|null>(null);
   const callback=useRef(onText);
@@ -28,8 +28,8 @@ export function MedicineVoiceSearch({onText,disabled=false}:{onText:(text:string
   }
   return <div className="master-voice-search" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
     <select aria-label="Voice search language" value={lang} disabled={listening||disabled} onChange={e=>setLang(e.target.value)}><option value="bn-BD">বাংলা</option><option value="en-US">English</option></select>
-    <button type="button" disabled={disabled&&!listening} aria-pressed={listening} onClick={start} title="Voice search / ভয়েস সার্চ">{listening?<MicOff size={16}/>:<Mic size={16}/>} {listening?'Stop / বন্ধ':'Voice search'}</button>
-    <small>Browser speech service may process audio. / ব্রাউজারের ভয়েস সেবা অডিও প্রক্রিয়া করতে পারে।</small>
+    <button type="button" disabled={disabled&&!listening} aria-pressed={listening} onClick={start} aria-label={listening?"Stop voice search":"Voice search"} title="Voice search / ভয়েস সার্চ — browser speech service may process audio">{listening?<MicOff size={16}/>:<Mic size={16}/>} {compact?null:listening?'Stop / বন্ধ':'Voice search'}</button>
+    {!compact&&<small>Browser speech service may process audio. / ব্রাউজারের ভয়েস সেবা অডিও প্রক্রিয়া করতে পারে।</small>}
     {message&&<small role="status">{message}</small>}
   </div>;
 }
