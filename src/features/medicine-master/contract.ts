@@ -61,6 +61,7 @@ export type MasterAccessRequest = {
 
 export type MasterPage<T> = {
   data: T[];
+  approximateSearch?: boolean;
   pagination: { page: number; pageSize: number; totalItems: number; totalPages: number; hasNextPage: boolean; hasPreviousPage: boolean };
 };
 export type MasterFilters = {
@@ -148,6 +149,7 @@ export function validMasterRequest(value: unknown): value is MasterAccessRequest
 }
 export function validMasterPage<T>(value: unknown, record: (value: unknown) => value is T): value is MasterPage<T> {
   return object(value) && Array.isArray(value.data) && value.data.every(record)
+    && (value.approximateSearch===undefined||typeof value.approximateSearch==='boolean')
     && object(value.pagination) && Number.isInteger(value.pagination.page) && Number(value.pagination.page) >= 1
     && Number.isInteger(value.pagination.pageSize) && Number(value.pagination.pageSize) > 0
     && Number.isInteger(value.pagination.totalPages) && Number(value.pagination.totalPages) >= 0

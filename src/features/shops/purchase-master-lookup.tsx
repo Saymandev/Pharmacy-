@@ -63,7 +63,7 @@ export function PurchaseMasterLookup({tenantId,onSelected,onClose}:{
     {loading&&<p role="status" className="master-muted">{t('Checking approved access and searching…')}</p>}
     {!loading&&availability==='locked'&&<p className="master-purchase-error">{t('This shop needs Super Admin approval. Ask the Shop Owner to request access from Medicine Reference.')}</p>}
     {availability==='approved'&&<>
-      <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} compact loading={loading} totalItems={result?.pagination.totalItems}/>
+      <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} compact loading={loading} totalItems={result?.pagination.totalItems} approximateSearch={result?.approximateSearch}/>
       <div className="master-purchase-results">{result?.data.map(row=><article key={row.id}>
           <div><strong>{row.brandName}</strong><small>{[row.genericName,row.strength,row.dosageForm].filter(Boolean).join(' · ')}</small>
             <small>{row.manufacturer} · {row.sourceDar} · {row.usageScope}</small>

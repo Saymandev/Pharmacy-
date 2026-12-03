@@ -19,9 +19,9 @@ const sortOptions=[
 ] as const;
 type FilterKey=keyof MasterFilters;
 
-export function MasterFilterBar({value,onChange,onApply,admin=false,compact=false,loading=false,totalItems}:{
+export function MasterFilterBar({value,onChange,onApply,admin=false,compact=false,loading=false,totalItems,approximateSearch=false}:{
   value:MasterFilters;onChange:(value:MasterFilters)=>void;onApply:(value:MasterFilters)=>void;
-  admin?:boolean;compact?:boolean;loading?:boolean;totalItems?:number;
+  admin?:boolean;compact?:boolean;loading?:boolean;totalItems?:number;approximateSearch?:boolean;
 }){
   const {t}=useLanguage();
   const set=(key:FilterKey,next:string)=>onChange({...value,[key]:next});
@@ -80,6 +80,7 @@ export function MasterFilterBar({value,onChange,onApply,admin=false,compact=fals
       </>}
       </div>
     </details>
+    {!loading&&approximateSearch&&<p role="status" className="master-notice">{t("No exact name match. Similar spellings are suggestions only; verify brand, generic, strength and form before selecting.")}</p>}
     <MedicineVoiceSearch disabled={loading} onText={text=>set('search',text)}/>
     <div className="master-filter-actions"><button type="button" onClick={()=>onApply(value)} aria-busy={loading}>
       <Search size={15}/>{t(loading?'Searching…':'Apply filters')}</button></div>

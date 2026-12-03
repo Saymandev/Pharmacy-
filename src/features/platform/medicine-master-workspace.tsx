@@ -95,7 +95,7 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
       {tab==='catalog'?<>
         <h3>{t('Reference medicine records')}</h3>
         <p className="master-muted">{t('After Super Admin approves a shop request, that shop can browse basic medicine identity fields. INTERNAL/PENDING records do not expose unreviewed clinical details.')}</p>
-        <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} admin loading={loading} totalItems={catalog?.pagination.totalItems}/>
+        <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} admin loading={loading} totalItems={catalog?.pagination.totalItems} approximateSearch={catalog?.approximateSearch}/>
         <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic / strength')}</th><th>{t('Manufacturer')}</th><th>{t('Review')}</th><th>{t('Details')}</th></tr></thead>
           <tbody>{catalog?.data.map(row=><tr key={row.id}><td><strong>{row.brandName}</strong>{row.localizedNames?.brandName&&<small lang="bn">{row.localizedNames.brandName}</small>}<small>{row.medicineSystem} · {row.usageScope} · {row.sourceDar}</small></td>
             <td>{row.genericName??'—'}{row.localizedNames?.genericName&&<small lang="bn">{row.localizedNames.genericName}</small>}<small>{[row.strength,row.dosageForm].filter(Boolean).join(' · ')}</small></td><td>{row.manufacturer}{row.localizedNames?.manufacturer&&<small lang="bn">{row.localizedNames.manufacturer}</small>}</td>
