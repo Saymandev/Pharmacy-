@@ -35,6 +35,7 @@ export type MasterRecord = {
   clinicalReviewStatus: MasterReviewStatus;
   publicationStatus: 'INTERNAL' | 'PUBLISHED';
   approvedPackSizes: string[];
+  localizedNames?: Partial<Record<'brandName'|'genericName'|'manufacturer'|'strength'|'dosageForm',string>> & {aliases?:string[]};
   registrationSnapshot?: MasterRegistrationSnapshot|null;
   reviewedReferencePrices?: MasterReferencePrice[];
   historicalReferencePrices?: HistoricalReferencePrice[];
@@ -119,6 +120,7 @@ export function validMasterRecord(value: unknown): value is MasterRecord {
     && ['PENDING', 'APPROVED'].includes(String(value.clinicalReviewStatus))
     && ['INTERNAL', 'PUBLISHED'].includes(String(value.publicationStatus))
     && Array.isArray(value.approvedPackSizes) && value.approvedPackSizes.every(v => typeof v === 'string')
+    && (value.localizedNames===undefined||object(value.localizedNames)&&Object.entries(value.localizedNames).every(([key,v])=>key==='aliases'?Array.isArray(v)&&v.every(a=>typeof a==='string'):['brandName','genericName','manufacturer','strength','dosageForm'].includes(key)&&typeof v==='string'))
     && (value.reviewedClinical === null || object(value.reviewedClinical))
     && (value.registrationSnapshot===undefined||value.registrationSnapshot===null||
       object(value.registrationSnapshot)&&value.registrationSnapshot.state==='CONFIRMED'&&
