@@ -5,6 +5,7 @@ import {ListFilter,RotateCcw,Search} from 'lucide-react';
 import {useLanguage} from '@/lib/i18n/language-provider';
 import {masterFilterDefaults,type MasterFilters} from './contract';
 import './master-workspace.css';
+import {MedicineVoiceSearch} from './medicine-voice-search';
 
 const alphabet=['',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ','0-9'];
 const systems=[
@@ -79,6 +80,7 @@ export function MasterFilterBar({value,onChange,onApply,admin=false,compact=fals
       </>}
       </div>
     </details>
+    <MedicineVoiceSearch disabled={loading} onText={text=>set('search',text)}/>
     <div className="master-filter-actions"><button type="button" onClick={()=>onApply(value)} aria-busy={loading}>
       <Search size={15}/>{t(loading?'Searching…':'Apply filters')}</button></div>
   </div>;
