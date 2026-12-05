@@ -167,3 +167,15 @@ test('historical amounts are separately validated and not accepted as verified u
   assert.equal(validMasterRecord({...base,historicalReferencePrices:[{...historical,amountBdt:'0'}]}),false);
   assert.equal(validMasterRecord({...base,reviewedReferencePrices:[historical]}),false);
 });
+
+ test('Bengali synchronization is a specific write-gated tenant action',async()=>{
+  const tenant={session:'true',workspace:'true',writes:'true',base:'https://example.test/api/v1/tenant'};
+  const path=['pharmacy','medicine-master','sync-bangla'];
+  assert.ok(tenantWorkspaceTarget('tenant-1',path,'POST',tenant));
+  assert.equal(tenantWorkspaceTarget('tenant-1',path,'POST',{...tenant,writes:'false'}),null);
+  assert.equal(tenantWorkspaceTarget('tenant-1',path,'GET',tenant),null);
+  const calls=[];const client=createWorkspaceClient('tenant-1',new AbortController().signal,async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({success:true,data:{updated:1,mayHaveMore:false}})};});
+  await client.medicineMasterSyncBangla('save-key-1234567890abcd');
+  assert.equal(calls[0].url,'/api/backend/tenant-workspace/tenant-1/pharmacy/medicine-master/sync-bangla');
+  assert.deepEqual(JSON.parse(calls[0].init.body),{confirmed:true});client.dispose();
+ });
