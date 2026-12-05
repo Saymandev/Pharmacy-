@@ -67,11 +67,10 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
         {record.approvedPackSizes.length?<ul className="master-details-packs">{record.approvedPackSizes.map((size,index)=><li key={`${size}-${index}`}>{size}</li>)}</ul>
           :<p className="master-muted">{t('No verified pack sizes yet.')}</p>}
         <p className="master-details-footnote">{t('Reviewed reference prices and historical observations are for comparison only. Purchase cost, selling price and POS MRP are set by the shop.')}</p>
-        {referencePrices.length?<div className="master-reference-table-wrap"><table className="master-reference-table">
-          <thead><tr><th>{t('Price')}</th><th>{t('Unit / pack')}</th><th>{t('Source date')}</th><th>{t('Source')}</th></tr></thead>
-          <tbody>{referencePrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></td>
-            <td>{p.packDescription}<small>{p.priceBasis}</small></td><td>{p.sourceType==='DGDA_PRICE_OBSERVATION'?`${t('Observed')}: ${p.observedDate}`:`${t('Effective')}: ${p.effectiveDate}`}</td><td>{p.sourceType.replaceAll('_',' ')}{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}{p.observationSource&&<small>{p.observationSource}</small>}<small>{t('Reviewed')}: {new Date(p.reviewedAt).toLocaleDateString('en-BD')}</small></td></tr>)}</tbody>
-        </table></div>:<p className="master-muted">{t('No source-supported unit or pack price available.')}</p>}
+        <div className="master-price-cards">{(['UNIT','PACK'] as const).map(basis=>{
+          const entries=referencePrices.filter(p=>p.priceBasis===basis);
+          return <div className="master-price-card" key={basis}><h4>{t(basis==='UNIT'?'Unit price':'Pack price')}</h4>{entries.length?entries.map(p=><div key={p.evidenceId} className="master-price-entry"><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><small>{p.packDescription}</small><small>{p.sourceType==='DGDA_PRICE_OBSERVATION'?t('Observed'):t('Effective')}: {p.observedDate??p.effectiveDate}</small>{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}</div>):<p className="master-muted">{t('No source-supported price available.')}</p>}</div>;
+        })}</div>
         {historicalPrices.length>0&&<><h4>{t('Historical price observations — unknown unit/pack')}</h4>
         <p className="master-details-warning"><ShieldAlert size={17} aria-hidden="true"/>{t('Historical amount only. Do not use it as a unit price, pack price, current MRP or purchase/sale price.')}</p>
         {historicalPrices.length?<div className="master-reference-table-wrap"><table className="master-reference-table">
