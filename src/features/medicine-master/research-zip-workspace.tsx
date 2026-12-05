@@ -5,6 +5,7 @@ type Kind='LOCALIZATION'|'CLINICAL_DRAFT'|'CLINICAL_TASK';
 type Report={mode:string;type:string;sourceSha256:string;scanned:number;eligible:number;unmatched:number;alreadyImported:number;newCandidates:number;inserted:number;shopPublished:number;clinicalApproved:number;localization:number;clinicalDrafts:number;researchTasks:number};
 type Row={kind:Kind;recordKey:string;contentHash:string;payload:Record<string,unknown>};
 type ApprovedRow={recordKey:string;contentHash:string;localizedNames:Record<string,string|string[]>;confirmed:true;reason:string};
+type Coverage={catalog:{total:number;banglaBrand:number;banglaGeneric:number;banglaManufacturer:number;banglaStrength:number;banglaForm:number;banglish:number;clinicalPublished:number};staging:{localizationRows:number;localizationMedicines:number;localizationLinked:number;clinicalDrafts:number;clinicalTasks:number};checkedAt:string};
 type Page={data:Row[];pagination:{totalItems:number;totalPages:number}};
 const fields=['brandName','genericName','manufacturer','strength','dosageForm'] as const;
 const labels=['Brand name','Generic name','Manufacturer','Strength','Dosage form'];
@@ -18,6 +19,7 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
  const [type,setType]=useState<'bangla'|'clinical'>('bangla'),[archive,setArchive]=useState<File|null>(null),[preview,setPreview]=useState<Report|null>(null),[report,setReport]=useState<Report|null>(null);
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[note,setNote]=useState('');
  const [kind,setKind]=useState<Kind>('LOCALIZATION'),[page,setPage]=useState(1),[query,setQuery]=useState(''),[search,setSearch]=useState(''),[result,setResult]=useState<Page|null>(null),[refresh,setRefresh]=useState(0),[loading,setLoading]=useState(false);
+ const [coverage,setCoverage]=useState<Coverage|null>(null),[coverageError,setCoverageError]=useState(''),[coverageLoading,setCoverageLoading]=useState(true);
  const [aliases,setAliases]=useState('');
  const [batch,setBatch]=useState<ApprovedRow[]>([]);
  const [selected,setSelected]=useState<Row|null>(null),[names,setNames]=useState<Record<string,string>>({}),[confirmed,setConfirmed]=useState(false),[reason,setReason]=useState('');
@@ -28,6 +30,16 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
   return data;
  },[kind,page,search]);
  useEffect(()=>{const controller=new AbortController();let active=true;queueMicrotask(()=>{if(!active)return;setLoading(true);setResult(null);void load(controller.signal).then(v=>{if(active)setResult(v);}).catch(e=>{if(active)setError(msg(e));}).finally(()=>{if(active)setLoading(false);});});return()=>{active=false;controller.abort();};},[load,refresh]);
+ useEffect(()=>{
+  const controller=new AbortController();let active=true;
+  queueMicrotask(()=>{if(!active)return;setCoverageLoading(true);setCoverageError('');setCoverage(null);
+   void fetch(base+'/coverage',{credentials:'same-origin',cache:'no-store',signal:controller.signal}).then(responseData<Coverage>).then(data=>{
+    if(!data.catalog||!data.staging||!Object.values(data.catalog).every(Number.isFinite)||!Object.values(data.staging).every(Number.isFinite))throw Error('Invalid coverage response.');
+    if(active)setCoverage(data);
+   }).catch(e=>{if(active)setCoverageError(msg(e));}).finally(()=>{if(active)setCoverageLoading(false);});
+  });
+  return()=>{active=false;controller.abort();};
+ },[refresh]);
  function choose(next:'bangla'|'clinical'){
   setType(next);setArchive(null);setPreview(null);setReport(null);setError('');setNotice('');setSelected(null);setPage(1);setQuery('');setSearch('');setKind(next==='bangla'?'LOCALIZATION':'CLINICAL_DRAFT');
  }
@@ -58,7 +70,7 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
   setBusy('approve');setError('');setNotice('');
   try{
    const data=await responseData<{updated:number}>(await fetch(base+'/approve-localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(entry)}));
-   setNotice(data.updated?'Reviewed Bengali names saved. Original English identity and prices unchanged.':'No changes needed.');setSelected(null);
+   setNotice(data.updated?'Reviewed Bengali names saved. Original English identity and prices unchanged.':'No changes needed.');setSelected(null);setRefresh(v=>v+1);
   }catch(e){setError(msg(e));}finally{setBusy('');}
  }
  async function saveBatch(){
@@ -74,6 +86,14 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
  const stat=report??preview;
  return <section className="master-card" aria-label="Bangla and clinical ZIP uploads">
   <h3><UploadCloud size={19}/> Research ZIP imports / গবেষণা ZIP ইমপোর্ট</h3>
+  <section className="master-card" aria-label="Live medicine data coverage">
+   <div className="master-actions"><h3>Live data coverage / ডেটা যাচাই</h3><button type="button" disabled={coverageLoading||!!busy} onClick={()=>setRefresh(v=>v+1)}>Refresh coverage</button></div>
+   {coverageLoading?<p role="status">Checking database coverage…</p>:coverageError?<p role="alert">{coverageError}</p>:coverage&&<>
+    <div className="master-import-summary"><strong>Imported research</strong><span>Medicine Master total: {coverage.catalog.total.toLocaleString()}</span><span>Distinct Bengali medicine drafts: {coverage.staging.localizationMedicines.toLocaleString()}</span><span>Drafts linked by existing ID: {coverage.staging.localizationLinked.toLocaleString()}</span><span>Unlinked draft IDs: {(coverage.staging.localizationMedicines-coverage.staging.localizationLinked).toLocaleString()}</span><span>All Bengali draft versions: {coverage.staging.localizationRows.toLocaleString()}</span><span>Clinical generic drafts: {coverage.staging.clinicalDrafts.toLocaleString()}</span><span>Clinical research tasks: {coverage.staging.clinicalTasks.toLocaleString()}</span></div>
+    <div className="master-import-summary"><strong>Saved catalog information</strong><span>Bengali brand: {coverage.catalog.banglaBrand.toLocaleString()}</span><span>Bengali generic: {coverage.catalog.banglaGeneric.toLocaleString()}</span><span>Bengali manufacturer: {coverage.catalog.banglaManufacturer.toLocaleString()}</span><span>Bengali strength: {coverage.catalog.banglaStrength.toLocaleString()}</span><span>Bengali dosage form: {coverage.catalog.banglaForm.toLocaleString()}</span><span>Banglish aliases: {coverage.catalog.banglish.toLocaleString()}</span><span>Published clinical medicine records: {coverage.catalog.clinicalPublished.toLocaleString()}</span></div>
+    <p className="master-muted">Linked IDs do not prove current identity hashes or translation accuracy. Saved fields are counted separately; clinical tasks and drafts are not published medicine records.</p><small>Checked: {new Date(coverage.checkedAt).toLocaleString()}</small>
+   </>}
+  </section>
   <div className="master-actions"><button type="button" aria-pressed={type==='bangla'} disabled={!!busy} onClick={()=>choose('bangla')}>Bangla Medicine Update</button><button type="button" aria-pressed={type==='clinical'} disabled={!!busy} onClick={()=>choose('clinical')}>Clinical Research Import</button></div>
   <p className="master-muted">{type==='bangla'?'Upload the full Bangla review ZIP. Matching identity hashes are required. Review individual names before applying to Medicine Master.':'Upload bilingual research drafts and research tasks. These are internal evidence only, not approved clinical profiles.'}</p>
   <div className="master-import-field"><label htmlFor="research-review-archive">Select ZIP (max 10 MB)</label><input key={type} id="research-review-archive" type="file" accept=".zip,application/zip" disabled={disabled||!!busy} onChange={e=>{setArchive(e.target.files?.[0]??null);setPreview(null);setReport(null);setError('');setNotice('');}}/></div>
