@@ -17,6 +17,7 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
  const [type,setType]=useState<'bangla'|'clinical'>('bangla'),[archive,setArchive]=useState<File|null>(null),[preview,setPreview]=useState<Report|null>(null),[report,setReport]=useState<Report|null>(null);
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[note,setNote]=useState('');
  const [kind,setKind]=useState<Kind>('LOCALIZATION'),[page,setPage]=useState(1),[query,setQuery]=useState(''),[search,setSearch]=useState(''),[result,setResult]=useState<Page|null>(null),[refresh,setRefresh]=useState(0),[loading,setLoading]=useState(false);
+ const [aliases,setAliases]=useState('');
  const [selected,setSelected]=useState<Row|null>(null),[names,setNames]=useState<Record<string,string>>({}),[confirmed,setConfirmed]=useState(false),[reason,setReason]=useState('');
  const load=useCallback(async(signal:AbortSignal)=>{
   const q=new URLSearchParams({kind,page:String(page),limit:'20',...(search?{search}:{})});
@@ -39,13 +40,16 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
   }catch(e){setError(msg(e));}finally{setBusy('');}
  }
  function open(row:Row){
-  setSelected(row);setConfirmed(false);setReason('');setNotice('');
+  setSelected(row);setAliases('');setConfirmed(false);setReason('');setNotice('');
   const draft=asObject(row.payload.localizedNames);
   setNames(Object.fromEntries(fields.map(key=>[key,typeof draft[key]==='string'?draft[key] as string:''])));
  }
  async function approve(){
   if(!selected||selected.kind!=='LOCALIZATION'||!confirmed||reason.trim().length<10||disabled||busy)return;
-  const localizedNames=Object.fromEntries(Object.entries(names).filter(([,v])=>v.trim()).map(([k,v])=>[k,v.trim()]));
+  const reviewedAliases=[...new Set(aliases.split(',').map(v=>v.trim()).filter(Boolean))];
+  if(reviewedAliases.length>20||reviewedAliases.some(v=>v.length<2||v.length>80||!/^[a-zA-Z][a-zA-Z .'-]*$/.test(v))){setError('Use 1–20 comma-separated reviewed Latin-script aliases.');return;}
+  const localizedNames:Record<string,string|string[]>=Object.fromEntries(Object.entries(names).filter(([,v])=>v.trim()).map(([k,v])=>[k,v.trim()]));
+  if(reviewedAliases.length)localizedNames.aliases=reviewedAliases;
   if(!Object.keys(localizedNames).length)return;
   setBusy('approve');setError('');setNotice('');
   try{
@@ -71,7 +75,8 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
   {selected&&<section aria-label="Selected review record"><h3>Review record</h3><button type="button" disabled={!!busy} onClick={()=>setSelected(null)}>Close</button>
    {selected.kind==='LOCALIZATION'?<><p>Compare English identity and Bengali candidates. Unreviewed machine suggestions are not preselected. Clear fields you have not reviewed.</p>
     {fields.map((key,i)=><div className="master-import-field" key={key}><label>{labels[i]} — {String(asObject(selected.payload.original)[key]??'Unavailable')}<input maxLength={300} value={names[key]??''} disabled={disabled||!!busy} onChange={e=>{setNames(v=>({...v,[key]:e.target.value}));setConfirmed(false);}}/></label>{typeof asObject(selected.payload.machineSuggestions)[key]==='string'&&<small>Machine suggestion (unverified): {String(asObject(selected.payload.machineSuggestions)[key])}</small>}</div>)}
-    <label><input type="checkbox" checked={confirmed} disabled={disabled||!!busy} onChange={e=>setConfirmed(e.target.checked)}/> I verified every non-empty Bengali value against this exact medicine identity.</label><div className="master-import-field"><label>Review note (at least 10 characters)<textarea value={reason} maxLength={1000} disabled={disabled||!!busy} onChange={e=>setReason(e.target.value)}/></label></div><button type="button" disabled={disabled||!!busy||!confirmed||reason.trim().length<10||!Object.values(names).some(v=>v.trim())} onClick={()=>void approve()}>Save reviewed Bengali names</button></>
+    <div className="master-import-field"><label>Reviewed Banglish search aliases (comma separated)<input value={aliases} maxLength={1620} disabled={disabled||!!busy} onChange={e=>{setAliases(e.target.value);setConfirmed(false);}} placeholder="e.g. parasitamol"/></label><small>Only spellings verified for this exact product; leave blank to keep existing aliases.</small></div>
+    <label><input type="checkbox" checked={confirmed} disabled={disabled||!!busy} onChange={e=>setConfirmed(e.target.checked)}/> I verified every non-empty Bengali value and Banglish alias against this exact medicine identity.</label><div className="master-import-field"><label>Review note (at least 10 characters)<textarea value={reason} maxLength={1000} disabled={disabled||!!busy} onChange={e=>setReason(e.target.value)}/></label></div><button type="button" disabled={disabled||!!busy||!confirmed||reason.trim().length<10||!Object.values(names).some(v=>v.trim())&&!aliases.trim()} onClick={()=>void approve()}>Save reviewed Bengali names</button></>
     :<><p>Internal research only. No approval or publication action is available here.</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:420,overflow:'auto'}}>{JSON.stringify(selected.payload,null,2)}</pre></>}
   </section>}
  </section>;
