@@ -184,7 +184,7 @@ test('manufacturer reference is independent of clinical approval and only permit
  const ref={kind:'MANUFACTURER_REFERENCE',sourceName:'Square Pharmaceuticals PLC',url:'https://www.squarepharma.com.bd/product-details.php?pid=147',checkedDate:'2026-12-05',sections:[{key:'uses',en:'Fever and pain relief',bn:'জ্বর ও ব্যথা উপশম'}]};
  assert.equal(validManufacturerReference(ref),true);assert.equal(validMasterRecord({...base,manufacturerReference:ref}),true);assert.equal(canShowReviewedClinical({...base,manufacturerReference:ref}),false);
  for(const url of ['javascript:alert(1)','https://evil.test/product-details.php?pid=147','https://squarepharma.com.bd.evil.test/product-details.php?pid=147','https://www.squarepharma.com.bd/product-details.php?pid=147&next=evil','https://user@www.squarepharma.com.bd/product-details.php?pid=147'])assert.equal(validManufacturerReference({...ref,url}),false);
- const dialog=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');assert.match(dialog,/section\[clinicalLanguage\]/);assert.match(dialog,/References & sources/);assert.match(dialog,/noopener noreferrer/);assert.doesNotMatch(dialog,/Level 2 — Clinical Source Verification/);
+ const dialog=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');assert.match(dialog,/section\[clinicalLanguage\]/);assert.match(dialog,/References & sources/);assert.match(dialog,/Ref: \{manufacturer\.sourceName\}/);assert.doesNotMatch(dialog,/href=\{manufacturer\.url\}/);assert.doesNotMatch(dialog,/Level 2 — Clinical Source Verification/);
 });
 
 test('general ingredient links never count as clinical approval or a manufacturer match',()=>{
