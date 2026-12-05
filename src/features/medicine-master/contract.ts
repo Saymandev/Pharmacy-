@@ -21,7 +21,16 @@ export type MasterRegistrationSnapshot = {
   state:'CONFIRMED';code:string;display:string|null;checkedAt:string;sourceSystem:string;
 };
 
+export type ManufacturerReference = {
+  kind:'MANUFACTURER_REFERENCE';sourceName:string;url:string;checkedDate:string;
+  sections:Array<{key:string;en:string;bn:string}>;
+};
+export function safeManufacturerUrl(value:unknown):value is string{
+  if(typeof value!=='string')return false;
+  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['www.squarepharma.com.bd','squarepharma.com.bd','www.inceptapharma.com','inceptapharma.com'].includes(u.hostname)&&u.pathname==='/product-details.php'&&/^\?pid=\d+$/.test(u.search)&&!u.hash;}catch{return false;}
+}
 export type MasterRecord = {
+  manufacturerReference?:ManufacturerReference|null;
   id: string;
   sourceDar: string;
   medicineSystem: string;
@@ -108,6 +117,9 @@ export function validMasterAccess(value: unknown): value is MasterAccess {
     && typeof value.allowed === 'boolean' && (!value.allowed || value.status === 'APPROVED')
     && dateOrNull(value.requestId) && dateOrNull(value.requestedAt) && dateOrNull(value.reviewedAt);
 }
+export function validManufacturerReference(value:unknown):value is ManufacturerReference{
+ return object(value)&&value.kind==='MANUFACTURER_REFERENCE'&&typeof value.sourceName==='string'&&value.sourceName.length<=200&&safeManufacturerUrl(value.url)&&typeof value.checkedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value.checkedDate)&&Array.isArray(value.sections)&&value.sections.length>=1&&value.sections.length<=10&&value.sections.every(v=>object(v)&&['uses','dosage','sideEffects','warnings','contraindications','interactions'].includes(String(v.key))&&typeof v.en==='string'&&v.en.length<=1000&&typeof v.bn==='string'&&v.bn.length<=1000);
+}
 export function validMasterRecord(value: unknown): value is MasterRecord {
   return object(value) && typeof value.id === 'string' && !!value.id
     && typeof value.brandName === 'string' && typeof value.sourceDar === 'string'
@@ -122,6 +134,7 @@ export function validMasterRecord(value: unknown): value is MasterRecord {
     && ['INTERNAL', 'PUBLISHED'].includes(String(value.publicationStatus))
     && Array.isArray(value.approvedPackSizes) && value.approvedPackSizes.every(v => typeof v === 'string')
     && (value.localizedNames===undefined||object(value.localizedNames)&&Object.entries(value.localizedNames).every(([key,v])=>key==='aliases'?Array.isArray(v)&&v.every(a=>typeof a==='string'):['brandName','genericName','manufacturer','strength','dosageForm'].includes(key)&&typeof v==='string'))
+    && (value.manufacturerReference===undefined||value.manufacturerReference===null||validManufacturerReference(value.manufacturerReference))
     && (value.reviewedClinical === null || object(value.reviewedClinical))
     && (value.registrationSnapshot===undefined||value.registrationSnapshot===null||
       object(value.registrationSnapshot)&&value.registrationSnapshot.state==='CONFIRMED'&&
