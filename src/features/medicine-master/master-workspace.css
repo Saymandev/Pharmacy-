@@ -136,3 +136,19 @@
 .master-primary-search-row .master-voice-search small{flex-basis:100%;max-width:260px;font-weight:400;overflow-wrap:anywhere}
 .master-filter-grid{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
 @media(max-width:600px){.master-primary-search-row>input{flex-basis:100%;width:100%}.master-primary-search-row>button{flex:1;justify-content:center}}
+
+/* Product details: compact identity, bilingual clinical text, grouped source links. */
+.master-details-header h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.master-clinical-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.master-clinical-language{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--surface)}
+.master-clinical-language button{background:transparent;color:var(--ink-soft);border:0;border-radius:7px;padding:7px 11px;cursor:pointer;font-weight:650}
+.master-clinical-language button[aria-pressed=true]{background:var(--brand);color:var(--canvas)}
+.master-clinical>div{padding:12px 0;border-bottom:1px solid var(--line)}
+.master-clinical>div:last-child{border-bottom:0}
+.master-clinical p{line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.master-source-card{display:grid;gap:7px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);overflow-wrap:anywhere}
+.master-source-card p{margin:0;color:var(--ink)}
+.master-source-card small{color:var(--ink-soft)}
+.master-source-card a{display:inline-flex;align-items:center;gap:6px;width:fit-content;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.master-source-card a:focus-visible,.master-clinical-language button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:500px){.master-clinical-heading{align-items:flex-start}.master-source-card a{max-width:100%}}
