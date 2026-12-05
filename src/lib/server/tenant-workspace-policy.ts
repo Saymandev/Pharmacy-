@@ -23,7 +23,7 @@ export function tenantWorkspaceTarget(tenantId:string,path:string[],method:strin
   const billingProof=path[0]==='billing'&&(path.length===4&&path[1]==='requests'&&/^[0-9a-f-]{36}$/i.test(path[2])&&path[3]==='proofs'&&(method==='GET'||method==='POST'&&config.writes==='true')||path.length===3&&path[1]==='request-proofs'&&/^[0-9a-f-]{36}$/i.test(path[2])&&method==='GET');
   const medicineMaster=path[0]==='pharmacy'&&path[1]==='medicine-master'&&path.length===3&&(
     method==='GET'&&['access','catalog'].includes(path[2])||
-    method==='POST'&&config.writes==='true'&&['access-requests','attach'].includes(path[2]));
+    method==='POST'&&config.writes==='true'&&['access-requests','attach','sync-bangla'].includes(path[2]));
   const read=billingProof||mediaRead||path[0]==='billing'&&(path.length===2&&['portal','history','plans'].includes(path[1])||path.length===3&&path[1]==='change-quotes'&&/^[0-9a-f-]{36}$/i.test(path[2]))||path.length===3&&path[0]==='sales'&&/^[0-9a-f-]{36}$/i.test(path[1])&&path[2]==='receipt-logo'||
     path.length===3&&path[0]==='settings'&&path[1]==='customization'&&path[2]==='active'||
     path.length===2&&path[0]==='pos'&&path[1]==='medicines'||
