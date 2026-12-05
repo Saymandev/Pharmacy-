@@ -1,9 +1,9 @@
 'use client';
 
-import {useEffect,useRef} from 'react';
-import {BadgeCheck,ClipboardCheck,ShieldAlert,X} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {BadgeCheck,ClipboardCheck,ExternalLink,Pill,ShieldAlert,X} from 'lucide-react';
 import {useLanguage} from '@/lib/i18n/language-provider';
-import {canShowReviewedClinical,type MasterRecord} from './contract';
+import {canShowReviewedClinical,validIngredientReference,validManufacturerReference,type MasterRecord} from './contract';
 
 const display=(value:string|null|undefined)=>value?.trim()||'—';
 
@@ -11,6 +11,7 @@ const display=(value:string|null|undefined)=>value?.trim()||'—';
 export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterRecord;onClose:()=>void;onOpenReview?:()=>void}){
   const {t}=useLanguage();
   const ref=useRef<HTMLDialogElement|null>(null);
+  const [clinicalLanguage,setClinicalLanguage]=useState<'bn'|'en'>('bn');
 
   useEffect(()=>{
     const dialog=ref.current;
@@ -27,6 +28,8 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
   },[]);
 
   const clinicalApproved=canShowReviewedClinical(record);
+  const manufacturer=validManufacturerReference(record.manufacturerReference)?record.manufacturerReference:null;
+  const ingredient=validIngredientReference(record.ingredientReference)&&record.ingredientReference.genericName===record.genericName&&record.usageScope==='human'&&record.medicineSystem==='allopathic'?record.ingredientReference:null;
   const referencePrices=record.reviewedReferencePrices??[];
   const historicalPrices=record.historicalReferencePrices??[];
   const officialRegistration=record.registrationSnapshot;
@@ -40,8 +43,9 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
     <header className="master-details-header">
       <div>
         <span className="master-eyebrow">{t('Medicine Master details')}</span>
-        <h2 id="master-details-title">{record.brandName}</h2>
-        <p id="master-details-summary">{display(record.genericName)} · {display(record.strength)}</p>
+        <h2 id="master-details-title"><Pill size={21} aria-hidden="true"/> {record.brandName} {display(record.strength)}</h2>
+        {record.localizedNames?.brandName&&<p lang="bn">{record.localizedNames.brandName} {record.localizedNames.strength??""}</p>}
+        <p id="master-details-summary">{display(record.genericName)} · {record.manufacturer}</p>
       </div>
       <button type="button" className="master-details-close" aria-label={t('Close medicine details')} onClick={onClose}>
         <X size={19} aria-hidden="true"/>
@@ -59,34 +63,24 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
         <div><dt>{t('Usage scope')}</dt><dd>{record.usageScope}</dd></div>
       </dl>
 
-      <section className="master-details-section" aria-label={t('Review status')}>
-        <h3>{t('Review status')}</h3>
-        <div className="master-details-status">
-          <div><small>{t('Publication')}</small><span className="master-pill" data-status={record.publicationStatus.toLowerCase()}>{record.publicationStatus}</span></div>
-          <div><small>{t('Rights')}</small><span className="master-pill" data-status={record.rightsStatus.toLowerCase()}>{record.rightsStatus}</span></div>
-          <div><small>{t('Clinical')}</small><span className="master-pill" data-status={record.clinicalReviewStatus.toLowerCase()}>{record.clinicalReviewStatus}</span></div>
-        </div>
-        {!clinicalApproved&&<p className="master-details-warning"><ShieldAlert size={17} aria-hidden="true"/>
-          {t('This is an internal reference record. Clinical content has not been approved for patient-facing use.')}</p>}
-      </section>
-
       <section className="master-details-section" aria-label={t('Pack size and price')}>
         <h3>{t('Pack size & reference price')}</h3>
+        {manufacturer?.packDescription&&<p className="master-source-line"><strong>{t('Manufacturer pack')}:</strong> {manufacturer.packDescription} <small>· {manufacturer.sourceName}</small></p>}
         {record.approvedPackSizes.length?<ul className="master-details-packs">{record.approvedPackSizes.map((size,index)=><li key={`${size}-${index}`}>{size}</li>)}</ul>
-          :<p className="master-muted">{t('No verified pack sizes yet.')}</p>}
+          :!manufacturer?.packDescription?<p className="master-muted">{t('No verified pack sizes yet.')}</p>:null}
         <p className="master-details-footnote">{t('Reviewed reference prices and historical observations are for comparison only. Purchase cost, selling price and POS MRP are set by the shop.')}</p>
-        {referencePrices.length?<div className="master-reference-table-wrap"><table className="master-reference-table">
-          <thead><tr><th>{t('Price')}</th><th>{t('Unit / pack')}</th><th>{t('Source date')}</th><th>{t('Source')}</th></tr></thead>
-          <tbody>{referencePrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></td>
-            <td>{p.packDescription}<small>{p.priceBasis}</small></td><td>{p.sourceType==='DGDA_PRICE_OBSERVATION'?`${t('Observed')}: ${p.observedDate}`:`${t('Effective')}: ${p.effectiveDate}`}</td><td>{p.sourceType.replaceAll('_',' ')}{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}{p.observationSource&&<small>{p.observationSource}</small>}<small>{t('Reviewed')}: {new Date(p.reviewedAt).toLocaleDateString('en-BD')}</small></td></tr>)}</tbody>
-        </table></div>:<p className="master-muted">{t('No accepted reference prices are available yet.')}</p>}
-        <h4>{t('Historical price observations — unknown unit/pack')}</h4>
+        <div className="master-price-cards">{(['UNIT','PACK'] as const).map(basis=>{
+          const entries=referencePrices.filter(p=>p.priceBasis===basis);
+          return <div className="master-price-card" key={basis}><h4>{t(basis==='UNIT'?'Unit price':'Pack price')}</h4>{entries.length?entries.map(p=><div key={p.evidenceId} className="master-price-entry"><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><small>{p.packDescription}</small><small>{p.sourceType==='DGDA_PRICE_OBSERVATION'?t('Observed'):t('Effective')}: {p.observedDate??p.effectiveDate}</small>{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}</div>):<p className="master-muted">{t('No source-supported price available.')}</p>}</div>;
+        })}</div>
+        {historicalPrices.length>0&&<><h4>{t('Historical price observations — unknown unit/pack')}</h4>
         <p className="master-details-warning"><ShieldAlert size={17} aria-hidden="true"/>{t('Historical amount only. Do not use it as a unit price, pack price, current MRP or purchase/sale price.')}</p>
         {historicalPrices.length?<div className="master-reference-table-wrap"><table className="master-reference-table">
           <thead><tr><th>{t('Historical amount')}</th><th>{t('Observed')}</th><th>{t('Source & review')}</th></tr></thead>
           <tbody>{historicalPrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toFixed(2)}</strong><small>{t('Unit/pack unknown · Not MRP')}</small></td><td>{p.observedDate}</td><td>{p.observationSource}<small>{t('Reviewed historical reference')}: {new Date(p.reviewedAt).toLocaleDateString('en-BD')}</small></td></tr>)}</tbody>
-        </table></div>:<p className="master-muted">{t('No published historical amount is available.')}</p>}
-        {onOpenReview&&<button type="button" className="master-review-cta" onClick={onOpenReview}><ClipboardCheck size={16}/>{t('Open source & price review queue')}</button>}
+        </table></div>:null}</>}
+        <p className="master-source-line"><a href="https://www.dgdagov.info/index.php/search-price" target="_blank" rel="noopener noreferrer">{t('Look up original DGDA price source')} <ExternalLink size={14} aria-hidden="true"/></a><small> · {t('Search by product and DAR; this link does not confirm a price.')}</small></p>
+        {onOpenReview&&<button type="button" className="master-review-cta" onClick={onOpenReview}><ClipboardCheck size={16}/>{t('Manage price sources')}</button>}
       </section>
 
       <section className="master-details-section" aria-label={t('Registration verification')}>
@@ -101,23 +95,21 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
       </section>
 
       <section className="master-details-section" aria-label={t('Clinical information')}>
-        <h3>{t('Clinical information')}</h3>
-        <div className="master-clinical-levels">
-          <div><strong>{t('Level 2 — Clinical Source Verification')}</strong><span className="master-pill" data-status="pending">{t('Source review required')}</span></div>
-        </div>
-        <p className="master-details-footnote">{t('FDA/DailyMed source matching does not confirm Bangladesh-specific clinical applicability. Unreviewed clinical content remains unavailable.')}</p>
-        {clinicalApproved?<div className="master-clinical">{Object.entries(record.reviewedClinical??{}).map(([name,value])=>value?<div key={name}><h4>{t(name)}</h4><p>{value}</p></div>:null)}</div>
-          :<p className="master-muted">{t('Uses, dosage, side effects, warnings and contraindications will appear after clinical review.')}</p>}
+        <div className="master-clinical-heading"><h3>{t('Clinical information')}</h3>{(manufacturer||ingredient)&&<div role="group" aria-label="Clinical reference language" className="master-clinical-language"><button type="button" aria-pressed={clinicalLanguage==='bn'} onClick={()=>setClinicalLanguage('bn')}>বাংলা</button><button type="button" aria-pressed={clinicalLanguage==='en'} onClick={()=>setClinicalLanguage('en')}>English</button></div>}</div>
+        {manufacturer&&<><p className="master-muted">{clinicalLanguage==='bn'?'প্রস্তুতকারকের পণ্য তথ্যের সংক্ষিপ্তসার। সম্পূর্ণ নির্দেশিকা নিচের মূল উৎসে দেখুন।':'Summary of manufacturer product information. Consult the original source below for the complete instructions.'}</p><div className="master-clinical" lang={clinicalLanguage}>{manufacturer.sections.map(section=><div key={section.key}><h4>{({uses:['ব্যবহার','Indications & uses'],dosage:['মাত্রা ও সেবনবিধি','Dosage & administration'],sideEffects:['পার্শ্বপ্রতিক্রিয়া','Side effects'],warnings:['সতর্কতা','Precautions & warnings'],contraindications:['প্রতিনির্দেশনা','Contraindications'],interactions:['ওষুধের পারস্পরিক ক্রিয়া','Drug interactions']} as Record<string,string[]>)[section.key]?.[clinicalLanguage==='bn'?0:1]??section.key}</h4><p>{section[clinicalLanguage]}</p></div>)}</div></>}
+        {!manufacturer&&ingredient&&<div className="master-clinical" lang={clinicalLanguage}><h4>{clinicalLanguage==='bn'?'সক্রিয় উপাদানের সাধারণ তথ্য':'General active-ingredient information'}</h4><p>{ingredient.summary[clinicalLanguage]}</p><p className="master-details-footnote">{clinicalLanguage==='bn'?'এটি স্থানীয় ব্র্যান্ড বা ফর্মুলেশনের যাচাইকৃত নির্দেশিকা নয়। মাত্রা, নিষেধাজ্ঞা ও অন্যান্য সতর্কতার জন্য মূল রেফারেন্স এবং স্থানীয় প্রস্তুতকারকের নির্দেশিকা দেখুন।':'This is an ingredient-level reference, not a verified local brand or formulation label. Consult the original reference and local product labeling for dosing, contraindications and warnings.'}</p></div>}
+        {clinicalApproved&&<div className="master-clinical"><h4>{t('Professionally reviewed clinical profile')}</h4>{Object.entries(record.reviewedClinical??{}).map(([name,value])=>typeof value==='string'&&value?<div key={name}><h4>{t(name)}</h4><p>{value}</p></div>:null)}</div>}
+        {!manufacturer&&!ingredient&&!clinicalApproved&&<p className="master-muted">{t('No product-specific clinical reference available for this medicine.')}</p>}
+        {(manufacturer||ingredient||clinicalApproved)&&<p className="master-details-footnote">{t('Reference information only; not a substitute for professional medical advice. Missing sections do not imply absence of risk.')}</p>}
       </section>
-
-      <section className="master-details-section" aria-label={t('Sources and review')}>
-        <h3>{t('Sources & review')}</h3>
-        <p className="master-details-footnote">{t('Clinical approval and source-price verification are separate. Pending clinical drafts are not displayed to shops.')}</p>
-        {officialRegistration&&<p className="master-source-line"><strong>{t('Registry')}:</strong> {officialRegistration.sourceSystem}</p>}
-        {referencePrices.map(p=><p className="master-source-line" key={p.evidenceId}>
-          <strong>{p.packDescription}:</strong> {p.sourceType.replaceAll('_',' ')} · {p.observedDate??p.effectiveDate}
-        </p>)}
-        {!officialRegistration&&referencePrices.length===0&&historicalPrices.length===0&&<p className="master-muted">{t('No reviewed source evidence available yet.')}</p>}
+      <section className="master-details-section" aria-label={t('References and sources')}>
+        <h3>{t('References & sources')}</h3>
+        {manufacturer&&<div className="master-source-card"><strong>{manufacturer.sourceName}</strong><p>{t('Manufacturer product information')} · {record.brandName} {display(record.strength)} · {display(record.dosageForm)}</p><small>{t('Source inspected')}: {manufacturer.checkedDate} · {t('Not a clinical approval')}</small><a href={manufacturer.url} target="_blank" rel="noopener noreferrer">{t('View original source')} <ExternalLink size={14} aria-hidden="true"/></a></div>}
+        {ingredient&&<div className="master-source-card"><strong>{ingredient.sourceName}</strong><p>{ingredient.genericName} · {t('General ingredient reference (not local brand verification)')}</p><small>{t('Source inspected')}: {ingredient.checkedDate}</small><a href={ingredient.url} target="_blank" rel="noopener noreferrer">{t('View original source')} <ExternalLink size={14} aria-hidden="true"/></a></div>}
+        {officialRegistration&&<p className="master-source-line"><strong>{t('Registry')}:</strong> {officialRegistration.sourceSystem} · {officialRegistration.code}</p>}
+        {referencePrices.map(p=><p className="master-source-line" key={p.evidenceId}><strong>{p.packDescription}:</strong> {p.sourceType.replaceAll('_',' ')} · {p.observedDate??p.effectiveDate}{p.observationSource&&<small> · {p.observationSource}</small>}</p>)}
+        {historicalPrices.map(p=><p className="master-source-line" key={p.evidenceId}><strong>{t('Historical observation')}:</strong> {p.observationSource} · {p.observedDate}</p>)}
+        {!manufacturer&&!ingredient&&!officialRegistration&&!referencePrices.length&&!historicalPrices.length&&<p className="master-muted">{t('No source reference available yet.')}</p>}
       </section>
     </div>
   </dialog>;

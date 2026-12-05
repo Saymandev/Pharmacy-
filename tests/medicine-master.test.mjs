@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {canShowReviewedClinical,masterCatalogQuery,masterFilterDefaults,validMasterFilters,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
+import {validIngredientReference,validManufacturerReference,canShowReviewedClinical,masterCatalogQuery,masterFilterDefaults,validMasterFilters,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 import {platformTarget} from '../src/lib/server/platform-policy.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
@@ -140,7 +140,7 @@ test('unified medicine details expose only source-reviewed reference data, never
   const shop=readFileSync(new URL('../src/features/shops/medicine-master-access.tsx',import.meta.url),'utf8');
   assert.match(modal,/Pack size & reference price/);
   assert.match(modal,/DGDA \/ DGHS registration/);
-  assert.match(modal,/Sources & review/);
+  assert.match(modal,/References & sources/);
   assert.match(platform,/onOpenReview/);
   assert.match(shop,/Reference price/);
   assert.match(shop,/Historical amount · Unit\/pack unknown · Not MRP/);
@@ -155,7 +155,7 @@ test('purchase lookup shows reviewed reference evidence without sending a price 
   assert.match(picker,/price\.priceBasis/);
   assert.match(picker,/price\.effectiveDate/);
   assert.match(picker,/medicineMasterAttach\(row\.id,crypto\.randomUUID\(\)\)/);
-  assert.match(modal,/Level 2 — Clinical Source Verification/);
+  assert.match(modal,/No product-specific clinical reference available/);
   assert.doesNotMatch(modal,/Level 3 — Pharmacist Approval/);
   assert.match(modal,/canShowReviewedClinical\(record\)/);
 });
@@ -179,3 +179,19 @@ test('historical amounts are separately validated and not accepted as verified u
   assert.equal(calls[0].url,'/api/backend/tenant-workspace/tenant-1/pharmacy/medicine-master/sync-bangla');
   assert.deepEqual(JSON.parse(calls[0].init.body),{confirmed:true});client.dispose();
  });
+
+test('manufacturer reference is independent of clinical approval and only permits exact safe product URLs',()=>{
+ const ref={kind:'MANUFACTURER_REFERENCE',sourceName:'Square Pharmaceuticals PLC',url:'https://www.squarepharma.com.bd/product-details.php?pid=147',checkedDate:'2026-12-05',sections:[{key:'uses',en:'Fever and pain relief',bn:'জ্বর ও ব্যথা উপশম'}]};
+ assert.equal(validManufacturerReference(ref),true);assert.equal(validMasterRecord({...base,manufacturerReference:ref}),true);assert.equal(canShowReviewedClinical({...base,manufacturerReference:ref}),false);
+ for(const url of ['javascript:alert(1)','https://evil.test/product-details.php?pid=147','https://squarepharma.com.bd.evil.test/product-details.php?pid=147','https://www.squarepharma.com.bd/product-details.php?pid=147&next=evil','https://user@www.squarepharma.com.bd/product-details.php?pid=147'])assert.equal(validManufacturerReference({...ref,url}),false);
+ const dialog=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');assert.match(dialog,/section\[clinicalLanguage\]/);assert.match(dialog,/References & sources/);assert.match(dialog,/noopener noreferrer/);assert.doesNotMatch(dialog,/Level 2 — Clinical Source Verification/);
+});
+
+test('general ingredient links never count as clinical approval or a manufacturer match',()=>{
+ const ref={kind:'INGREDIENT_REFERENCE',scope:'GENERAL_INGREDIENT_ONLY',sourceName:'MedlinePlus',genericName:base.genericName,checkedDate:'2026-12-05',url:'https://medlineplus.gov/druginfo/meds/a681004.html',summary:{en:'General information',bn:'সাধারণ তথ্য'}};
+ assert.equal(validIngredientReference(ref),true);assert.equal(validMasterRecord({...base,ingredientReference:ref}),true);assert.equal(canShowReviewedClinical({...base,ingredientReference:ref}),false);
+ assert.equal(validMasterRecord({...base,ingredientReference:{...ref,genericName:'Different ingredient'}}),false);
+ assert.equal(validMasterRecord({...base,usageScope:'veterinary',ingredientReference:ref}),false);
+ for(const url of ['javascript:alert(1)','https://medlineplus.gov.evil.test/druginfo/meds/a681004.html','https://medlineplus.gov/druginfo/meds/a681004.html?next=evil','https://medlineplus.gov/'])assert.equal(validIngredientReference({...ref,url}),false);
+ const dialog=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');assert.match(dialog,/General active-ingredient information/);assert.match(dialog,/not a verified local brand/);
+});
