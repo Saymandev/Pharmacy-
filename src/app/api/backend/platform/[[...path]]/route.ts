@@ -28,7 +28,7 @@ import {validPriceDecision,validPriceDraft,validBulkPriceRequest} from '@/featur
 function validLocalizationReview(value:unknown){
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  const v=value as Record<string,unknown>,names=v.localizedNames;
- return Object.keys(v).length===5&&typeof v.recordKey==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v.recordKey)&&typeof v.contentHash==='string'&&/^[a-f0-9]{64}$/.test(v.contentHash)&&typeof v.reason==='string'&&v.reason.trim().length>=10&&v.reason.length<=1000&&v.confirmed===true&&!!names&&typeof names==='object'&&!Array.isArray(names)&&Object.keys(names).length>0&&Object.entries(names).every(([k,s])=>['brandName','genericName','manufacturer','strength','dosageForm'].includes(k)&&typeof s==='string'&&s.trim().length>0&&s.length<=300&&/[\u0980-\u09ff]/.test(s));
+ return Object.keys(v).length===5&&typeof v.recordKey==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v.recordKey)&&typeof v.contentHash==='string'&&/^[a-f0-9]{64}$/.test(v.contentHash)&&typeof v.reason==='string'&&v.reason.trim().length>=10&&v.reason.length<=1000&&v.confirmed===true&&!!names&&typeof names==='object'&&!Array.isArray(names)&&Object.keys(names).length>0&&Object.entries(names).every(([k,s])=>k==='aliases'?Array.isArray(s)&&s.length>=1&&s.length<=20&&s.every(a=>typeof a==='string'&&a.trim().length>=2&&a.trim().length<=80&&/^[a-zA-Z][a-zA-Z .'-]*$/.test(a.trim())):['brandName','genericName','manufacturer','strength','dosageForm'].includes(k)&&typeof s==='string'&&s.trim().length>0&&s.length<=300&&/[\u0980-\u09ff]/.test(s));
 }
 function validOperatorInvitation(path:string[],value:unknown){
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
