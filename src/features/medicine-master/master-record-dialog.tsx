@@ -78,6 +78,7 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
           <thead><tr><th>{t('Historical amount')}</th><th>{t('Observed')}</th><th>{t('Source & review')}</th></tr></thead>
           <tbody>{historicalPrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toFixed(2)}</strong><small>{t('Unit/pack unknown · Not MRP')}</small></td><td>{p.observedDate}</td><td>{p.observationSource}<small>{t('Reviewed historical reference')}: {new Date(p.reviewedAt).toLocaleDateString('en-BD')}</small></td></tr>)}</tbody>
         </table></div>:null}</>}
+        <p className="master-source-line"><a href="https://www.dgdagov.info/index.php/search-price" target="_blank" rel="noopener noreferrer">{t('Look up original DGDA price source')} <ExternalLink size={14} aria-hidden="true"/></a><small> · {t('Search by product and DAR; this link does not confirm a price.')}</small></p>
         {onOpenReview&&<button type="button" className="master-review-cta" onClick={onOpenReview}><ClipboardCheck size={16}/>{t('Manage price sources')}</button>}
       </section>
 
