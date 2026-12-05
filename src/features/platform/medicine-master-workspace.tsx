@@ -42,19 +42,19 @@ export function PlatformMedicineMasterWorkspace({canManage,blocked}:{canManage:b
     if(activeTab==='catalog'){
       const data=await transport.request<unknown>('medicine-master/catalog?'+masterCatalogQuery(activePage,query,true));
       if(!validMasterPage(data,validMasterRecord))throw new Error('Catalog response did not pass validation.');
-      if(live.current)setCatalog(data);
+      if(live.current&&client.current===transport)setCatalog(data);
     }else{
       const data=await transport.request<unknown>('medicine-master/access-requests?'+new URLSearchParams({page:String(activePage),limit:'20'}));
       if(!validMasterPage(data,validMasterRequest))throw new Error('Access request response did not pass validation.');
-      if(live.current)setRequests(data);
+      if(live.current&&client.current===transport)setRequests(data);
     }
   },[]);
   useEffect(()=>{
     const transport=createCommercialClient(sessionBoundary.capture().signal);
     client.current=transport;live.current=true;
-    queueMicrotask(()=>{setLoading(true);setError('');void reload(transport,tab,page,activeFilters)
-      .catch(e=>{if(live.current)setError(fallback(e));})
-      .finally(()=>{if(live.current)setLoading(false);});});
+    queueMicrotask(()=>{if(client.current!==transport)return;setLoading(true);setError('');if(tab==='catalog')setCatalog(null);void reload(transport,tab,page,activeFilters)
+      .catch(e=>{if(live.current&&client.current===transport)setError(fallback(e));})
+      .finally(()=>{if(live.current&&client.current===transport)setLoading(false);});});
     return()=>{live.current=false;client.current=null;transport.dispose();};
   },[tab,page,activeFilters,revision,reload]);
 
