@@ -39,9 +39,9 @@ export function MasterFilterBar({value,onChange,onApply,admin=false,compact=fals
       {alphabet.map(letter=><button type="button" key={letter||'all'} aria-pressed={value.letter===letter}
         onClick={()=>onApply({...value,letter})}>{letter||t('All')}</button>)}
     </div>
+    <div className="master-primary-search"><label htmlFor="master-keyword">{t("Medicine / DAR / keyword")}</label><div className="master-primary-search-row"><input id="master-keyword" value={value.search} maxLength={120} onKeyDown={enter} onChange={event=>set("search",event.target.value)} placeholder={t("Search brand, generic, company, strength, DAR")}/><MedicineVoiceSearch compact disabled={loading} onText={text=>set('search',text)}/><button type="button" onClick={()=>onApply(value)} disabled={loading}><Search size={16}/>{t(loading?"Searching…":"Search")}</button></div></div>
     <div className="master-filter-grid">
       {([
-        ['search','Medicine / DAR / keyword','Search brand, generic, company, strength, DAR'],
         ['name','Medicine name','Brand name'],
         ['generic','Generic','Generic name'],
         ['manufacturer','Company','Manufacturer name'],
@@ -81,8 +81,7 @@ export function MasterFilterBar({value,onChange,onApply,admin=false,compact=fals
       </div>
     </details>
     {!loading&&approximateSearch&&<p role="status" className="master-notice">{t("No exact name match. Similar spellings are suggestions only; verify brand, generic, strength and form before selecting.")}</p>}
-    <MedicineVoiceSearch disabled={loading} onText={text=>set('search',text)}/>
-    <div className="master-filter-actions"><button type="button" onClick={()=>onApply(value)} aria-busy={loading}>
+    <div className="master-filter-actions"><button type="button" onClick={()=>onApply(value)} disabled={loading} aria-busy={loading}>
       <Search size={15}/>{t(loading?'Searching…':'Apply filters')}</button></div>
   </div>;
 }

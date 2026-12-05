@@ -26,10 +26,10 @@ export function MedicineVoiceSearch({onText,disabled=false,compact=false}:{onTex
     r.onend=()=>{if(current.current!==r)return;current.current=null;setListening(false);};
     try{setMessage('');setListening(true);r.start();}catch{current.current=null;setListening(false);setMessage('Could not start microphone. Use typed search.');}
   }
-  return <div className="master-voice-search" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+  return <div className="master-voice-search" style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
     <select aria-label="Voice search language" value={lang} disabled={listening||disabled} onChange={e=>setLang(e.target.value)}><option value="bn-BD">বাংলা</option><option value="en-US">English</option></select>
     <button type="button" disabled={disabled&&!listening} aria-pressed={listening} onClick={start} aria-label={listening?"Stop voice search":"Voice search"} title="Voice search / ভয়েস সার্চ — browser speech service may process audio">{listening?<MicOff size={16}/>:<Mic size={16}/>} {compact?null:listening?'Stop / বন্ধ':'Voice search'}</button>
     {!compact&&<small>Browser speech service may process audio. / ব্রাউজারের ভয়েস সেবা অডিও প্রক্রিয়া করতে পারে।</small>}
-    {message&&<small role="status">{message}</small>}
+    {message&&<small role="status" style={{flexBasis:'100%'}}>{message}</small>}
   </div>;
 }

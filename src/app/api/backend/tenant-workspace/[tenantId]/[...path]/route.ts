@@ -59,7 +59,7 @@ async function proxy(request:Request,context:Context){
     if(path[0]==='hr'){
       try{body=await request.text();const action:HrAction=path[3]==='decision'?'decision':path[3]==='membership'?'membership':request.method==='POST'?'create':request.method==='DELETE'?'delete':'update';if(new TextEncoder().encode(body).byteLength>8192||!validHrBody(JSON.parse(body),path[1] as HrKind,action))throw new Error('Invalid HR fields');}catch{return Response.json({success:false,message:'Check the HR fields'},{status:422,headers:noStore});}headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='pharmacy'&&path[1]==='medicine-master'){
-      try{body=await request.text();const value=JSON.parse(body);if(new TextEncoder().encode(body).byteLength>4096||!(path[2]==='attach'?validMasterAttachInput(value):validMasterAccessRequestInput(value)))throw new Error('Invalid reference request');}
+      try{body=await request.text();const value=JSON.parse(body);if(new TextEncoder().encode(body).byteLength>4096||!(path[2]==='attach'?validMasterAttachInput(value):path[2]==='sync-bangla'?!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===1&&value.confirmed===true:validMasterAccessRequestInput(value)))throw new Error('Invalid reference request');}
       catch{return Response.json({success:false,message:'Check the medicine reference request.'},{status:422,headers:noStore});}
       headers['Content-Type']='application/json';headers['Idempotency-Key']=key;
     }else if(path[0]==='team'){
