@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {canShowReviewedClinical,masterCatalogQuery,masterFilterDefaults,validMasterFilters,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
+import {validManufacturerReference,canShowReviewedClinical,masterCatalogQuery,masterFilterDefaults,validMasterFilters,validMasterAccess,validMasterAccessRequestInput,validMasterAttachInput,validMasterAttachResult,validMasterDecision,validMasterPage,validMasterRecord,validMasterRequest} from '../src/features/medicine-master/contract.ts';
 import {createWorkspaceClient} from '../src/features/shops/workspace-client.ts';
 import {platformTarget} from '../src/lib/server/platform-policy.ts';
 import {tenantWorkspaceTarget} from '../src/lib/server/tenant-workspace-policy.ts';
@@ -179,3 +179,10 @@ test('historical amounts are separately validated and not accepted as verified u
   assert.equal(calls[0].url,'/api/backend/tenant-workspace/tenant-1/pharmacy/medicine-master/sync-bangla');
   assert.deepEqual(JSON.parse(calls[0].init.body),{confirmed:true});client.dispose();
  });
+
+test('manufacturer reference is independent of clinical approval and only permits exact safe product URLs',()=>{
+ const ref={kind:'MANUFACTURER_REFERENCE',sourceName:'Square Pharmaceuticals PLC',url:'https://www.squarepharma.com.bd/product-details.php?pid=147',checkedDate:'2026-12-05',sections:[{key:'uses',en:'Fever and pain relief',bn:'জ্বর ও ব্যথা উপশম'}]};
+ assert.equal(validManufacturerReference(ref),true);assert.equal(validMasterRecord({...base,manufacturerReference:ref}),true);assert.equal(canShowReviewedClinical({...base,manufacturerReference:ref}),false);
+ for(const url of ['javascript:alert(1)','https://evil.test/product-details.php?pid=147','https://squarepharma.com.bd.evil.test/product-details.php?pid=147','https://www.squarepharma.com.bd/product-details.php?pid=147&next=evil','https://user@www.squarepharma.com.bd/product-details.php?pid=147'])assert.equal(validManufacturerReference({...ref,url}),false);
+ const dialog=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');assert.match(dialog,/section\[clinicalLanguage\]/);assert.match(dialog,/References & sources/);assert.match(dialog,/noopener noreferrer/);assert.doesNotMatch(dialog,/Level 2 — Clinical Source Verification/);
+});
