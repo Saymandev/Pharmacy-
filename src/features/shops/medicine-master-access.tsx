@@ -57,6 +57,15 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
   },[]);
 
   function applyFilters(next:MasterFilters){setFilters(next);setPage(1);setSelected(null);setActiveFilters(next);}
+  async function syncBangla(){
+    if(!canRequest||saving||!client.current||!access?.allowed)return;
+    setSaving(true);setError('');setNotice('');
+    try{
+      const data=await client.current.medicineMasterSyncBangla(crypto.randomUUID()) as {updated:number;mayHaveMore:boolean};
+      if(!Number.isInteger(data.updated)||data.updated<0)throw Error('Invalid synchronization result');
+      setNotice(`Updated ${data.updated} linked medicines. Existing Bengali names, stock and prices were preserved.${data.mayHaveMore?' Run sync again for remaining eligible records.':''}`);
+    }catch(cause){setError(sentence(cause));}finally{setSaving(false);}
+  }
   async function requestAccess(event:FormEvent){
     event.preventDefault();if(!canRequest||saving||!client.current||!access||access.allowed||['PENDING','APPROVED'].includes(access.status)||reason.trim().length<10)return;
     setSaving(true);setError('');setNotice('');
@@ -95,6 +104,7 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
     {!loading&&access?.allowed&&<div className="master-card">
       <div className="master-pagination"><h3>{t('Medicine reference catalog')}</h3><button type="button" disabled={loading} onClick={()=>{setSelected(null);setRevision(n=>n+1);}}>{t('Refresh reference data')}</button></div>
       <p className="master-muted">{t('Basic medicine identity fields are available for approved shops. Clinical instructions appear only after professional review. Confirm the actual product label and registration before purchase.')}</p>
+      {canRequest&&<div className="master-card"><h3>{t('Sync reviewed Bengali names')}</h3><p className="master-muted">Fill empty Bengali brand and generic names for up to 100 already-linked medicines. Existing local names, stock and prices stay unchanged.</p><button type="button" disabled={saving||loading} onClick={()=>void syncBangla()}>{saving?'Synchronizing…':'Sync missing Bengali names'}</button></div>}
       <MasterFilterBar value={filters} onChange={setFilters} onApply={applyFilters} loading={loading} totalItems={catalog?.pagination.totalItems} approximateSearch={catalog?.approximateSearch}/>
       <div className="master-table-wrap"><table className="master-table"><thead><tr><th>{t('Medicine')}</th><th>{t('Generic')}</th><th>{t('Form and strength')}</th><th>{t('Manufacturer')}</th><th>{t('Reference price')}</th><th>{t('Details')}</th></tr></thead>
         <tbody>{catalog?.data.map(row=><tr key={row.id}>
