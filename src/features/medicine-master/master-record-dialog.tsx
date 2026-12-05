@@ -64,8 +64,9 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
 
       <section className="master-details-section" aria-label={t('Pack size and price')}>
         <h3>{t('Pack size & reference price')}</h3>
+        {manufacturer?.packDescription&&<p className="master-source-line"><strong>{t('Manufacturer pack')}:</strong> {manufacturer.packDescription} <small>· {manufacturer.sourceName}</small></p>}
         {record.approvedPackSizes.length?<ul className="master-details-packs">{record.approvedPackSizes.map((size,index)=><li key={`${size}-${index}`}>{size}</li>)}</ul>
-          :<p className="master-muted">{t('No verified pack sizes yet.')}</p>}
+          :!manufacturer?.packDescription?<p className="master-muted">{t('No verified pack sizes yet.')}</p>:null}
         <p className="master-details-footnote">{t('Reviewed reference prices and historical observations are for comparison only. Purchase cost, selling price and POS MRP are set by the shop.')}</p>
         <div className="master-price-cards">{(['UNIT','PACK'] as const).map(basis=>{
           const entries=referencePrices.filter(p=>p.priceBasis===basis);
