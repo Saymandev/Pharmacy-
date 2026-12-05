@@ -4,6 +4,7 @@ import {UploadCloud,ShieldAlert} from 'lucide-react';
 type Kind='LOCALIZATION'|'CLINICAL_DRAFT'|'CLINICAL_TASK';
 type Report={mode:string;type:string;sourceSha256:string;scanned:number;eligible:number;unmatched:number;alreadyImported:number;newCandidates:number;inserted:number;shopPublished:number;clinicalApproved:number;localization:number;clinicalDrafts:number;researchTasks:number};
 type Row={kind:Kind;recordKey:string;contentHash:string;payload:Record<string,unknown>};
+type ApprovedRow={recordKey:string;contentHash:string;localizedNames:Record<string,string|string[]>;confirmed:true;reason:string};
 type Page={data:Row[];pagination:{totalItems:number;totalPages:number}};
 const fields=['brandName','genericName','manufacturer','strength','dosageForm'] as const;
 const labels=['Brand name','Generic name','Manufacturer','Strength','Dosage form'];
@@ -18,6 +19,7 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[note,setNote]=useState('');
  const [kind,setKind]=useState<Kind>('LOCALIZATION'),[page,setPage]=useState(1),[query,setQuery]=useState(''),[search,setSearch]=useState(''),[result,setResult]=useState<Page|null>(null),[refresh,setRefresh]=useState(0),[loading,setLoading]=useState(false);
  const [aliases,setAliases]=useState('');
+ const [batch,setBatch]=useState<ApprovedRow[]>([]);
  const [selected,setSelected]=useState<Row|null>(null),[names,setNames]=useState<Record<string,string>>({}),[confirmed,setConfirmed]=useState(false),[reason,setReason]=useState('');
  const load=useCallback(async(signal:AbortSignal)=>{
   const q=new URLSearchParams({kind,page:String(page),limit:'20',...(search?{search}:{})});
@@ -44,17 +46,29 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
   const draft=asObject(row.payload.localizedNames);
   setNames(Object.fromEntries(fields.map(key=>[key,typeof draft[key]==='string'?draft[key] as string:''])));
  }
- async function approve(){
+ async function approve(queue=false){
   if(!selected||selected.kind!=='LOCALIZATION'||!confirmed||reason.trim().length<10||disabled||busy)return;
   const reviewedAliases=[...new Set(aliases.split(',').map(v=>v.trim()).filter(Boolean))];
   if(reviewedAliases.length>20||reviewedAliases.some(v=>v.length<2||v.length>80||!/^[a-zA-Z][a-zA-Z .'-]*$/.test(v))){setError('Use 1–20 comma-separated reviewed Latin-script aliases.');return;}
   const localizedNames:Record<string,string|string[]>=Object.fromEntries(Object.entries(names).filter(([,v])=>v.trim()).map(([k,v])=>[k,v.trim()]));
   if(reviewedAliases.length)localizedNames.aliases=reviewedAliases;
   if(!Object.keys(localizedNames).length)return;
+  const entry:ApprovedRow={recordKey:selected.recordKey,contentHash:selected.contentHash,localizedNames,confirmed:true,reason:reason.trim()};
+  if(queue){if(batch.length>=10&&!batch.some(r=>r.recordKey===entry.recordKey)){setError('Save this batch before adding more than 10 records.');return;}setBatch(rows=>[...rows.filter(r=>r.recordKey!==entry.recordKey),entry]);setSelected(null);setNotice('Reviewed fields added to batch; not yet published.');return;}
   setBusy('approve');setError('');setNotice('');
   try{
-   const data=await responseData<{updated:number}>(await fetch(base+'/approve-localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({recordKey:selected.recordKey,contentHash:selected.contentHash,localizedNames,confirmed:true,reason:reason.trim()})}));
+   const data=await responseData<{updated:number}>(await fetch(base+'/approve-localization',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(entry)}));
    setNotice(data.updated?'Reviewed Bengali names saved. Original English identity and prices unchanged.':'No changes needed.');setSelected(null);
+  }catch(e){setError(msg(e));}finally{setBusy('');}
+ }
+ async function saveBatch(){
+  if(disabled||busy||!batch.length)return;
+  const body=JSON.stringify({rows:batch});
+  if(new TextEncoder().encode(body).length>30000){setError('Batch exceeds size limit; remove some entries.');return;}
+  setBusy('batch');setError('');setNotice('');
+  try{
+   const data=await responseData<{reviewed:number;updated:number}>(await fetch(base+'/approve-localization-batch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body}));
+   setBatch([]);setNotice(`Reviewed ${data.reviewed} medicines; updated ${data.updated}. No clinical data published.`);setRefresh(v=>v+1);
   }catch(e){setError(msg(e));}finally{setBusy('');}
  }
  const stat=report??preview;
@@ -69,6 +83,7 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
   {busy==='import'&&<p role="status">Importing in one database transaction. Keep this page open.</p>}
   {error&&<p role="alert" className="master-notice"><ShieldAlert size={16}/>{error}</p>}
   {notice&&<p role="status" className="master-notice">{notice}</p>}
+  {batch.length>0&&<section className="master-card"><h3>Reviewed Bengali batch ({batch.length}/10)</h3><p>Only individually confirmed fields are included. Saving applies the whole batch atomically.</p>{batch.map(row=><div key={row.recordKey}><strong>{row.recordKey}</strong><p>{Object.entries(row.localizedNames).map(([key,value])=>key+': '+(Array.isArray(value)?value.join(', '):value)).join(' · ')}</p><button type="button" disabled={!!busy} onClick={()=>setBatch(items=>items.filter(item=>item.recordKey!==row.recordKey))}>Remove</button></div>)}<button type="button" disabled={disabled||!!busy} onClick={()=>void saveBatch()}>Save reviewed batch</button></section>}
   <h3>Internal review queue</h3>
   <div className="master-actions"><label>Type <select value={kind} onChange={e=>{setKind(e.target.value as Kind);setPage(1);setSelected(null);}}><option value="LOCALIZATION">Bengali medicine drafts</option><option value="CLINICAL_DRAFT">Bilingual clinical drafts</option><option value="CLINICAL_TASK">Clinical research tasks</option></select></label><input aria-label="Search review queue" value={query} maxLength={120} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){setSearch(query.trim());setPage(1);}}}/><button type="button" onClick={()=>{setSearch(query.trim());setPage(1);}}>Search</button><button type="button" onClick={()=>setRefresh(v=>v+1)}>Refresh</button></div>
   {loading?<p role="status">Loading review queue…</p>:result&&<><p>{result.pagination.totalItems.toLocaleString()} review records</p><div style={{overflowX:'auto'}}><table><thead><tr><th>Medicine / Generic</th><th>Kind</th><th>Action</th></tr></thead><tbody>{result.data.map(r=><tr key={r.recordKey+r.contentHash}><td>{String(asObject(r.payload.original).brandName??r.payload.genericName??r.recordKey)}</td><td>{r.kind}</td><td><button type="button" disabled={!!busy} onClick={()=>open(r)}>Review</button></td></tr>)}</tbody></table></div><div className="master-actions"><button type="button" disabled={page<=1} onClick={()=>setPage(v=>v-1)}>Previous</button><span>{page} / {Math.max(1,result.pagination.totalPages)}</span><button type="button" disabled={page>=result.pagination.totalPages} onClick={()=>setPage(v=>v+1)}>Next</button></div></>}
@@ -76,7 +91,7 @@ export function MedicineResearchZipWorkspace({disabled}:{disabled:boolean}){
    {selected.kind==='LOCALIZATION'?<><p>Compare English identity and Bengali candidates. Unreviewed machine suggestions are not preselected. Clear fields you have not reviewed.</p>
     {fields.map((key,i)=><div className="master-import-field" key={key}><label>{labels[i]} — {String(asObject(selected.payload.original)[key]??'Unavailable')}<input maxLength={300} value={names[key]??''} disabled={disabled||!!busy} onChange={e=>{setNames(v=>({...v,[key]:e.target.value}));setConfirmed(false);}}/></label>{typeof asObject(selected.payload.machineSuggestions)[key]==='string'&&<small>Machine suggestion (unverified): {String(asObject(selected.payload.machineSuggestions)[key])}</small>}</div>)}
     <div className="master-import-field"><label>Reviewed Banglish search aliases (comma separated)<input value={aliases} maxLength={1620} disabled={disabled||!!busy} onChange={e=>{setAliases(e.target.value);setConfirmed(false);}} placeholder="e.g. parasitamol"/></label><small>Only spellings verified for this exact product; leave blank to keep existing aliases.</small></div>
-    <label><input type="checkbox" checked={confirmed} disabled={disabled||!!busy} onChange={e=>setConfirmed(e.target.checked)}/> I verified every non-empty Bengali value and Banglish alias against this exact medicine identity.</label><div className="master-import-field"><label>Review note (at least 10 characters)<textarea value={reason} maxLength={1000} disabled={disabled||!!busy} onChange={e=>setReason(e.target.value)}/></label></div><button type="button" disabled={disabled||!!busy||!confirmed||reason.trim().length<10||!Object.values(names).some(v=>v.trim())&&!aliases.trim()} onClick={()=>void approve()}>Save reviewed Bengali names</button></>
+    <label><input type="checkbox" checked={confirmed} disabled={disabled||!!busy} onChange={e=>setConfirmed(e.target.checked)}/> I verified every non-empty Bengali value and Banglish alias against this exact medicine identity.</label><div className="master-import-field"><label>Review note (at least 10 characters)<textarea value={reason} maxLength={1000} disabled={disabled||!!busy} onChange={e=>setReason(e.target.value)}/></label></div><button type="button" disabled={disabled||!!busy||!confirmed||reason.trim().length<10||!Object.values(names).some(v=>v.trim())&&!aliases.trim()} onClick={()=>void approve()}>Save reviewed Bengali names</button><button type="button" disabled={disabled||!!busy||!confirmed||reason.trim().length<10||!Object.values(names).some(v=>v.trim())&&!aliases.trim()} onClick={()=>void approve(true)}>Add reviewed fields to batch</button></>
     :<><p>Internal research only. No approval or publication action is available here.</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:420,overflow:'auto'}}>{JSON.stringify(selected.payload,null,2)}</pre></>}
   </section>}
  </section>;
