@@ -10,6 +10,7 @@ const display=(value:string|null|undefined)=>value?.trim()||'—';
 function priceSourceName(price:{sourceType?:string;sourceName?:unknown;observationSource?:string|null},manufacturer:string){
   const reference=price.observationSource?.trim()??'';
   if(/^BDMedData\b/i.test(reference))return 'BDMedData';
+  if(/^BDPolicyLab\b/i.test(reference))return 'BDPolicyLab';
   const url=reference.match(/^https?:\/\/[^\s|;]+/i)?.[0];
   let hostname=typeof price.sourceName==='string'?price.sourceName:'';
   if(!hostname&&url){
