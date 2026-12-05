@@ -7,17 +7,6 @@ import {canShowReviewedClinical,validIngredientReference,validManufacturerRefere
 
 const display=(value:string|null|undefined)=>value?.trim()||'—';
 
-function dgdaPriceUrl(source:string|null|undefined){
-  const candidate=source?.split(' | ',1)[0]?.trim();
-  if(!candidate)return null;
-  try{
-    const url=new URL(candidate);
-    if(url.origin==='http://180.211.137.202:9310'&&url.pathname==='/Allopathic/'&&url.search.startsWith('?Medicine_Price_Detail/'))return url.href;
-  }catch{
-    return null;
-  }
-  return null;
-}
 
 
 /** Native modal dialog keeps details visible above the table and traps keyboard focus. */
@@ -84,7 +73,7 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
         <p className="master-details-footnote">{t('Reviewed reference prices and historical observations are for comparison only. Purchase cost, selling price and POS MRP are set by the shop.')}</p>
         <div className="master-price-cards">{(['UNIT','PACK'] as const).map(basis=>{
           const entries=referencePrices.filter(p=>p.priceBasis===basis);
-          return <div className="master-price-card" key={basis}><h4>{t(basis==='UNIT'?'Unit price':'Pack price')}</h4>{entries.length?entries.map(p=>{const source=dgdaPriceUrl(p.observationSource);return <div key={p.evidenceId} className="master-price-entry"><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><small>{p.packDescription}</small><small>{p.sourceType==='DGDA_PRICE_OBSERVATION'?t('Observed'):t('Effective')}: {p.observedDate??p.effectiveDate}</small>{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}{source&&<a href={source} target="_blank" rel="noopener noreferrer">{t('View original source')} <ExternalLink size={14} aria-hidden="true"/></a>}</div>}):<p className="master-muted">{t('No source-supported price available.')}</p>}</div>;
+          return <div className="master-price-card" key={basis}><h4>{t(basis==='UNIT'?'Unit price':'Pack price')}</h4>{entries.length?entries.map(p=><div key={p.evidenceId} className="master-price-entry"><strong>৳{Number(p.amountBdt).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><small>{p.packDescription}</small><small>{p.sourceType==='DGDA_PRICE_OBSERVATION'?t('Observed'):t('Effective')}: {p.observedDate??p.effectiveDate}</small>{p.sourceType==='DGDA_PRICE_OBSERVATION'&&<small>{t('Historical observation, not certified MRP')}</small>}</div>):<p className="master-muted">{t('No source-supported price available.')}</p>}</div>;
         })}</div>
         {historicalPrices.length>0&&<><h4>{t('Historical price observations — unknown unit/pack')}</h4>
         <p className="master-details-warning"><ShieldAlert size={17} aria-hidden="true"/>{t('Historical amount only. Do not use it as a unit price, pack price, current MRP or purchase/sale price.')}</p>
@@ -92,7 +81,7 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
           <thead><tr><th>{t('Historical amount')}</th><th>{t('Observed')}</th><th>{t('Source & review')}</th></tr></thead>
           <tbody>{historicalPrices.map(p=><tr key={p.evidenceId}><td><strong>৳{Number(p.amountBdt).toFixed(2)}</strong><small>{t('Unit/pack unknown · Not MRP')}</small></td><td>{p.observedDate}</td><td>{p.observationSource}<small>{t('Reviewed historical reference')}: {new Date(p.reviewedAt).toLocaleDateString('en-BD')}</small></td></tr>)}</tbody>
         </table></div>:null}</>}
-        <p className="master-source-line"><a href="https://www.dgdagov.info/index.php/search-price" target="_blank" rel="noopener noreferrer">{t('Look up original DGDA price source')} <ExternalLink size={14} aria-hidden="true"/></a><small> · {t('Search by product and DAR; this link does not confirm a price.')}</small></p>
+        <p className="master-source-line">Ref: DGDA</p>
         {onOpenReview&&<button type="button" className="master-review-cta" onClick={onOpenReview}><ClipboardCheck size={16}/>{t('Manage price sources')}</button>}
       </section>
 
@@ -120,7 +109,7 @@ export function MasterRecordDialog({record,onClose,onOpenReview}:{record:MasterR
       <section className="master-details-section" aria-label={t('References and sources')}>
         <h3>{t('References & sources')}</h3>
         {officialRegistration&&<p className="master-source-line"><strong>{t('Registry')}:</strong> {officialRegistration.sourceSystem} · {officialRegistration.code}</p>}
-        {referencePrices.map(p=><p className="master-source-line" key={p.evidenceId}><strong>{p.packDescription}:</strong> {p.sourceType.replaceAll('_',' ')} · {p.observedDate??p.effectiveDate}{p.observationSource&&<small> · {p.observationSource}</small>}</p>)}
+        {referencePrices.map(p=><p className="master-source-line" key={p.evidenceId}><strong>{p.packDescription}:</strong> {p.sourceType.replaceAll('_',' ')} · {p.observedDate??p.effectiveDate}{p.observationSource&&p.sourceType!=='DGDA_PRICE_OBSERVATION'&&<small> · {p.observationSource}</small>}</p>)}
         {historicalPrices.map(p=><p className="master-source-line" key={p.evidenceId}><strong>{t('Historical observation')}:</strong> {p.observationSource} · {p.observedDate}</p>)}
         {!manufacturer&&!ingredient&&!officialRegistration&&!referencePrices.length&&!historicalPrices.length&&<p className="master-muted">{t('No source reference available yet.')}</p>}
       </section>
