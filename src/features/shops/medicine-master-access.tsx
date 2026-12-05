@@ -32,20 +32,20 @@ export function TenantMedicineMaster({tenantId,canRequest}:{tenantId:string;canR
   const load=useCallback(async(transport:Client,pageNumber:number,query:MasterFilters)=>{
     const status=await transport.medicineMasterAccess();
     if(!validMasterAccess(status))throw new Error('Medicine access status could not be verified.');
-    if(!live.current)return;
+    if(!live.current||client.current!==transport)return;
     setAccess(status);
     if(status.allowed){
       const result=await transport.medicineMasterCatalog(pageNumber,query);
       if(!validMasterPage(result,validMasterRecord))throw new Error('Medicine reference response could not be verified.');
-      if(live.current)setCatalog(result);
+      if(live.current&&client.current===transport)setCatalog(result);
     }else {setCatalog(null);setSelected(null);}
   },[]);
   useEffect(()=>{
     const transport=createWorkspaceClient(tenantId,sessionBoundary.capture().signal);
     client.current=transport;live.current=true;
-    queueMicrotask(()=>{setLoading(true);setError('');void load(transport,page,activeFilters)
-      .catch(cause=>{if(live.current)setError(sentence(cause));})
-      .finally(()=>{if(live.current)setLoading(false);});});
+    queueMicrotask(()=>{if(client.current!==transport)return;setLoading(true);setError('');setCatalog(null);void load(transport,page,activeFilters)
+      .catch(cause=>{if(live.current&&client.current===transport)setError(sentence(cause));})
+      .finally(()=>{if(live.current&&client.current===transport)setLoading(false);});});
     return()=>{live.current=false;client.current=null;transport.dispose();};
   },[tenantId,page,activeFilters,revision,load]);
 
