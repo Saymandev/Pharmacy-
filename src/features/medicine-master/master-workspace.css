@@ -126,3 +126,13 @@
 .master-clinical-levels>div{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);font-size:13px}
 .master-clinical-levels .master-pill{justify-self:start}
 @media(max-width:600px){.master-clinical-levels{grid-template-columns:1fr}}
+
+.master-primary-search{display:grid;gap:6px;min-width:0;font-size:12px;font-weight:750;color:var(--ink-soft)}
+.master-primary-search-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.master-primary-search-row>input{flex:1 1 180px;width:0;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);padding:8px 12px;font:inherit;font-size:13px}
+.master-primary-search-row .master-voice-search{flex:0 1 auto;max-width:100%;min-width:0}
+.master-primary-search-row button,.master-primary-search-row select{min-height:42px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 10px}
+.master-primary-search-row>button{display:inline-flex;align-items:center;gap:6px;background:var(--brand);color:var(--canvas);border-color:var(--brand)}
+.master-primary-search-row .master-voice-search small{flex-basis:100%;max-width:260px;font-weight:400;overflow-wrap:anywhere}
+.master-filter-grid{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+@media(max-width:600px){.master-primary-search-row>input{flex-basis:100%;width:100%}.master-primary-search-row>button{flex:1;justify-content:center}}
