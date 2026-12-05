@@ -23,7 +23,7 @@ export type MasterRegistrationSnapshot = {
 
 export type ManufacturerReference = {
   kind:'MANUFACTURER_REFERENCE';sourceName:string;url:string;checkedDate:string;
-  sections:Array<{key:string;en:string;bn:string}>;
+  sections:Array<{key:string;en:string;bn:string}>;packDescription?:string|null;
 };
 export function safeManufacturerUrl(value:unknown):value is string{
   if(typeof value!=='string')return false;
@@ -118,7 +118,7 @@ export function validMasterAccess(value: unknown): value is MasterAccess {
     && dateOrNull(value.requestId) && dateOrNull(value.requestedAt) && dateOrNull(value.reviewedAt);
 }
 export function validManufacturerReference(value:unknown):value is ManufacturerReference{
- return object(value)&&value.kind==='MANUFACTURER_REFERENCE'&&typeof value.sourceName==='string'&&value.sourceName.length<=200&&safeManufacturerUrl(value.url)&&typeof value.checkedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value.checkedDate)&&Array.isArray(value.sections)&&value.sections.length>=1&&value.sections.length<=10&&value.sections.every(v=>object(v)&&['uses','dosage','sideEffects','warnings','contraindications','interactions'].includes(String(v.key))&&typeof v.en==='string'&&v.en.length<=1000&&typeof v.bn==='string'&&v.bn.length<=1000);
+ return object(value)&&value.kind==='MANUFACTURER_REFERENCE'&&typeof value.sourceName==='string'&&value.sourceName.length<=200&&safeManufacturerUrl(value.url)&&typeof value.checkedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value.checkedDate)&&(value.packDescription===undefined||value.packDescription===null||typeof value.packDescription==='string'&&value.packDescription.length<=200)&&Array.isArray(value.sections)&&value.sections.length>=1&&value.sections.length<=10&&value.sections.every(v=>object(v)&&['uses','dosage','sideEffects','warnings','contraindications','interactions'].includes(String(v.key))&&typeof v.en==='string'&&v.en.length<=1000&&typeof v.bn==='string'&&v.bn.length<=1000);
 }
 export function validMasterRecord(value: unknown): value is MasterRecord {
   return object(value) && typeof value.id === 'string' && !!value.id
