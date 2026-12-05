@@ -29,7 +29,15 @@ export function safeManufacturerUrl(value:unknown):value is string{
   if(typeof value!=='string')return false;
   try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['www.squarepharma.com.bd','squarepharma.com.bd','www.inceptapharma.com','inceptapharma.com'].includes(u.hostname)&&u.pathname==='/product-details.php'&&/^\?pid=\d+$/.test(u.search)&&!u.hash;}catch{return false;}
 }
+export type IngredientReference={
+ kind:'INGREDIENT_REFERENCE';scope:'GENERAL_INGREDIENT_ONLY';sourceName:string;url:string;checkedDate:string;genericName:string;summary:{en:string;bn:string};
+};
+export function validIngredientReference(v:unknown):v is IngredientReference{
+ if(!object(v)||v.kind!=='INGREDIENT_REFERENCE'||v.scope!=='GENERAL_INGREDIENT_ONLY'||typeof v.sourceName!=='string'||v.sourceName.length>200||typeof v.genericName!=='string'||v.genericName.length>200||typeof v.checkedDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v.checkedDate)||!object(v.summary)||typeof v.summary.en!=='string'||typeof v.summary.bn!=='string'||v.summary.en.length>500||v.summary.bn.length>500||typeof v.url!=='string')return false;
+ try{const u=new URL(v.url);return u.protocol==='https:'&&u.hostname==='medlineplus.gov'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&/^\/druginfo\/meds\/a\d{6}\.html$/.test(u.pathname);}catch{return false;}
+}
 export type MasterRecord = {
+  ingredientReference?:IngredientReference|null;
   manufacturerReference?:ManufacturerReference|null;
   id: string;
   sourceDar: string;
@@ -134,6 +142,7 @@ export function validMasterRecord(value: unknown): value is MasterRecord {
     && ['INTERNAL', 'PUBLISHED'].includes(String(value.publicationStatus))
     && Array.isArray(value.approvedPackSizes) && value.approvedPackSizes.every(v => typeof v === 'string')
     && (value.localizedNames===undefined||object(value.localizedNames)&&Object.entries(value.localizedNames).every(([key,v])=>key==='aliases'?Array.isArray(v)&&v.every(a=>typeof a==='string'):['brandName','genericName','manufacturer','strength','dosageForm'].includes(key)&&typeof v==='string'))
+    && (value.ingredientReference===undefined||value.ingredientReference===null||validIngredientReference(value.ingredientReference)&&typeof value.genericName==='string'&&value.ingredientReference.genericName===value.genericName&&value.usageScope==='human'&&value.medicineSystem==='allopathic')
     && (value.manufacturerReference===undefined||value.manufacturerReference===null||validManufacturerReference(value.manufacturerReference))
     && (value.reviewedClinical === null || object(value.reviewedClinical))
     && (value.registrationSnapshot===undefined||value.registrationSnapshot===null||
