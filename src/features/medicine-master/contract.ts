@@ -34,7 +34,7 @@ export type IngredientReference={
 };
 export function validIngredientReference(v:unknown):v is IngredientReference{
  if(!object(v)||v.kind!=='INGREDIENT_REFERENCE'||v.scope!=='GENERAL_INGREDIENT_ONLY'||typeof v.sourceName!=='string'||v.sourceName.length>200||typeof v.genericName!=='string'||v.genericName.length>200||typeof v.checkedDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v.checkedDate)||!object(v.summary)||typeof v.summary.en!=='string'||typeof v.summary.bn!=='string'||v.summary.en.length>500||v.summary.bn.length>500||typeof v.url!=='string')return false;
- try{const u=new URL(v.url);return u.protocol==='https:'&&u.hostname==='medlineplus.gov'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&/^\/druginfo\/meds\/a\d{6}\.html$/.test(u.pathname);}catch{return false;}
+ try{const u=new URL(v.url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&((u.hostname==='medlineplus.gov'&&!u.search&&/^\/druginfo\/meds\/a\d{6}\.html$/.test(u.pathname))||(u.hostname==='dailymed.nlm.nih.gov'&&u.pathname==='/dailymed/drugInfo.cfm'&&/^\?setid=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(u.search)));}catch{return false;}
 }
 export type MasterRecord = {
   ingredientReference?:IngredientReference|null;

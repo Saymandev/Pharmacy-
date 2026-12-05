@@ -195,3 +195,12 @@ test('general ingredient links never count as clinical approval or a manufacture
  for(const url of ['javascript:alert(1)','https://medlineplus.gov.evil.test/druginfo/meds/a681004.html','https://medlineplus.gov/druginfo/meds/a681004.html?next=evil','https://medlineplus.gov/'])assert.equal(validIngredientReference({...ref,url}),false);
  const dialog=readFileSync(new URL('../src/features/medicine-master/master-record-dialog.tsx',import.meta.url),'utf8');assert.match(dialog,/General active-ingredient information/);assert.match(dialog,/not a verified local brand/);
 });
+
+test('free openFDA source link uses only exact DailyMed SPL set identifier',()=>{
+ const url='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=12345678-1234-1234-1234-123456789abc';
+ const ref={kind:'INGREDIENT_REFERENCE',scope:'GENERAL_INGREDIENT_ONLY',sourceName:'openFDA / DailyMed',genericName:base.genericName,checkedDate:'2020-01-01',url,summary:{en:'Ingredient-level only',bn:'উপাদানের সাধারণ তথ্য'}};
+ assert.equal(validIngredientReference(ref),true);
+ assert.equal(validMasterRecord({...base,ingredientReference:ref}),true);
+ assert.equal(canShowReviewedClinical({...base,ingredientReference:ref}),false);
+ for(const bad of [url+'&next=evil',url+'#test',url.replace('dailymed.nlm.nih.gov','dailymed.nlm.nih.gov.evil.test'),url.replace('12345678-1234-1234-1234-123456789abc','invalid')])assert.equal(validIngredientReference({...ref,url:bad}),false);
+});
