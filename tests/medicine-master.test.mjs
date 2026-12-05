@@ -140,7 +140,7 @@ test('unified medicine details expose only source-reviewed reference data, never
   const shop=readFileSync(new URL('../src/features/shops/medicine-master-access.tsx',import.meta.url),'utf8');
   assert.match(modal,/Pack size & reference price/);
   assert.match(modal,/DGDA \/ DGHS registration/);
-  assert.match(modal,/Sources & review/);
+  assert.match(modal,/References & sources/);
   assert.match(platform,/onOpenReview/);
   assert.match(shop,/Reference price/);
   assert.match(shop,/Historical amount · Unit\/pack unknown · Not MRP/);
@@ -155,7 +155,7 @@ test('purchase lookup shows reviewed reference evidence without sending a price 
   assert.match(picker,/price\.priceBasis/);
   assert.match(picker,/price\.effectiveDate/);
   assert.match(picker,/medicineMasterAttach\(row\.id,crypto\.randomUUID\(\)\)/);
-  assert.match(modal,/Level 2 — Clinical Source Verification/);
+  assert.match(modal,/No product-specific clinical reference available/);
   assert.doesNotMatch(modal,/Level 3 — Pharmacist Approval/);
   assert.match(modal,/canShowReviewedClinical\(record\)/);
 });
